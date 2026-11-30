@@ -23,4 +23,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Points ouverts
 
-- README : le marqueur `[VOTRE CHOIX]` subsiste dans la section « Objectif » (ligne 26) alors que le choix est fait — à remplacer par « instruments à clavier et à cordes frappées (piano) ».
+- Catégories ou types de pianos du catalogue (entité catégorie / type à l'étape 4) : **à définir** — ne pas inventer.

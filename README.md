@@ -23,7 +23,7 @@ Un instruments de musique à clavier et à cordes frappées, le Piano
 
 # E-Commerce Sandbox (Symfony 7.4 LTS)
 
-**Objectif** : Présentation d'une famille d'instruments de musique [VOTRE CHOIX] Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+**Objectif** : Présentation d'une famille d'instruments de musique : les instruments à clavier et à cordes frappées, le piano. Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
 **Public cible** : Passionnés de musique et de piano.

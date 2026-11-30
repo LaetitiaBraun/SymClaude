@@ -19,7 +19,7 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
 - [x] Choisir la **famille d'instruments** : instruments à clavier et à cordes frappées, **le piano**.
-- [ ] Remplacer le marqueur `[VOTRE CHOIX]` restant dans la section « Objectif » du `README.md`.
+- [x] Remplacer le marqueur `[VOTRE CHOIX]` restant dans la section « Objectif » du `README.md`.
 - [x] Définir le **public cible** : passionnés de musique et de piano.
 - [x] Lister les **langues étrangères** de la future traduction : anglais et japonais.
 - [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions », fait le 2026-11-30).
