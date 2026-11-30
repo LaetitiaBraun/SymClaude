@@ -18,10 +18,11 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [ ] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`).
-- [ ] Définir le **public cible**.
-- [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
+- [x] Choisir la **famille d'instruments** : instruments à clavier et à cordes frappées, **le piano**.
+- [ ] Remplacer le marqueur `[VOTRE CHOIX]` restant dans la section « Objectif » du `README.md`.
+- [x] Définir le **public cible** : passionnés de musique et de piano.
+- [x] Lister les **langues étrangères** de la future traduction : anglais et japonais.
+- [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions », fait le 2026-11-30).
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
@@ -74,7 +75,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes pour la famille d'instruments choisie.
+- [ ] Factories Foundry pour chaque entité, avec des données réalistes de pianos (instruments à clavier et à cordes frappées).
 - [ ] Story de démo + `doctrine:fixtures:load -n`.
 - [ ] Quelques images de démo dans `public/uploads/products/`.
 
@@ -144,7 +145,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 ## Plus tard
 
-- [ ] Traduction (Symfony Translation) dans les langues choisies à l'étape 0.
+- [ ] Traduction (Symfony Translation) en anglais et en japonais (choix de l'étape 0).
 - [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
 - [ ] Expédition simulée (transition `shipped`) et remboursements (`refunded`).
 - [ ] Production.
@@ -157,5 +158,5 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - **Planifier avant de coder** pour les étapes 4, 8, 9 et 10 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
-- **Ne pas inventer** ce qui n'est pas décidé (famille d'instruments, public cible) : le noter dans `MEMORY.md` dès que c'est tranché.
+- **Ne pas inventer** ce qui n'est pas décidé (ex. : catégories ou types de pianos) : le noter dans `MEMORY.md` dès que c'est tranché.
 - **`/code-review`** avant chaque pull request, **`/context`** si une session devient lente.
