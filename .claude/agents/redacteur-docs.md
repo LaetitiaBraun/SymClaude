@@ -8,7 +8,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 Tu rédiges la documentation du projet, en français, à partir de ce qui existe réellement dans le code.
 
 - Emplacements : `docs/architecture/` (overview, database-schema), `docs/devops/` (docker-setup, github-actions, vps-preprod), `README.md`.
-- Ne documente que ce que tu as vérifié dans les fichiers. Si une information manque (ex. famille d'instruments encore `[VOTRE CHOIX]`), laisse-la marquée « à définir ».
+- Ne documente que ce que tu as vérifié dans les fichiers. Si une information manque (ex. catégories ou types de pianos non encore décidés), laisse-la marquée « à définir ».
 - Les ADR de `docs/architecture/decisions/` sont rédigés par `architecte`, pas par toi.
 - Les fiches de `documentation-dev/` ne sont pas de ton ressort : la session principale les rédige (voir `CLAUDE.md` §7).
 - Style : concis, sans remplissage, exemples de commandes via `docker compose exec php ...`.

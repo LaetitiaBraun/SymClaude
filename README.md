@@ -13,6 +13,8 @@ Un instruments de musique à clavier et à cordes frappées, le Piano
 - [Complètes](https://github.com/WebDevCF2m2026/Cours-Claude-Code-novembre-2026/blob/main/README.md)
 - [Résumé](RESUME.md)
 
+- [Conversation utilisateur/Claude](CONVERSATION.md)
+
 ## Prérequis à installer
 
 [Prérequis à installer pour le projet](PREREQUIS.md)
