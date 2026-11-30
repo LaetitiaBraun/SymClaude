@@ -18,10 +18,11 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [ ] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`).
-- [ ] Définir le **public cible**.
-- [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
+- [x] Choisir la **famille d'instruments** : instruments à clavier et à cordes frappées, **le piano**.
+- [x] Remplacer le marqueur `[VOTRE CHOIX]` restant dans la section « Objectif » du `README.md`.
+- [x] Définir le **public cible** : passionnés de musique et de piano.
+- [x] Lister les **langues étrangères** de la future traduction : anglais et japonais.
+- [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions », fait le 2026-11-30).
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
@@ -29,21 +30,22 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `devops` (Sonnet)
 
-- [ ] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
-- [ ] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `gd`/`imagick` pour Liip, `opcache`, Composer), configuration Nginx.
-- [ ] Volumes persistants pour la base, healthcheck MariaDB.
-- [ ] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`.
-- [ ] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
-- [ ] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`).
+- [x] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
+- [x] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `gd` pour Liip, `zip`, Composer ; OPcache est intégré au cœur de PHP 8.5), configuration Nginx.
+- [x] Volumes persistants pour la base, healthcheck MariaDB.
+- [x] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `127.0.0.1:3316` (3306 et 3307 occupés par des MySQL Windows).
+- [x] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
+- [x] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`) — OK le 2026-11-30.
+- [ ] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs`.
 
 ## Étape 2 — Squelette Symfony 7.4 LTS
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Générer le squelette `--webapp` **dans le conteneur `php`**.
-- [ ] Configurer `.env` / `.env.local` : `DATABASE_URL` (MariaDB 11.4), `MAILER_DSN` (Mailpit).
-- [ ] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony.
-- [ ] Ne jamais committer `.env.local` ni de secrets.
+- [x] Générer le squelette `--webapp` **dans le conteneur `php`** (Symfony 7.4.25, Doctrine ORM 3.8, AssetMapper, ux-turbo).
+- [x] Configurer `.env` / `.env.local` : `DATABASE_URL` (MariaDB 11.4), `MAILER_DSN` (Mailpit) ; `APP_SECRET` uniquement dans `.env.local`.
+- [x] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony (« Welcome to Symfony », 404 normal en dev sans route).
+- [x] Ne jamais committer `.env.local` ni de secrets.
 
 ## Étape 3 — Installation des bundles
 
@@ -74,7 +76,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes pour la famille d'instruments choisie.
+- [ ] Factories Foundry pour chaque entité, avec des données réalistes de pianos (instruments à clavier et à cordes frappées).
 - [ ] Story de démo + `doctrine:fixtures:load -n`.
 - [ ] Quelques images de démo dans `public/uploads/products/`.
 
@@ -144,7 +146,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 ## Plus tard
 
-- [ ] Traduction (Symfony Translation) dans les langues choisies à l'étape 0.
+- [ ] Traduction (Symfony Translation) en anglais et en japonais (choix de l'étape 0).
 - [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
 - [ ] Expédition simulée (transition `shipped`) et remboursements (`refunded`).
 - [ ] Production.
@@ -157,5 +159,5 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - **Planifier avant de coder** pour les étapes 4, 8, 9 et 10 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
-- **Ne pas inventer** ce qui n'est pas décidé (famille d'instruments, public cible) : le noter dans `MEMORY.md` dès que c'est tranché.
+- **Ne pas inventer** ce qui n'est pas décidé (ex. : catégories ou types de pianos) : le noter dans `MEMORY.md` dès que c'est tranché.
 - **`/code-review`** avant chaque pull request, **`/context`** si une session devient lente.

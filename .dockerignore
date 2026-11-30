@@ -1,0 +1,6 @@
+.git
+.idea
+var
+vendor
+node_modules
+documentation-dev
