@@ -36,7 +36,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [x] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `127.0.0.1:3316` (3306 et 3307 occupés par des MySQL Windows).
 - [x] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
 - [x] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`) — OK le 2026-11-30.
-- [ ] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs`.
+- [x] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs` (2026-12-02).
 
 ## Étape 2 — Squelette Symfony 7.4 LTS
 
@@ -134,7 +134,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 - [ ] Couverture de tests sur les parties critiques (panier, commande, paiement, stock).
 - [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
-- [ ] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
+- [ ] Rédiger `docs/architecture/overview.md` (`docs/devops/docker-setup.md` : fait le 2026-12-02), ADR dans `docs/architecture/decisions/`.
 - [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
 
 ## Étape 13 — CI et préproduction
