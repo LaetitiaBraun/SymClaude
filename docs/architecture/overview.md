@@ -44,23 +44,24 @@ flowchart LR
 |-----------|------------------|------|------|
 | PHP | `>= 8.5` (`composer.json`), image `php:8.5-fpm` | Langage. `declare(strict_types=1);` dans chaque fichier PHP | En place |
 | Symfony (framework, console, etc.) | 7.4 LTS, `symfony/framework-bundle` v7.4.24 (lock) | Squelette `--webapp` | En place |
-| Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (aucune entité) |
-| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (aucune migration) |
+| Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (5 entités) |
+| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (1 migration : `Version20261202093723`) |
 | AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
 | Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
 | UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
 | UX Twig Component | `symfony/ux-twig-component` v3.8.0 | Composants Twig (`App\Twig\Components`) | En place (configuré, aucun composant) |
 | UX Live Component | `symfony/ux-live-component` v3.8.1 | `CartLiveComponent`, `AddToCartButtonComponent` | En place (aucun composant) |
-| VichUploaderBundle | `vich/uploader-bundle` v3.0.0 | Upload des images produits | En place (mapping `products`, aucune entité) |
+| VichUploaderBundle | `vich/uploader-bundle` v3.0.0 | Upload des images produits | En place (mapping `products`, utilisé par `Product::$imageFile`) |
 | LiipImagineBundle | `liip/imagine-bundle` 2.19.0 | Miniatures (driver GD) | En place (filtres `product_thumb`, `product_card`) |
 | EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office | En place (aucun dashboard ni CRUD) |
 | Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` | Installé, non configuré (`workflows: null`) |
-| Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` configuré (`MESSENGER_TRANSPORT_DSN`) | En place (aucun message) |
+| Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
+| Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` configuré (`MESSENGER_TRANSPORT_DSN`), table `messenger_messages` | En place (aucun message) |
 | Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails vers Mailpit | En place (`MAILER_DSN`) |
-| Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | Disponible (aucune entité) |
+| Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 5 entités) |
 | Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` vide) |
 | Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (`AppStory` vide, aucune factory) |
-| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | Dépendance présente, aucun test |
+| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (20 tests unitaires) |
 
 Les paquets `symfony/security-bundle`, `symfony/form`, `symfony/validator` et `symfony/mailer` sont installés. L'authentification (étape 7) n'est pas encore configurée : `security.yaml` est celui de la recette par défaut : fournisseur `users_in_memory` vide (`memory: null`) et aucune règle d'accès active.
 
@@ -74,13 +75,17 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 |--------|---------|------|
 | `src/Kernel.php` | Noyau Symfony | En place |
 | `src/Controller/` | Vide (seulement `.gitignore`) | En place, vide |
-| `src/Entity/`, `src/Repository/` | Vides | En place, vides |
+| `src/Entity/` | 5 entités : `Category`, `Order`, `OrderItem`, `Product`, `User` | En place (étape 4) |
+| `src/Repository/` | 4 repositories Doctrine : `CategoryRepository`, `OrderRepository`, `ProductRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étape 4) |
+| `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande (`cart` à `refunded`) | En place (étape 4) |
 | `src/DataFixtures/AppFixtures.php` | Fixtures Doctrine, `load()` vide | En place |
 | `src/Story/AppStory.php` | Story Foundry `#[AsFixture(name: 'main')]`, `build()` vide | En place |
 | `templates/base.html.twig` | Layout de base (importmap `app`) | En place |
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
+| `migrations/` | 1 migration (`Version20261202093723`) : tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages` | En place (étape 4) |
 | `public/uploads/products/` | Dossier des images produits | En place |
-| `tests/` | Vide | En place, vide |
+| `tests/` | `bootstrap.php`, `Unit/Entity/` | En place |
+| `tests/Unit/Entity/` | 20 tests unitaires des entités (`CategoryTest`, `OrderTest`, `OrderItemTest`, `ProductTest`, `UserTest`) | En place (étape 4) |
 
 ### Ce qui est prévu
 
@@ -88,9 +93,6 @@ Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` 
 
 | Chemin | Contenu prévu | Source | État |
 |--------|---------------|--------|------|
-| `src/Entity/` | `Product`, `Order`, `OrderItem`, `User` | `CLAUDE.md` §4.1 | Prévu (étape 4) |
-| `src/Repository/` | Repositories Doctrine | Proposition | Prévu (étape 4 à 6) |
-| `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande | `CLAUDE.md` §4.3 | Prévu (étape 4) |
 | `src/Service/CartService.php` | Panier en session, paires `[productUuid => quantity]` | `CLAUDE.md` §4.2 | Prévu (étape 8) |
 | `src/Twig/Components/` | `CartLiveComponent`, `AddToCartButtonComponent` (`#[AsLiveComponent]`) | `CLAUDE.md` §4.2 ; namespace déjà déclaré dans `config/packages/twig_component.yaml` | Prévu (étape 8) |
 | `src/Controller/` | Contrôleurs maigres, dont `FakePaymentController` | `CLAUDE.md` §4.4, §5 | Prévu (étapes 6, 8, 10) |
@@ -98,29 +100,30 @@ Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` 
 | `src/Payment/` | `PaymentGatewayInterface` et implémentation factice | Proposition (`CLAUDE.md` §4.4) | Prévu (étape 10) |
 | `src/EventSubscriber/` | Abonné à `workflow.order_process.completed.pay` (stock, email) | `CLAUDE.md` §4.3 | Prévu (étape 10) |
 | `src/Factory/` | Factories Foundry | Convention Foundry | Prévu (étape 5) |
-| `src/DataFixtures/`, `src/Story/` | Données de démo | Existant | En place (vides) |
 | `templates/components/` | Gabarits des composants anonymes (répertoire configuré dans `twig_component.yaml`) | `config/packages/twig_component.yaml` | Répertoire absent (à créer avec les composants) |
 
 Aucune règle ne fige encore le nom des dossiers `src/Dto` et `src/Payment` : ce sont des propositions.
 
-## 5. Modèle de données (cible)
+## 5. Modèle de données
 
-Résumé. Le schéma détaillé (colonnes, index, relations) sera dans `docs/architecture/database-schema.md` (à rédiger à l'étape 4 par `architecte`).
+Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelete`) est dans [database-schema.md](database-schema.md). Les décisions associées sont dans [decisions/](decisions/).
 
-| Entité | Identifiant | Points clés | État |
-|--------|-------------|-------------|------|
-| `Product` | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté à l'étape 10) | Prévu (étape 4) |
-| `Order` | UUIDv7 | Statut géré par le workflow, montant total en centimes | Prévu (étape 4) |
-| `OrderItem` | À confirmer | Snapshot immuable : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat | Prévu (étape 4) |
-| `User` | UUIDv7 | Rôles `ROLE_USER` / `ROLE_ADMIN` | Prévu (étapes 4 et 7) |
-| Catégorie ou type de piano | — | **À définir** (point ouvert de `.claude/MEMORY.md`, ne pas inventer) | À définir |
+| Entité (table) | Identifiant | Points clés | État |
+|----------------|-------------|-------------|------|
+| `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté à l'étape 10), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étape 4) |
+| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes, compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant | En place (étape 4) |
+| `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat | En place (étape 4) |
+| `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe | En place (étape 4) ; authentification à l'étape 7 |
+| `Category` (`category`) | UUIDv7 (ADR 0001) | Nom unique, gérée dans le back-office (ADR 0004) | En place (étape 4) |
+| Liste des catégories | — | **À définir** : nécessaire aux fixtures de l'étape 5 | À définir |
 
 Règles transverses :
 
-- **Identifiants** : UUIDv7 (`Symfony\Component\Uid\UuidV7`) avec le type Doctrine `uuid` pour `Product`, `Order`, `User`.
+- **Identifiants** : UUIDv7 (`Symfony\Component\Uid\UuidV7`) avec le type Doctrine `uuid` pour toutes les entités (ADR 0001).
 - **Montants** : entiers en centimes (`int`, ex. `1999` pour 19,99 €). Le type `float` est **interdit** pour les prix, taxes et totaux.
 - **Images** : seul le nom de fichier est stocké en base (`imageFilename`, `VARCHAR(255)`). Pas de `BLOB`. Les fichiers sont dans `public/uploads/products/`.
 - **Snapshot** : `OrderItem` est une archive immuable, qui copie le nom, l'image et le prix unitaire au moment de l'achat (CLAUDE.md §4.1).
+- **Dates** : `\DateTimeImmutable` fournies par `Clock::get()->now()` (`symfony/clock`).
 
 Configuration déjà en place pour ce modèle :
 
@@ -138,6 +141,14 @@ Configuration déjà en place pour ce modèle :
 ### 6.2 Cycle de commande (workflow `order_process`)
 
 Machine à états `state_machine` nommée `order_process`, avec `App\Enum\OrderStatus` comme `BackedEnum`. Le statut n'est **jamais** modifié directement (`$order->setStatus(...)` est interdit) : seules les transitions sont autorisées.
+
+**Persistance de l'état (décidée, ADR 0002)** :
+
+- Colonne `status` de `Order` en enum (`VARCHAR(32)`, index `IDX_CUSTOMER_ORDER_STATUS`).
+- Accès par le `MethodMarkingStore` natif (propriété `marking`) : `Order` expose `getMarking(): OrderStatus` et `setMarking(OrderStatus $marking, array $context = [])`, cette dernière `@internal` et réservée au workflow. Il n'existe pas de `setStatus()`.
+- Le constructeur de `Order` fixe `OrderStatus::Cart`. La commande n'est créée qu'à la validation du panier (étape 9), dans une seule transaction avec la transition vers `pending_payment` : le panier reste en session tant qu'il n'est pas validé.
+
+La configuration `order_process` (`config/packages/workflow.yaml`, actuellement `workflows: null`) est prévue à l'étape 9.
 
 `CLAUDE.md` fixe la chaîne `cart` → `pending_payment` → `paid` → `shipped`, la transition `pay` et le passage vers `cancelled` lors de l'abandon au paiement. Les autres noms de transitions sont **à définir à l'étape 9**. L'état `refunded` existe, mais ses transitions d'entrée ne sont pas fixées. L'expédition (`shipped`) et les remboursements (`refunded`) sont rangés dans « Plus tard » de `PLAN.md`.
 
@@ -205,7 +216,7 @@ Source : `PLAN.md`.
 | 1 | Stack Docker de dev (`compose.yaml`, `docker/`) | Fait |
 | 2 | Squelette Symfony 7.4 LTS `--webapp` | Fait |
 | 3 | Installation des bundles | Fait |
-| 4 | Modèle de données (`Product`, `Order`, `OrderItem`, `User`, enum `OrderStatus`) | Prévu |
+| 4 | Modèle de données (`Product`, `Order`, `OrderItem`, `User`, `Category`, enum `OrderStatus`) | Fait |
 | 5 | Données de démo (factories Foundry, story, images) | Prévu |
 | 6 | Catalogue public (layout, liste, détail, miniatures) | Prévu |
 | 7 | Authentification (inscription, connexion, rôles) | Prévu |
@@ -219,6 +230,10 @@ Source : `PLAN.md`.
 ## 9. Documents liés
 
 - [Stack Docker de dev](../devops/docker-setup.md) : services, ports, variables, volumes.
-- [Schéma de base de données](database-schema.md) : **à venir** (étape 4).
-- [Décisions d'architecture (ADR)](decisions/) : **à venir**, rédigées par `architecte`.
+- [Schéma de base de données](database-schema.md) : colonnes, index, relations et contraintes du modèle de l'étape 4.
+- Décisions d'architecture (ADR) :
+  - [0001 — Identifiants UUIDv7 générés dans le constructeur](decisions/0001-identifiants-uuidv7.md)
+  - [0002 — Persistance de l'état du workflow `order_process`](decisions/0002-persistance-etat-workflow-order-process.md)
+  - [0003 — `OrderItem`, snapshot immuable](decisions/0003-snapshot-orderitem-immuable.md)
+  - [0004 — Catégories et retrait des produits](decisions/0004-categories-et-retrait-des-produits.md)
 - [Plan de travail](../../PLAN.md) et [README](../../README.md).
