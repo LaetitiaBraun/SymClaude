@@ -32,3 +32,11 @@
 - **Sans lien vers `Product`** : archive plus pure, mais on perd la navigation et les statistiques par produit sans bénéfice réel puisque l'affichage n'en dépend pas.
 - **Lien non nullable avec `RESTRICT`** : interdirait toute suppression de produit vendu ; on préfère le retrait logique (`active = false`, ADR 0004) avec `SET NULL` en filet de sécurité.
 - **Total de ligne stocké** : dénormalisation sans utilité, la multiplication est triviale.
+
+## Amendement (2026-12-02)
+
+**Le point 2 de la décision est modifié.** Seules les propriétés **scalaires** de `OrderItem` restent `private readonly` : `productName`, `productImage`, `unitPriceInCents` et `quantity`, c'est-à-dire tout le contenu du snapshot. L'identifiant (`$id`, amendement de l'ADR 0001) et les associations `order` et `product` perdent `readonly` et restent immuables par **encapsulation** : écrits uniquement dans le constructeur, aucun setter.
+
+Motif : avec les objets paresseux natifs de Doctrine (obligatoires sous PHP 8.5), une propriété `readonly` de type objet casse le chargement en différé (identifiant) ou `EntityManager::refresh()` (associations, notamment `product` passé à `NULL` par `onDelete: SET NULL`). Détail et règle générale : ADR 0005.
+
+La conséquence « Doctrine hydrate les propriétés `readonly` par réflexion » reste vraie pour les scalaires du snapshot. Un test d'architecture (ADR 0005) vérifie que ces quatre propriétés restent `readonly`.

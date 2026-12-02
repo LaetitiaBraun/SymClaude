@@ -8,6 +8,8 @@ use App\Entity\User;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
+use function Zenstruck\Foundry\force;
+
 /**
  * Fabrique d'utilisateurs. Le mot de passe est toujours haché (jamais de clair en base).
  *
@@ -36,6 +38,8 @@ final class UserFactory extends PersistentObjectFactory
         return [
             'email' => self::faker()->unique()->userName().'@example.com',
             'roles' => [],
+            // Comptes de démo vérifiés par défaut (pas de setter : on force la propriété).
+            'isVerified' => force(true),
             // Le hash est calculé dans initialize() ; ce mot de passe est celui de dev.
             'password' => self::DEV_PASSWORD,
         ];
@@ -57,5 +61,13 @@ final class UserFactory extends PersistentObjectFactory
     public function admin(): static
     {
         return $this->with(['roles' => ['ROLE_ADMIN']]);
+    }
+
+    /**
+     * Compte dont l'email n'a pas encore été confirmé (tests d'inscription et de vérification).
+     */
+    public function unverified(): static
+    {
+        return $this->with(['isVerified' => force(false)]);
     }
 }

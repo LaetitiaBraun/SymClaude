@@ -206,6 +206,29 @@ docker compose exec php bash
 
 En base, seul le nom du fichier est stocké (`imageFilename`, `VARCHAR(255)`), jamais le binaire. Les fichiers n'étant pas versionnés, le dépôt ne contient pas d'images de démo (à prévoir à l'étape 5 de `PLAN.md`).
 
+## Sécurité HTTP : hôtes approuvés et en-têtes
+
+Mise en place suite à l'audit de sécurité de l'étape 7 (faille H1 : empoisonnement de l'en-tête `Host`, qui permettait de faire pointer un lien d'email de réinitialisation vers un domaine d'attaquant).
+
+### Défense en deux couches
+
+1. **Nginx** (`docker/nginx/default.conf`) : un premier bloc `server { listen 80 default_server; server_name _; return 444; }` coupe la connexion (aucune réponse) pour tout `Host` inconnu. Le bloc applicatif n'accepte que `server_name localhost 127.0.0.1;`. Nginx compare le nom sans le port : `localhost:8000` correspond à `localhost`.
+2. **Symfony** : `framework.trusted_hosts` (`config/packages/framework.yaml`) lit la variable `SYMFONY_TRUSTED_HOSTS`, définie dans `.env` : `'^(localhost|127\.0\.0\.1)$'`. Un hôte non approuvé reçoit une réponse 400. La variable est une seule expression régulière (alternatives avec `|`). `compose.yaml` ne définit pas cette variable : la valeur de `.env` s'applique, y compris en environnement `test` (le client de test utilise `localhost`).
+
+### Ajouter un domaine en préproduction
+
+1. Ajouter le domaine à `server_name` dans `docker/nginx/default.conf` (ou dans la configuration Nginx du VPS), par exemple `server_name preprod.example.com;`.
+2. Définir `SYMFONY_TRUSTED_HOSTS='^preprod\.example\.com$'` dans l'environnement du serveur (variable d'environnement ou `.env.local` du VPS, jamais commité).
+3. Recharger Nginx et vider le cache Symfony.
+
+### En-têtes de sécurité
+
+`docker/nginx/security-headers.conf` (monté dans `/etc/nginx/security-headers.conf`) contient, avec `always` : `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Une CSP complète (scripts, styles, images) reste à définir avant la préproduction.
+
+Ce fichier est inclus dans le bloc `server` **et** dans `location /uploads/products/` : un `add_header` déclaré dans un `location` annule ceux hérités du bloc parent. Le `include` évite de dupliquer les quatre lignes ; tout nouveau `location` qui déclare des `add_header` (ou `expires`) doit le réinclure. `server_tokens off;` masque la version de Nginx, et `expose_php = Off` (`docker/php/conf.d/dev.ini`) supprime `X-Powered-By`.
+
+Après modification de `dev.ini` (fichier monté) : `docker compose up -d --force-recreate php` (un éditeur qui remplace le fichier change son inode et le montage devient obsolète ; un simple `restart` échoue alors).
+
 ## 7. Dépannage
 
 **Arrêt brutal de la stack (code de sortie 255).** Une extinction de WSL ou du poste arrête les conteneurs brutalement (code 255 constaté). Relancer avec `docker compose up -d` depuis WSL, puis vérifier avec `docker compose ps` que `database` et `mailer` passent en `healthy`.

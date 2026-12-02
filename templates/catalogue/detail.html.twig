@@ -3,15 +3,15 @@
 {% block title %}{{ product.name }} — Maison Clavier{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('app_catalogue') }}">&larr; Retour au catalogue</a></p>
+    <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; Retour au catalogue</a></p>
 
     <article class="detail">
         <div class="detail__media">
             {% include 'catalogue/_image.html.twig' with {filter: 'product_detail', width: 900, height: 675, loading: 'eager'} %}
         </div>
         <div class="detail__info">
-            <p class="eyebrow">{{ product.category.name }}</p>
             <h1>{{ product.name }}</h1>
+            <p class="detail__category">{{ product.category.name }}</p>
             <p class="price price--large">{{ product.priceInCents|prix }}</p>
             <p>
                 {% if product.stock > 0 %}

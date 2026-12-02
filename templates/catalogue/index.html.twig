@@ -3,7 +3,10 @@
 {% block title %}Catalogue — Maison Clavier{% endblock %}
 
 {% block body %}
-    <h1>Nos pianos à queue</h1>
+    <div class="intro">
+        <h1>Nos pianos à queue</h1>
+        <p class="intro__lede">Du crapaud au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité.</p>
+    </div>
 
     {% if products|length > 0 %}
         <ul class="grid" role="list">
@@ -17,7 +20,7 @@
                             <h2 class="card__title">{{ product.name }}</h2>
                             <p class="price">{{ product.priceInCents|prix }}</p>
                             {% if product.stock == 0 %}
-                                <p><span class="badge badge--out">En rupture de stock</span></p>
+                                <p class="card__status"><span class="badge badge--out">En rupture de stock</span></p>
                             {% endif %}
                         </div>
                     </a>

@@ -17,7 +17,7 @@ Décisions associées (ADR) :
 |-------|-------|
 | SGBD | MariaDB 11.4 (`serverVersion=11.4.0-MariaDB`), `utf8mb4`. Schéma modifié **uniquement par migrations**. |
 | Mapping | Attributs Doctrine dans `src/Entity`, stratégie de nommage `underscore` (`priceInCents` devient `price_in_cents`). |
-| Identifiants | UUIDv7 pour **toutes** les entités, type Doctrine `uuid` (Symfony Doctrine Bridge). Sur MariaDB, le type est stocké en `BINARY(16)` : la plateforme DBAL ne déclare pas de type GUID natif (`PlatformHelper::hasNativeGuidType()` renvoie `false`). L'identifiant est créé dans le constructeur (`new UuidV7()`), propriété `readonly`. Voir ADR 0001. |
+| Identifiants | UUIDv7 pour **toutes** les entités, type Doctrine `uuid` (Symfony Doctrine Bridge). Sur MariaDB, le type est stocké en `BINARY(16)` : la plateforme DBAL ne déclare pas de type GUID natif (`PlatformHelper::hasNativeGuidType()` renvoie `false`). L'identifiant est créé dans le constructeur (`new UuidV7()`), propriété `private Uuid $id` **sans `readonly`** et sans setter (immuable par encapsulation). Voir ADR 0001 et son amendement du 2026-12-02. |
 | Montants | `INT` en centimes (`int` PHP), jamais `float` ni `DECIMAL`. Pas de colonne devise : l'euro est implicite. Plafond d'un `INT` signé : 21 474 836,47 €, suffisant pour une commande de pianos. |
 | Dates | `DATETIME_IMMUTABLE` (`DATETIME` en SQL), propriétés `\DateTimeImmutable`, valeur fournie par `Symfony\Component\Clock\Clock::get()->now()` (horloge simulable en test). Voir § 4. |
 | Booléens | Type Doctrine `boolean` (`TINYINT(1)`). |
@@ -29,17 +29,18 @@ Décisions associées (ADR) :
 
 ### 2.1 `User` — table `app_user`
 
-Compte client ou administrateur (authentification à l'étape 7). Entité gérée par le back-office : constructeur **sans argument obligatoire** (EasyAdmin instancie avec `new $fqcn()`).
+Compte client ou administrateur (authentification en place à l'étape 7). Entité gérée par le back-office : constructeur **sans argument obligatoire** (EasyAdmin instancie avec `new $fqcn()`).
 
 | Propriété | Colonne | Type Doctrine | Type SQL | Null | Contraintes / remarques |
 |-----------|---------|---------------|----------|------|-------------------------|
-| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, `readonly` |
+| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001) |
 | `email` | `email` | `string(180)` | `VARCHAR(180)` | non | **Unique** (`UNIQ_APP_USER_EMAIL`). Normalisé en minuscules par `setEmail()`. Identifiant de connexion. |
 | `roles` | `roles` | `json` | `JSON` (alias `LONGTEXT` + `CHECK json_valid`) | non | Tableau de rôles stockés ; `ROLE_USER` est toujours ajouté par `getRoles()` et n'est pas stocké. `ROLE_ADMIN` est stocké. |
 | `password` | `password` | `string(255)` | `VARCHAR(255)` | non | Hash uniquement (hasher `auto`), jamais de mot de passe en clair. |
+| `isVerified` | `is_verified` | `boolean` | `TINYINT` | non | Défaut `false`. Passe à `true` (`markAsVerified()`) à la confirmation de l'adresse email. Migration `Version20261202105655`. |
 | `createdAt` | `created_at` | `datetime_immutable` | `DATETIME` | non | Fixé dans le constructeur. |
 
-Implémente `UserInterface` et `PasswordAuthenticatedUserInterface` ; `getUserIdentifier()` renvoie l'email. Le fournisseur d'utilisateurs Doctrine et le formulaire d'inscription sont **hors périmètre** (étape 7).
+Implémente `UserInterface` et `PasswordAuthenticatedUserInterface` ; `getUserIdentifier()` renvoie l'email. Le fournisseur Doctrine (`app_user_provider`, propriété `email`) et l'inscription sont en place depuis l'étape 7 (voir `config/packages/security.yaml`).
 
 ### 2.2 `Category` — table `category`
 
@@ -47,7 +48,7 @@ Classement des pianos, géré dans le back-office (décision de l'utilisatrice d
 
 | Propriété | Colonne | Type Doctrine | Type SQL | Null | Contraintes / remarques |
 |-----------|---------|---------------|----------|------|-------------------------|
-| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, `readonly` |
+| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001) |
 | `name` | `name` | `string(100)` | `VARCHAR(100)` | non | **Unique** (`UNIQ_CATEGORY_NAME`), `NotBlank`, `Length(max: 100)`, `UniqueEntity` |
 
 Pas de slug ni d'ordre d'affichage : les URL du catalogue utilisent l'UUID (étape 6) et aucun besoin de tri manuel n'est exprimé. Ajout possible plus tard par migration.
@@ -58,7 +59,7 @@ Piano du catalogue. Géré dans le back-office : constructeur sans argument obli
 
 | Propriété | Colonne | Type Doctrine | Type SQL | Null | Contraintes / remarques |
 |-----------|---------|---------------|----------|------|-------------------------|
-| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, `readonly`. Utilisé dans l'URL de la page détail. |
+| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001). Utilisé dans l'URL de la page détail. |
 | `name` | `name` | `string(255)` | `VARCHAR(255)` | non | `NotBlank`, `Length(max: 255)`. Non unique (deux modèles peuvent partager un nom commercial). |
 | `description` | `description` | `text` | `LONGTEXT` | oui | Texte de la page détail. |
 | `priceInCents` | `price_in_cents` | `integer` | `INT` | non | Centimes, `PositiveOrZero`. |
@@ -78,7 +79,7 @@ Commande. Créée uniquement par le code métier (étape 9), jamais par le back-
 
 | Propriété | Colonne | Type Doctrine | Type SQL | Null | Contraintes / remarques |
 |-----------|---------|---------------|----------|------|-------------------------|
-| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, `readonly`. Sert aussi de référence de commande (pas de numéro lisible pour l'instant). |
+| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001). Sert aussi de référence de commande (pas de numéro lisible pour l'instant). |
 | `user` | `user_id` | ManyToOne `User` | `BINARY(16)` + FK | non | `onDelete: RESTRICT` : un compte qui a des commandes ne peut pas être supprimé (archive). |
 | `status` | `status` | `string(32)` + `enumType: OrderStatus` | `VARCHAR(32)` | non | État du workflow `order_process`. **Index** `IDX_CUSTOMER_ORDER_STATUS`. Jamais modifié hors du marking store (ADR 0002). |
 | `totalInCents` | `total_in_cents` | `integer` | `INT` | non | Défaut `0`. Somme des lignes, recalculée **uniquement** par `addItem()`. Figée dès la sortie de l'état `cart`. |
@@ -94,9 +95,9 @@ Ligne de commande : **archive immuable** (snapshot), voir ADR 0003. Créée seul
 
 | Propriété | Colonne | Type Doctrine | Type SQL | Null | Contraintes / remarques |
 |-----------|---------|---------------|----------|------|-------------------------|
-| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, `readonly` |
-| `order` | `order_id` | ManyToOne `Order` (`inversedBy: 'items'`) | `BINARY(16)` + FK | non | `onDelete: CASCADE`. `readonly`. |
-| `product` | `product_id` | ManyToOne `Product` | `BINARY(16)` + FK | **oui** | `onDelete: SET NULL`. Lien de navigation seulement (fiche produit, statistiques) : l'affichage de la ligne n'en dépend jamais. `readonly`. |
+| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001) |
+| `order` | `order_id` | ManyToOne `Order` (`inversedBy: 'items'`) | `BINARY(16)` + FK | non | `onDelete: CASCADE`. Immuable par encapsulation, sans `readonly` (ADR 0005). |
+| `product` | `product_id` | ManyToOne `Product` | `BINARY(16)` + FK | **oui** | `onDelete: SET NULL`. Lien de navigation seulement (fiche produit, statistiques) : l'affichage de la ligne n'en dépend jamais. Immuable par encapsulation, sans `readonly` (ADR 0005) : passe à `null` si le produit est supprimé. |
 | `productName` | `product_name` | `string(255)` | `VARCHAR(255)` | non | Copie de `Product::name` à l'achat. `readonly`. |
 | `productImage` | `product_image` | `string(255)` | `VARCHAR(255)` | oui | Copie de `Product::imageFilename` à l'achat (nul si le produit n'avait pas d'image). `readonly`. |
 | `unitPriceInCents` | `unit_price_in_cents` | `integer` | `INT` | non | Copie de `Product::priceInCents` à l'achat. `readonly`. |
@@ -119,6 +120,19 @@ Le total de ligne n'est **pas stocké** : `getLineTotalInCents()` renvoie `unitP
 
 Aucune logique de transition dans l'enum : elle relève du workflow (étape 9). Une méthode d'affichage (`label()`) pourra être ajoutée avec la traduction.
 
+### 2.7 `ResetPasswordRequest` — table `reset_password_request`
+
+Demande de réinitialisation du mot de passe (étape 7, bundle `symfonycasts/reset-password-bundle`). Créée par `PasswordResetService`. Migration `Version20261202105655`.
+
+| Propriété | Colonne | Type Doctrine | Type SQL | Null | Contraintes / remarques |
+|-----------|---------|---------------|----------|------|-------------------------|
+| `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, sans `readonly` (ADR 0001 et 0005) |
+| `user` | `user_id` | ManyToOne `User` | `BINARY(16)` + FK | non | `ON DELETE CASCADE` : les demandes disparaissent avec le compte. Index `IDX_7CE748AA76ED395`. |
+| `selector` | `selector` | `string(20)` | `VARCHAR(20)` | non | Index `IDX_RESET_PASSWORD_SELECTOR`. Partie du jeton visible pour retrouver la demande. |
+| `hashedToken` | `hashed_token` | `string(100)` | `VARCHAR(100)` | non | Haché : le jeton en clair n'est jamais stocké. |
+| `requestedAt` | `requested_at` | `datetime` | `DATETIME` | non | Date de la demande. |
+| `expiresAt` | `expires_at` | `datetime` | `DATETIME` | non | Date d'expiration du jeton. |
+
 ## 3. Relations
 
 | Relation | Cardinalité | Côté propriétaire | Inverse | `nullable` | `onDelete` | Justification |
@@ -127,6 +141,7 @@ Aucune logique de transition dans l'enum : elle relève du workflow (étape 9). 
 | `Order.user` → `User` | N:1 | `Order` | aucun | non | `RESTRICT` | Les commandes sont une archive : on ne supprime pas un client qui a commandé. |
 | `OrderItem.order` → `Order` | N:1 | `OrderItem` | `Order.items` | non | `CASCADE` | Une ligne n'existe pas sans sa commande. |
 | `OrderItem.product` → `Product` | N:1 | `OrderItem` | aucun | oui | `SET NULL` | Le snapshot survit à la suppression du produit. En pratique on retire un produit par `active = false` (ADR 0004). |
+| `ResetPasswordRequest.user` → `User` | N:1 | `ResetPasswordRequest` | aucun | non | `CASCADE` | Une demande de réinitialisation n'a pas de sens sans son compte. |
 
 Les relations inverses non listées (`Category.products`, `User.orders`) ne sont pas mappées : elles ne servent à aucun cas d'usage actuel et se remplacent par des requêtes de repository.
 
@@ -135,6 +150,7 @@ Les relations inverses non listées (`Category.products`, `User.orders`) ne sont
 - Toutes les dates sont des `\DateTimeImmutable` ; aucune n'est modifiée en place.
 - Valeur obtenue par `Clock::get()->now()` (`symfony/clock` v7.4.21, déclaré explicitement dans `composer.json` en `7.4.*`). Les tests peuvent figer l'heure avec `ClockSensitiveTrait::mockTime()`.
 - `createdAt` est fixé dans le constructeur de chaque entité (sauf `Category` et `OrderItem`, qui n'en ont pas : `OrderItem` hérite de la date de sa commande).
+- Les propriétés `createdAt` ne sont **pas** `readonly` (immuables par encapsulation, sans setter) : `EntityManager::refresh()` échouerait, Doctrine réhydratant chaque date avec une nouvelle instance. Règle générale : pas de `readonly` sur une propriété mappée de type objet (identifiant, date, association) ; `readonly` réservé aux scalaires. Voir ADR 0005.
 - `updatedAt` est mis à jour **explicitement** par les méthodes métier (`Order::setMarking()`, `Order::addItem()`, `Product::setImageFile()`), plus un callback `#[ORM\PreUpdate]` sur `Product` pour les modifications faites par le back-office. L'UnitOfWork de Doctrine ORM 3.8 recalcule le changeset après `preUpdate` (`recomputeSingleEntityChangeSet`), la valeur modifiée est donc bien enregistrée.
 - Pas d'extension tierce (Gedmo Timestampable) : une dépendance de plus pour deux champs.
 
@@ -143,6 +159,7 @@ Les relations inverses non listées (`Category.products`, `User.orders`) ne sont
 | Table | Nom | Colonnes | Type | Raison |
 |-------|-----|----------|------|--------|
 | `app_user` | `UNIQ_APP_USER_EMAIL` | `email` | unique | Identifiant de connexion |
+| `reset_password_request` | `IDX_RESET_PASSWORD_SELECTOR` | `selector` | index | Recherche de la demande à partir du jeton |
 | `category` | `UNIQ_CATEGORY_NAME` | `name` | unique | Pas de doublon dans le back-office |
 | `customer_order` | `IDX_CUSTOMER_ORDER_STATUS` | `status` | index | Filtres du back-office et traitements par état |
 | `order_item` | `UNIQ_ORDER_ITEM_ORDER_PRODUCT` | `order_id`, `product_id` | unique | Un produit par ligne et par commande |
@@ -155,6 +172,7 @@ Le tri chronologique des commandes peut se faire sur `id` (UUIDv7 ordonné dans 
 ```mermaid
 erDiagram
     APP_USER ||--o{ CUSTOMER_ORDER : "passe"
+    APP_USER ||--o{ RESET_PASSWORD_REQUEST : "demande (CASCADE)"
     CATEGORY ||--o{ PRODUCT : "classe"
     CUSTOMER_ORDER ||--|{ ORDER_ITEM : "contient"
     PRODUCT |o--o{ ORDER_ITEM : "référencé par (SET NULL)"
@@ -164,7 +182,16 @@ erDiagram
         varchar180 email UK
         json roles
         varchar255 password
+        tinyint is_verified
         datetime created_at
+    }
+    RESET_PASSWORD_REQUEST {
+        binary16 id PK "UUIDv7"
+        binary16 user_id FK
+        varchar20 selector
+        varchar100 hashed_token
+        datetime requested_at
+        datetime expires_at
     }
     CATEGORY {
         binary16 id PK "UUIDv7"

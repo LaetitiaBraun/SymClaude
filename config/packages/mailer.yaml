@@ -1,3 +1,8 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+        # Expéditeur unique de tous les emails du site (domaine réservé .example : aucun envoi réel possible).
+        envelope:
+            sender: 'no-reply@maison-clavier.example'
+        headers:
+            From: 'Maison Clavier <no-reply@maison-clavier.example>'

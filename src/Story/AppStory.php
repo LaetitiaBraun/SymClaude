@@ -83,7 +83,7 @@ final class AppStory extends Story
             ];
             if ($withImages) {
                 // Vich copie ce fichier temporaire dans public/uploads/products/ au flush.
-                $attributes['imageFile'] = $this->imageGenerator->generate($name, sprintf('%s - %d cm', $type, $length));
+                $attributes['imageFile'] = $this->imageGenerator->generate($length, $finish);
             }
             ProductFactory::createOne($attributes);
         }

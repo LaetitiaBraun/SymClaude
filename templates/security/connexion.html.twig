@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion — Maison Clavier{% endblock %}
+
+{% block body %}
+    <section class="panel">
+        <h1>Connexion</h1>
+
+        {% if error %}
+            <div class="flash flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+        {% endif %}
+
+        <form class="form" method="post" action="{{ path('app_connexion') }}">
+            <div class="field">
+                <label for="connexion_email">Adresse email</label>
+                <input type="email" id="connexion_email" name="_username" value="{{ last_username }}"
+                       autocomplete="email" autofocus required>
+            </div>
+
+            <div class="field">
+                <label for="connexion_password">Mot de passe</label>
+                <input type="password" id="connexion_password" name="_password" autocomplete="current-password" required>
+            </div>
+
+            <div class="field field--check">
+                <input type="checkbox" id="connexion_remember" name="_remember_me">
+                <label for="connexion_remember">Se souvenir de moi</label>
+            </div>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <button type="submit" class="button">Se connecter</button>
+        </form>
+
+        <p class="form-links">
+            <a href="{{ path('app_mot_de_passe_oublie') }}">Mot de passe oublié ?</a><br>
+            Pas encore de compte ? <a href="{{ path('app_inscription') }}">Créer un compte</a>
+        </p>
+    </section>
+{% endblock %}

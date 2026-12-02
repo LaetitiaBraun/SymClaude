@@ -21,9 +21,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['name'], message: 'Cette catégorie existe déjà.')]
 class Category implements \Stringable
 {
+    /**
+     * UUIDv7 immuable par encapsulation (aucun setter). Pas de `readonly` : Doctrine
+     * réécrit l'identifiant en initialisant un objet paresseux natif (ADR 0001, amendement).
+     */
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
-    private readonly Uuid $id;
+    private Uuid $id;
 
     #[ORM\Column(length: 100)]
     #[Assert\NotBlank]

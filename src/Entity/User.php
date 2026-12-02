@@ -25,9 +25,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    /**
+     * UUIDv7 immuable par encapsulation (aucun setter). Pas de `readonly` : Doctrine
+     * réécrit l'identifiant en initialisant un objet paresseux natif (ADR 0001, amendement).
+     */
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
-    private readonly Uuid $id;
+    private Uuid $id;
 
     #[ORM\Column(length: 180)]
     #[Assert\NotBlank]
@@ -48,7 +52,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $password = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
-    private readonly \DateTimeImmutable $createdAt;
+    // Immuable par encapsulation (aucun setter). Pas de `readonly` : voir ADR 0005.
+    private \DateTimeImmutable $createdAt;
+
+    /**
+     * Adresse email confirmée par le lien signé envoyé à l'inscription.
+     * Un compte non vérifié ne pourra pas passer commande (contrôle au checkout, étape 9).
+     */
+    #[ORM\Column(name: 'is_verified', options: ['default' => false])]
+    private bool $isVerified = false;
 
     public function __construct()
     {
@@ -125,6 +137,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->isVerified;
+    }
+
+    /**
+     * Seule transition possible : on ne « dé-vérifie » jamais un compte. Méthode métier plutôt
+     * qu'un setter booléen, pour que le code appelant exprime l'intention.
+     */
+    public function markAsVerified(): static
+    {
+        $this->isVerified = true;
+
+        return $this;
     }
 
     /**

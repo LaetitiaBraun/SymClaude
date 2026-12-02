@@ -24,9 +24,13 @@ use Vich\UploaderBundle\Mapping\Attribute as Vich;
 #[Vich\Uploadable]
 class Product
 {
+    /**
+     * UUIDv7 immuable par encapsulation (aucun setter). Pas de `readonly` : Doctrine
+     * réécrit l'identifiant en initialisant un objet paresseux natif (ADR 0001, amendement).
+     */
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
-    private readonly Uuid $id;
+    private Uuid $id;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
@@ -63,7 +67,8 @@ class Product
     private ?Category $category = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
-    private readonly \DateTimeImmutable $createdAt;
+    // Immuable par encapsulation (aucun setter). Pas de `readonly` : voir ADR 0005.
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $updatedAt;

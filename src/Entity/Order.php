@@ -24,13 +24,18 @@ use Symfony\Component\Uid\UuidV7;
 #[ORM\Index(name: 'IDX_CUSTOMER_ORDER_STATUS', columns: ['status'])]
 class Order
 {
+    /**
+     * UUIDv7 immuable par encapsulation (aucun setter). Pas de `readonly` : Doctrine
+     * réécrit l'identifiant en initialisant un objet paresseux natif (ADR 0001, amendement).
+     */
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
-    private readonly Uuid $id;
+    private Uuid $id;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-    private readonly User $user;
+    // Immuable par encapsulation (aucun setter). Pas de `readonly` : voir ADR 0005.
+    private User $user;
 
     #[ORM\Column(length: 32, enumType: OrderStatus::class)]
     private OrderStatus $status;
@@ -46,7 +51,8 @@ class Order
     private Collection $items;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
-    private readonly \DateTimeImmutable $createdAt;
+    // Immuable par encapsulation (aucun setter). Pas de `readonly` : voir ADR 0005.
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $updatedAt;

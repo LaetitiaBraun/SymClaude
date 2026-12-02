@@ -2,6 +2,11 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # Hôtes approuvés : une seule expression régulière (alternatives avec |), défense contre
+    # l'empoisonnement de l'en-tête Host. Valeur par défaut dans .env ; en préproduction,
+    # surcharger SYMFONY_TRUSTED_HOSTS.
+    trusted_hosts: ['%env(SYMFONY_TRUSTED_HOSTS)%']
+
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 

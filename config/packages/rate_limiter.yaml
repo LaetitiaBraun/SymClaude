@@ -1,0 +1,18 @@
+framework:
+    rate_limiter:
+        # Renvoi de l'email de confirmation : 3 par heure et par compte (clé = UUID de l'utilisateur).
+        verification_email:
+            policy: 'sliding_window'
+            limit: 3
+            interval: '1 hour'
+        # Créations de compte : 5 par heure et par IP.
+        inscription:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '1 hour'
+        # Demandes de « mot de passe oublié » : 5 par 15 minutes et par IP, quel que soit l'email
+        # (la limite ne révèle donc rien sur l'existence d'un compte).
+        mot_de_passe_oublie:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'

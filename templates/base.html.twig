@@ -13,13 +13,26 @@
     </head>
     <body>
         <a class="skip-link" href="#contenu">Aller au contenu</a>
+        {# En-tête = le piano vu depuis la banquette : cylindre laqué avec le nom de la maison, bande de feutre, clavier. #}
         <header class="site-header">
-            <div class="container site-header__inner">
+            <div class="fallboard">
                 <a class="site-title" href="{{ path('app_catalogue') }}">Maison Clavier</a>
-                <nav aria-label="Navigation principale">
+                <nav class="site-nav" aria-label="Navigation principale">
                     <a href="{{ path('app_catalogue') }}">Catalogue</a>
+                    {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
+                        <a href="{{ path('app_compte') }}">Mon compte</a>
+                        {# Déconnexion en POST avec jeton CSRF : un simple lien GET pourrait être déclenché par un tiers. #}
+                        <form class="nav-form" method="post" action="{{ path('app_deconnexion') }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button type="submit" class="nav-form__button">Déconnexion</button>
+                        </form>
+                    {% else %}
+                        <a href="{{ path('app_connexion') }}">Connexion</a>
+                        <a href="{{ path('app_inscription') }}">Inscription</a>
+                    {% endif %}
                 </nav>
             </div>
+            <div class="keyboard" aria-hidden="true"></div>
         </header>
 
         <main id="contenu" class="container">
