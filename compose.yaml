@@ -43,6 +43,8 @@ services:
       - "127.0.0.1:${DB_PORT:-3316}:3306"
     volumes:
       - database_data:/var/lib/mysql
+      # Droits sur les bases de test (<base>_test%) ; exécuté seulement sur un volume vierge
+      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

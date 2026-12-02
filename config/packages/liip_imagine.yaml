@@ -23,3 +23,8 @@ liip_imagine:
             quality: 85
             filters:
                 thumbnail: { size: [400, 300], mode: outbound }
+        # Grande image de la page détail (ratio 4:3 conservé, 2x la carte pour écrans denses)
+        product_detail:
+            quality: 85
+            filters:
+                thumbnail: { size: [900, 675], mode: outbound }

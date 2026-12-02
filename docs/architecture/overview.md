@@ -52,7 +52,7 @@ flowchart LR
 | UX Twig Component | `symfony/ux-twig-component` v3.8.0 | Composants Twig (`App\Twig\Components`) | En place (configuré, aucun composant) |
 | UX Live Component | `symfony/ux-live-component` v3.8.1 | `CartLiveComponent`, `AddToCartButtonComponent` | En place (aucun composant) |
 | VichUploaderBundle | `vich/uploader-bundle` v3.0.0 | Upload des images produits | En place (mapping `products`, utilisé par `Product::$imageFile`) |
-| LiipImagineBundle | `liip/imagine-bundle` 2.19.0 | Miniatures (driver GD) | En place (filtres `product_thumb`, `product_card`) |
+| LiipImagineBundle | `liip/imagine-bundle` 2.19.0 | Miniatures (driver GD) | En place (filtres `product_thumb`, `product_card`, `product_detail` 900×675) |
 | EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office | En place (aucun dashboard ni CRUD) |
 | Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` | Installé, non configuré (`workflows: null`) |
 | Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
@@ -61,7 +61,7 @@ flowchart LR
 | Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 5 entités) |
 | Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` charge `AppStory`) |
 | Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (3 factories, `AppStory` : 1 catégorie, 12 pianos, 3 comptes de dev) |
-| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (20 tests unitaires) |
+| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (46 tests : unitaires, intégration de la story, fonctionnels du catalogue ; base `app_test`) |
 
 Les paquets `symfony/security-bundle`, `symfony/form`, `symfony/validator` et `symfony/mailer` sont installés. L'authentification (étape 7) n'est pas encore configurée : `security.yaml` est celui de la recette par défaut : fournisseur `users_in_memory` vide (`memory: null`) et aucune règle d'accès active.
 
@@ -74,17 +74,20 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | Chemin | Contenu | État |
 |--------|---------|------|
 | `src/Kernel.php` | Noyau Symfony | En place |
-| `src/Controller/` | Vide (seulement `.gitignore`) | En place, vide |
+| `src/Controller/CatalogueController.php` | Catalogue public : `app_catalogue` (`/`, liste paginée des produits actifs, tri par nom) et `app_piano_detail` (`/piano/{uuid}`, 404 si inactif) | En place (étape 6) |
+| `src/Dto/CatalogueQuery.php` | DTO `readonly` validé du paramètre `page` (`#[MapQueryString]`) | En place (étape 6) |
+| `src/Twig/PriceExtension.php` | Filtre Twig `prix` : centimes → « 16 500,00 € », calcul entier, sans float | En place (étape 6) |
 | `src/Entity/` | 5 entités : `Category`, `Order`, `OrderItem`, `Product`, `User` | En place (étape 4) |
 | `src/Repository/` | 4 repositories Doctrine : `CategoryRepository`, `OrderRepository`, `ProductRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étape 4) |
 | `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande (`cart` à `refunded`) | En place (étape 4) |
 | `src/DataFixtures/AppFixtures.php` | Fixtures Doctrine, charge `AppStory` ; `ProductImageGenerator` (images GD de démo) à côté | En place |
 | `src/Story/AppStory.php` | Story Foundry de démo (catégorie « Pianos à queue », 12 produits, admin + 2 clients, purge des images) | En place |
-| `templates/base.html.twig` | Layout de base (importmap `app`) | En place |
+| `templates/base.html.twig`, `templates/catalogue/`, `templates/bundles/TwigBundle/Exception/error404.html.twig` | Layout « Maison Clavier » (fr, messages flash, aucun CDN), pages liste et détail, page 404 | En place (étape 6) |
+| `assets/styles/app.css` | CSS maison : variables, mode sombre, grille responsive, focus visible | En place (étape 6) |
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
 | `migrations/` | 1 migration (`Version20261202093723`) : tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages` | En place (étape 4) |
 | `public/uploads/products/` | Dossier des images produits | En place |
-| `tests/` | `bootstrap.php`, `Unit/Entity/` | En place |
+| `tests/` | `Unit/Entity/`, `Unit/Twig/`, `Integration/` (story), `Functional/` (catalogue) ; base de test `app_test` | En place |
 | `tests/Unit/Entity/` | 20 tests unitaires des entités (`CategoryTest`, `OrderTest`, `OrderItemTest`, `ProductTest`, `UserTest`) | En place (étape 4) |
 
 ### Ce qui est prévu
@@ -95,8 +98,8 @@ Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` 
 |--------|---------------|--------|------|
 | `src/Service/CartService.php` | Panier en session, paires `[productUuid => quantity]` | `CLAUDE.md` §4.2 | Prévu (étape 8) |
 | `src/Twig/Components/` | `CartLiveComponent`, `AddToCartButtonComponent` (`#[AsLiveComponent]`) | `CLAUDE.md` §4.2 ; namespace déjà déclaré dans `config/packages/twig_component.yaml` | Prévu (étape 8) |
-| `src/Controller/` | Contrôleurs maigres, dont `FakePaymentController` | `CLAUDE.md` §4.4, §5 | Prévu (étapes 6, 8, 10) |
-| `src/Dto/` | DTOs `readonly` validés (`MapRequestPayload`, `MapQueryString`, `MapEntity`) | Proposition (`CLAUDE.md` §5.2) | Prévu |
+| `src/Controller/` | Autres contrôleurs maigres, dont `FakePaymentController` | `CLAUDE.md` §4.4, §5 | Prévu (étapes 7, 8, 10) |
+| `src/Dto/` | Autres DTOs `readonly` validés (`MapRequestPayload`, `MapQueryString`, `MapEntity`) | Proposition (`CLAUDE.md` §5.2) | Amorcé (`CatalogueQuery`, étape 6) |
 | `src/Payment/` | `PaymentGatewayInterface` et implémentation factice | Proposition (`CLAUDE.md` §4.4) | Prévu (étape 10) |
 | `src/EventSubscriber/` | Abonné à `workflow.order_process.completed.pay` (stock, email) | `CLAUDE.md` §4.3 | Prévu (étape 10) |
 | `src/Factory/` | `CategoryFactory`, `ProductFactory`, `UserFactory` (pas de factory `Order`/`OrderItem`, commandes de démo à l'étape 9) | Convention Foundry | En place (étape 5) |
@@ -184,7 +187,7 @@ Effets de bord, déclenchés par l'événement `workflow.order_process.completed
 ### 6.4 Images et médias
 
 - Upload : VichUploaderBundle écrit dans `public/uploads/products/` (namer `SmartUniqueNamer`).
-- Miniatures : LiipImagineBundle lit dans `public/uploads/products/` et écrit dans `public/media/cache/` (filtres `product_thumb` 150×150 et `product_card` 400×300). Ces fichiers sont servis par Nginx.
+- Miniatures : LiipImagineBundle lit dans `public/uploads/products/` et écrit dans `public/media/cache/` (filtres `product_thumb` 150×150, `product_card` 400×300 et `product_detail` 900×675). Ces fichiers sont servis par Nginx.
 
 ## 7. Règles et conventions transverses
 
@@ -218,7 +221,7 @@ Source : `PLAN.md`.
 | 3 | Installation des bundles | Fait |
 | 4 | Modèle de données (`Product`, `Order`, `OrderItem`, `User`, `Category`, enum `OrderStatus`) | Fait |
 | 5 | Données de démo (factories Foundry, story, images) | Fait |
-| 6 | Catalogue public (layout, liste, détail, miniatures) | Prévu |
+| 6 | Catalogue public (layout, liste, détail, miniatures) | Fait |
 | 7 | Authentification (inscription, connexion, rôles) | Prévu |
 | 8 | Panier (`CartService`, composants Live) | Prévu |
 | 9 | Commande et workflow `order_process` | Prévu |

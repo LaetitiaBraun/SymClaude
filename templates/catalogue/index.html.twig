@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Catalogue — Maison Clavier{% endblock %}
+
+{% block body %}
+    <h1>Nos pianos à queue</h1>
+
+    {% if products|length > 0 %}
+        <ul class="grid" role="list">
+            {% for product in products %}
+                <li class="card">
+                    <a class="card__link" href="{{ path('app_piano_detail', {id: product.id}) }}">
+                        <div class="card__media">
+                            {% include 'catalogue/_image.html.twig' with {filter: 'product_card', width: 400, height: 300} %}
+                        </div>
+                        <div class="card__body">
+                            <h2 class="card__title">{{ product.name }}</h2>
+                            <p class="price">{{ product.priceInCents|prix }}</p>
+                            {% if product.stock == 0 %}
+                                <p><span class="badge badge--out">En rupture de stock</span></p>
+                            {% endif %}
+                        </div>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if pageCount > 1 %}
+            <nav class="pagination" aria-label="Pagination">
+                {% if page > 1 %}<a rel="prev" href="{{ path('app_catalogue', {page: page - 1}) }}">&larr; Précédent</a>{% endif %}
+                <span>Page {{ page }} sur {{ pageCount }}</span>
+                {% if page < pageCount %}<a rel="next" href="{{ path('app_catalogue', {page: page + 1}) }}">Suivant &rarr;</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p>Aucun piano n'est disponible pour le moment.</p>
+    {% endif %}
+{% endblock %}

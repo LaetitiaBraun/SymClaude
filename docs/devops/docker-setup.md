@@ -123,6 +123,30 @@ Le Dockerfile crée l'utilisateur `app` (UID/GID issus de `HOST_UID` / `HOST_GID
 
 > **Attention :** `docker compose down -v` supprime le volume `database_data` et **efface toute la base** (les migrations et fixtures sont à rejouer). Utiliser `docker compose stop` ou `docker compose down` (sans `-v`) pour arrêter la stack sans perte.
 
+### Base de données de test
+
+En environnement `test`, Doctrine ajoute le suffixe `_test` au nom de la base (`dbname_suffix` dans `config/packages/doctrine.yaml`, avec en plus le jeton `TEST_TOKEN` de ParaTest s'il existe). Avec `DB_NAME=app`, les tests utilisent donc `app_test` (ou `app_test1`, `app_test2`... en parallèle). La base de dev `app` n'est jamais touchée par les tests.
+
+L'utilisateur applicatif n'a, par défaut, de droits que sur `app`. Le script `docker/mariadb/init/01-test-database.sh`, monté en lecture seule dans `/docker-entrypoint-initdb.d/`, lui accorde `ALL PRIVILEGES` sur le motif `<DB_NAME>\_test%`. C'est un `.sh` (et non un `.sql`) pour lire `MARIADB_DATABASE` et `MARIADB_USER`, donc suivre `DB_NAME` et `DB_USER`. Il est rejouable sans effet de bord.
+
+**Les scripts d'init ne s'exécutent que sur un volume vierge.** Sur un volume existant, appliquer le même droit une fois, sans rien supprimer :
+
+```bash
+docker compose exec database sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "GRANT ALL PRIVILEGES ON \`app\_test%\`.* TO '"'"'app'"'"'@'"'"'%'"'"'; FLUSH PRIVILEGES;"'
+```
+
+(adapter `app` si `DB_NAME` / `DB_USER` ont été surchargés). Le mot de passe root est lu dans l'environnement du conteneur, jamais écrit dans une commande.
+
+Création et préparation de la base de test :
+
+```bash
+docker compose exec php php bin/console doctrine:database:create --env=test --if-not-exists
+docker compose exec php php bin/console doctrine:migrations:migrate -n --env=test
+docker compose exec php php bin/console doctrine:schema:validate --env=test
+# Contrôle : doit afficher app_test, jamais app
+docker compose exec php php bin/console dbal:run-sql "SELECT DATABASE()" --env=test
+```
+
 ## 5. Commandes courantes
 
 Toutes les commandes Symfony, Composer et PHPUnit passent par le conteneur `php` :
@@ -195,6 +219,8 @@ En base, seul le nom du fichier est stocké (`imageFilename`, `VARCHAR(255)`), j
 **Conflit de ports.** Si un port est déjà utilisé, Compose échoue au démarrage. Choisir un autre port dans `.env.local` (par exemple `NGINX_PORT=8001`) et démarrer avec `docker compose --env-file .env.local up -d`. Pour la base, 3306 et 3307 sont déjà pris sur le poste de référence : le port par défaut est 3316.
 
 **Fichiers appartenant à `root` ou erreurs de droits.** Vérifier `id -u` / `id -g` dans WSL et aligner `HOST_UID` / `HOST_GID` (section 4), puis reconstruire l'image.
+
+**`Access denied for user 'app'@'%' to database 'app_test'`.** L'utilisateur applicatif n'a pas de droits sur les bases de test (volume créé avant l'ajout de `docker/mariadb/init/01-test-database.sh`, qui ne s'exécute que sur un volume vierge). Appliquer le `GRANT` manuel décrit dans « Base de données de test » (section 4), puis créer la base avec `doctrine:database:create --env=test --if-not-exists`.
 
 **Base vide ou connexion refusée.** Vérifier que `database` est `healthy` (`docker compose ps`) et consulter `docker compose logs database`. Le healthcheck utilise `healthcheck.sh --connect --innodb_initialized`.
 

@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 10:58** — Branche `feature/05/conventions-de-code`. Étapes 0 à 5 de `PLAN.md` terminées ; les étapes 0 à 4 sont committées (étape 4 : `e70f38f`). **L'étape 5 n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 5 : factories `Category`/`Product`/`User`, `AppStory` (1 catégorie « Pianos à queue », 12 pianos, 3 comptes), images GD, `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). Aucun contrôleur. `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 6 (catalogue public). Proposé en amont : donner à `app` les droits sur `app_test%` (agent `devops`) pour activer le test d'intégration de la story.
+- **2026-12-02 11:44** — Branche `feature/05/conventions-de-code`. Étapes 0 à 6 de `PLAN.md` terminées ; les étapes 0 à 5 sont committées (étape 5 : `5762663`). **L'étape 6 et la base de test ne sont pas encore committées** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 6 : catalogue « Maison Clavier » (`/` et `/piano/{uuid}`), CSS maison, filtre `prix` ; base de test `app_test` opérationnelle ; 46 tests verts ; `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 7 (authentification : `dev-symfony` → `auditeur-securite`).
 
 ## À faire
 
@@ -15,7 +15,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Rédiger `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-02) ; à tenir à jour à chaque étape (badges « En place » / « Prévu »)
 - [x] Modèle de données (étape 4) : entités, migration, tests — `architecte` → `dev-symfony` → `migrations` → `testeur` → `verificateur` (2026-12-02)
 - [x] Données de démo (étape 5) — `testeur` → `verificateur` (2026-12-02)
-- [ ] Base de test `app_test` : droits MariaDB pour `app` (script d'init dans `docker/` + `GRANT` manuel sur le volume existant) — agent `devops` ; puis activer `tests/Integration/AppStoryTest.php.disabled`
+- [x] Base de test `app_test` : droits MariaDB pour `app` (script d'init `docker/mariadb/init/` + `GRANT` manuel sur le volume existant) — agent `devops` ; test de la story réactivé (2026-12-02)
+- [x] Catalogue public (étape 6) — `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -37,6 +38,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - `OrderItem` : créé seulement par `Order::addItem()`, propriétés `readonly`, aucun setter ; lien `product` nullable `SET NULL` ; total de ligne calculé, total de commande stocké — ADR 0003 (2026-12-02).
 - Catégories : entité `Category` (nom unique) gérée en back-office, `Product.category` obligatoire `RESTRICT` ; retrait d'un produit par `active = false` plutôt que suppression — ADR 0004 (2026-12-02).
 - Données de démo (2026-12-02, choix de l'utilisatrice) : **une seule catégorie, « Pianos à queue »** ; images **générées avec GD** (pas de téléchargement) ; marques fictives ; comptes de dev `admin@example.com` (ROLE_ADMIN), `client1@example.com`, `client2@example.com`, mot de passe `password` (dev uniquement). Technique : Vich n'accepte hors HTTP qu'un `ReplacingFile` (un `File` simple est ignoré) ; `AppFixtures` appelle `AppStory::load()` car `#[AsFixture]` ne joue qu'avec `--group` ; la story vide `public/uploads/products/` (sauf `.gitkeep`) en dev ; pas de commandes de démo avant le workflow (étape 9).
+- Catalogue (2026-12-02) : nom du site **« Maison Clavier »** (validé par l'utilisatrice) ; **CSS maison** sans framework ni CDN (choix de l'utilisatrice) ; liste sur `/` (`app_catalogue`, produits actifs triés par nom, 12 par page, `page` validée par le DTO `CatalogueQuery`, 404 hors bornes) ; détail `/piano/{uuid}` (`app_piano_detail`, `MapEntity` + `findActiveById`, 404 si inactif) ; filtre Liip `product_detail` 900×675 ; filtre Twig `prix` en calcul entier.
+- Base de test (2026-12-02) : `app_test` (suffixe Doctrine `_test`), droits `app_test%` donnés à `app` par `docker/mariadb/init/01-test-database.sh` (volume vierge) ou `GRANT` manuel (volume existant). Avant de lancer des tests destructifs, vérifier que `SELECT DATABASE()` en `--env=test` renvoie `app_test`. Tests fonctionnels Foundry : appeler `static::createClient()` **avant** toute factory.
+- Vérifications par agent (2026-12-02) : préfixer les commandes Docker par `timeout` et interdire les commandes en arrière-plan ou interactives (une vérification est restée bloquée sans compte rendu).
 - Choix de l'utilisatrice pour le modèle (2026-12-02) : classement par entité `Category` (plutôt qu'enum ou rien) ; **compte obligatoire** pour commander (`Order.user` NOT NULL) ; **pas d'adresse de livraison** pour l'instant (avec l'expédition, « Plus tard ») ; **pas de caractéristiques supplémentaires** sur `Product` (marque, modèle, dimensions : dans la description).
 
 ## Points ouverts

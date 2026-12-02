@@ -19,9 +19,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 /**
  * Vérifie les données de démo de `AppStory`.
  *
- * DÉSACTIVÉ (fichier `.disabled`, non collecté par PHPUnit) : il exige la base `app_test`, que
- * l'utilisateur MariaDB `app` n'a pas le droit de créer (tâche `devops`). L'extension Foundry fait échouer
- * toute la suite si la base est inaccessible. Une fois les droits accordés : renommer en `AppStoryTest.php`.
+ * Exige la base `app_test` (jamais la base de dev), remise à zéro par `ResetDatabase`.
  */
 final class AppStoryTest extends KernelTestCase
 {

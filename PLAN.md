@@ -80,15 +80,16 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [x] Factories Foundry (`Category`, `Product`, `User`), avec des données réalistes de pianos à queue (marques fictives). Pas de factory `Order` / `OrderItem` : commandes de démo reportées à l'étape 9 (workflow).
 - [x] Story de démo + `doctrine:fixtures:load -n` (1 catégorie « Pianos à queue », 12 produits, comptes `admin@example.com`, `client1@` et `client2@example.com`, mot de passe de dev `password`).
 - [x] Images de démo générées avec GD dans `public/uploads/products/` (miniatures Liip vérifiées) — `verificateur` OK le 2026-12-02.
-- [ ] Activer `tests/Integration/AppStoryTest.php.disabled` dès que la base de test `app_test` est accessible (droits MariaDB, agent `devops`).
+- [x] Activer `tests/Integration/AppStoryTest.php` une fois la base de test `app_test` accessible (droits MariaDB, agent `devops`) — fait le 2026-12-02.
 
 ## Étape 6 — Catalogue (front public)
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Layout Twig de base (AssetMapper, zéro Node.js).
-- [ ] Liste des produits, page détail (URL avec UUID), miniatures LiipImagine.
-- [ ] Contrôleurs maigres : la logique va dans des services / repositories.
+- [x] Layout Twig de base (AssetMapper, zéro Node.js) — site « Maison Clavier », CSS maison (choix de l'utilisatrice), aucun CDN.
+- [x] Liste des produits (`/`, actifs, paginée), page détail (`/piano/{uuid}`, 404 si inactif), miniatures LiipImagine (`product_card`, `product_detail`).
+- [x] Contrôleurs maigres : la logique va dans des services / repositories (`ProductRepository`, filtre Twig `prix`).
+- [x] Base de test `app_test` (droits MariaDB, `devops`) et tests fonctionnels du catalogue (`testeur`) — 46 tests, 2026-12-02.
 
 ## Étape 7 — Authentification
 
