@@ -1,0 +1,25 @@
+liip_imagine:
+    driver: gd
+    # Cache des miniatures servi directement par nginx
+    cache: default
+    resolvers:
+        default:
+            web_path:
+                web_root: "%kernel.project_dir%/public"
+                cache_prefix: media/cache
+    loaders:
+        default:
+            filesystem:
+                data_root: "%kernel.project_dir%/public/uploads/products"
+    data_loader: default
+    filter_sets:
+        # Miniature carrée (listes, panier)
+        product_thumb:
+            quality: 80
+            filters:
+                thumbnail: { size: [150, 150], mode: outbound }
+        # Image de carte du catalogue
+        product_card:
+            quality: 85
+            filters:
+                thumbnail: { size: [400, 300], mode: outbound }
