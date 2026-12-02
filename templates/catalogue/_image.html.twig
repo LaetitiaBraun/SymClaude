@@ -1,8 +1,13 @@
-{# Image produit via Liip (filtre en paramètre) ou emplacement de remplacement si absente. #}
-{% if product.imageFilename %}
-    <img src="{{ product.imageFilename|imagine_filter(filter) }}" alt="Piano à queue {{ product.name }}" width="{{ width }}" height="{{ height }}" loading="{{ loading|default('lazy') }}">
+{#
+    Image produit via Liip (filtre en paramètre) ou emplacement de remplacement si absente.
+    Variables : `product` (Product) OU `imageFile` + `imageName` (snapshot d'un OrderItem : productImage / productName).
+#}
+{% set _file = imageFile is defined ? imageFile : product.imageFilename %}
+{% set _name = imageName is defined ? imageName : product.name %}
+{% if _file %}
+    <img src="{{ _file|imagine_filter(filter) }}" alt="Piano à queue {{ _name }}" width="{{ width }}" height="{{ height }}" loading="{{ loading|default('lazy') }}">
 {% else %}
-    <div class="placeholder" role="img" aria-label="Pas de photo pour {{ product.name }}" style="aspect-ratio: {{ width }} / {{ height }}">
+    <div class="placeholder" role="img" aria-label="Pas de photo pour {{ _name }}" style="aspect-ratio: {{ width }} / {{ height }}">
         <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 40h48v6H8zM12 46v10M52 46v10M14 40V22c0-4 4-8 10-8h28c4 0 6 3 6 6v20" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
     </div>
 {% endif %}

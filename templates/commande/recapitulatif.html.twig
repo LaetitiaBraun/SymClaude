@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Récapitulatif de la commande — Maison Clavier{% endblock %}
+
+{% block body %}
+    <h1>Récapitulatif de votre commande</h1>
+
+    <ul class="cart__lines">
+        {% for id, line in lines %}
+            <li class="order-line">
+                <div class="order-line__media">
+                    {% include 'catalogue/_image.html.twig' with {product: line.product, filter: 'product_thumb', width: 150, height: 150} %}
+                </div>
+                <div class="order-line__info">
+                    <h2 class="order-line__name">{{ line.product.name }}</h2>
+                    <p class="order-line__unit">{{ line.quantity }} × {{ line.product.priceInCents|prix }}</p>
+                </div>
+                <p class="order-line__total price">{{ line.lineTotalInCents|prix }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <p class="cart__subtotal">Total <span class="price price--large">{{ totalInCents|prix }}</span></p>
+
+    {% if user.verified %}
+        <form method="post" action="{{ path('app_commande_valider') }}" class="checkout-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('commande_valider') }}">
+            <input type="hidden" name="empreinte" value="{{ empreinte }}">
+            <p class="cart__note">Le paiement aura lieu à l'étape suivante. Aucun achat réel.</p>
+            <button type="submit" class="button">Valider la commande</button>
+        </form>
+        <p><a href="{{ path('app_panier') }}">Modifier mon panier</a></p>
+    {% else %}
+        <div class="notice" role="status">
+            <p>Vous devez confirmer votre adresse email avant de valider une commande.</p>
+            <p><a href="{{ path('app_compte') }}">Rendez-vous dans « Mon compte »</a> pour confirmer votre adresse ou demander un nouvel email.</p>
+        </div>
+        <p><a href="{{ path('app_panier') }}">Retour au panier</a></p>
+    {% endif %}
+{% endblock %}

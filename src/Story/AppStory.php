@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\DataFixtures\IdentifiantDeDemo;
 use App\DataFixtures\ProductImageGenerator;
 use App\Factory\CategoryFactory;
+use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,6 +16,8 @@ use Symfony\Component\Finder\Finder;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
+use function Zenstruck\Foundry\force;
+
 /**
  * Données de démo (chargées par `doctrine:fixtures:load -n` grâce à #[AsFixture]).
  *
@@ -21,9 +25,13 @@ use Zenstruck\Foundry\Story;
  *  - admin@example.com  (ROLE_ADMIN)
  *  - client1@example.com, client2@example.com  (ROLE_USER)
  *
- * Pas de commandes de démo ici : `OrderItem` n'est créé que par `Order::addItem()` et un statut
- * autre que `cart` exige le workflow `order_process` (`setMarking()` lui est réservé). Les commandes
- * de démo viendront à l'étape 9, une fois le workflow en place.
+ * Identifiants : ceux des pianos et des commandes de client1 sont déterministes (`IdentifiantDeDemo`), pour que
+ * les adresses `/piano/{uuid}` et `/compte/commandes/{uuid}` survivent aux rechargements.
+ *
+ * Commandes de démo : client1 en a quatre (en attente de paiement, payée, expédiée, annulée), client2 aucune
+ * (historique vide). Elles sont créées par `OrderFactory` : lignes par `Order::addItem()`, statuts par le
+ * workflow `order_process`, jamais posés directement. Le stock des produits n'est volontairement pas
+ * décrémenté : il l'est au paiement, par l'abonné de `completed.pay` (étape 10), pas par la fabrique.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -67,8 +75,12 @@ final class AppStory extends Story
         // Une seule catégorie.
         $category = CategoryFactory::createOne(['name' => 'Pianos à queue']);
 
-        foreach (self::PIANOS as [$name, $type, $length, $finish, $price, $stock, $active]) {
+        /** @var array<string, \App\Entity\Product> $produits indexés par nom */
+        $produits = [];
+        foreach (self::PIANOS as $rang => [$name, $type, $length, $finish, $price, $stock, $active]) {
             $attributes = [
+                // Identifiant stable d'un rechargement à l'autre (force() : affectation par réflexion).
+                'id' => force(IdentifiantDeDemo::uuidV7($name, $rang)),
                 'name' => $name,
                 'description' => sprintf(
                     '%s de %d cm, finition %s. Instrument de facture soignée, mécanique réglée en atelier et livré accordé. Garantie 5 ans.',
@@ -85,12 +97,30 @@ final class AppStory extends Story
                 // Vich copie ce fichier temporaire dans public/uploads/products/ au flush.
                 $attributes['imageFile'] = $this->imageGenerator->generate($length, $finish);
             }
-            ProductFactory::createOne($attributes);
+            $produits[$name] = ProductFactory::createOne($attributes);
         }
 
         UserFactory::new()->admin()->create(['email' => 'admin@example.com']);
-        UserFactory::createOne(['email' => 'client1@example.com']);
+        $client1 = UserFactory::createOne(['email' => 'client1@example.com']);
         UserFactory::createOne(['email' => 'client2@example.com']);
+
+        // Du plus ancien au plus récent (l'historique trie par identifiant UUIDv7 décroissant).
+        OrderFactory::new()
+            ->avecLignes([[$produits['Harmonia Bellevue HB185'], 1]])
+            ->expediee()
+            ->create(['id' => force(IdentifiantDeDemo::uuidV7('commande-1-expediee', 0)), 'user' => $client1]);
+        OrderFactory::new()
+            ->avecLignes([[$produits['Montclair M175'], 1], [$produits['Maison Valdorne Petit Crapaud'], 2]])
+            ->payee()
+            ->create(['id' => force(IdentifiantDeDemo::uuidV7('commande-2-payee', 1)), 'user' => $client1]);
+        OrderFactory::new()
+            ->avecLignes([[$produits['Maison Valdorne Cadence 200'], 1]])
+            ->annulee()
+            ->create(['id' => force(IdentifiantDeDemo::uuidV7('commande-3-annulee', 2)), 'user' => $client1]);
+        OrderFactory::new()
+            ->avecLignes([[$produits['Atelier Kerlouan K155'], 1]])
+            ->enAttenteDePaiement()
+            ->create(['id' => force(IdentifiantDeDemo::uuidV7('commande-4-en-attente', 3)), 'user' => $client1]);
     }
 
     /**

@@ -30,7 +30,8 @@
         </ul>
 
         <p class="cart__subtotal">Sous-total <span class="price price--large">{{ this.totalInCents|prix }}</span></p>
-        {# Étape 9 : bouton « Commander » (compte exigé à ce moment-là) à placer ici. #}
-        <p class="cart__note">La commande sera disponible prochainement.</p>
+        {# Lien (GET) vers le récapitulatif : la connexion est exigée par access_control. #}
+        <p class="cart__checkout"><a class="button button--link" href="{{ path('app_commande') }}">Commander</a></p>
+        <p class="cart__note">Un compte est nécessaire pour valider la commande.</p>
     {% endif %}
 </div>

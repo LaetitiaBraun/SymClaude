@@ -1,2 +1,31 @@
 framework:
-    workflows: null
+    workflows:
+        order_process:
+            type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
+            marking_store:
+                type: method
+                property: marking
+            supports:
+                - App\Entity\Order
+            initial_marking: !php/enum App\Enum\OrderStatus::Cart
+            places: 'App\Enum\OrderStatus::*'
+            transitions:
+                checkout:
+                    from: !php/enum App\Enum\OrderStatus::Cart
+                    to: !php/enum App\Enum\OrderStatus::PendingPayment
+                pay:
+                    from: !php/enum App\Enum\OrderStatus::PendingPayment
+                    to: !php/enum App\Enum\OrderStatus::Paid
+                cancel:
+                    from: !php/enum App\Enum\OrderStatus::PendingPayment
+                    to: !php/enum App\Enum\OrderStatus::Cancelled
+                ship:
+                    from: !php/enum App\Enum\OrderStatus::Paid
+                    to: !php/enum App\Enum\OrderStatus::Shipped
+                refund:
+                    from:
+                        - !php/enum App\Enum\OrderStatus::Paid
+                        - !php/enum App\Enum\OrderStatus::Shipped
+                    to: !php/enum App\Enum\OrderStatus::Refunded

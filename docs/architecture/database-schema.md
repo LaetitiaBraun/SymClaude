@@ -10,6 +10,8 @@ Décisions associées (ADR) :
 - [0002 — Persistance de l'état du workflow `order_process`](decisions/0002-persistance-etat-workflow-order-process.md)
 - [0003 — `OrderItem`, snapshot immuable](decisions/0003-snapshot-orderitem-immuable.md)
 - [0004 — Catégories et retrait des produits](decisions/0004-categories-et-retrait-des-produits.md)
+- [0005 — Propriétés `readonly` des entités et hydratation Doctrine](decisions/0005-readonly-et-hydratation-doctrine.md)
+- [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md) (proposée : aucune modification de schéma avec l'option recommandée)
 
 ## 1. Conventions transverses
 
@@ -118,7 +120,7 @@ Le total de ligne n'est **pas stocké** : `getLineTotalInCents()` renvoie `unitP
 | `Cancelled` | `cancelled` |
 | `Refunded` | `refunded` |
 
-Aucune logique de transition dans l'enum : elle relève du workflow (étape 9). Une méthode d'affichage (`label()`) pourra être ajoutée avec la traduction.
+Aucune logique de transition dans l'enum : elle relève du workflow (étape 9, ADR 0006). Une méthode d'affichage `label()` (libellé français) est prévue à l'étape 9 ; elle sera remplacée par la traduction plus tard.
 
 ### 2.7 `ResetPasswordRequest` — table `reset_password_request`
 
@@ -232,4 +234,4 @@ erDiagram
 
 - **Images des commandes passées** (étape 9 ou 11) : `config/packages/vich_uploader.yaml` a `delete_on_update: true` et `delete_on_remove: true`. Remplacer l'image d'un produit supprime le fichier physique, et `OrderItem.productImage` pointe alors vers un fichier absent. À trancher : passer ces deux options à `false` (fichiers orphelins acceptés dans un sandbox) ou prévoir une image de remplacement à l'affichage.
 - **Décrémentation du stock** (étape 10) : par une requête atomique (`UPDATE ... SET stock = stock - :q WHERE id = :id AND stock >= :q`) dans la transaction du paiement, plutôt qu'un `setStock()` en mémoire, pour éviter les ventes concurrentes au-delà du stock.
-- **Création de la commande** (étape 9) : voir ADR 0002 (état initial `cart`, passage à `pending_payment` dans la même transaction).
+- **Création de la commande** (étape 9) : voir ADR 0002 (état initial `cart`, passage à `pending_payment` dans la même transaction) et ADR 0006 (service `CheckoutService`, empreinte du panier, verrou pessimiste sur `customer_order` pour les transitions de l'étape 10). Avec l'option recommandée (pas de réservation de stock), **aucune colonne ni index nouveau** : l'historique d'une cliente (`WHERE user_id = ? ORDER BY id DESC`) est servi par l'index de clé étrangère `user_id`, qui contient implicitement la clé primaire. Si la réservation « douce » (option C de l'ADR 0006) est retenue, prévoir un index (`status`, `created_at`) pour l'expiration.

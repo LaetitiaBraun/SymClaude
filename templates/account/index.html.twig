@@ -28,5 +28,13 @@
         {% endif %}
     </section>
 
-    {# Étape 9 : historique des commandes de l'utilisateur à afficher ici. #}
+    <section class="panel">
+        <h2>Mes dernières commandes</h2>
+        {% if orders is empty %}
+            <p>Vous n'avez pas encore passé de commande.</p>
+        {% else %}
+            {% include 'account/_orders_table.html.twig' %}
+            <p><a href="{{ path('app_compte_commandes') }}">Voir toutes mes commandes</a></p>
+        {% endif %}
+    </section>
 {% endblock %}

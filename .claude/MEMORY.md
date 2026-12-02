@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 14:23** — Branche `feature/06/panier`. Étapes 0 à 8 de `PLAN.md` terminées ; tout est committé jusqu'à l'étape 7 et la refonte « univers piano » (`05e2e55`). **L'étape 8 (panier) n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 8 : `CartService`, composants Live (bouton d'ajout, page `/panier`, compteur d'en-tête) ; 136 tests verts (suite d'environ 2 min 20 s : donner `timeout 300` aux vérifications) ; `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 9 (commande et workflow `order_process` : `architecte` → `dev-symfony` → `testeur`).
+- **2026-12-02 15:34** — Branche `feature/07/commande`. Étapes 0 à 9 de `PLAN.md` terminées ; tout est committé jusqu'à l'étape 8 (`abdb8e1`). **L'étape 9 (commande et workflow) n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 9 : ADR 0006, `order_process`, `CheckoutService`, `OrderVoter`, historique et détail des commandes, 4 commandes de démo pour client1 ; identifiants de démo stables (15:51) ; 244 tests verts. **La suite dure environ 3 min 45** : `timeout 540` pour la commande, `timeout: 600000` pour l'outil Bash, et ne jamais lancer deux suites en parallèle sur `app_test`. `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 10 (paiement factice : `dev-symfony` → `testeur` → `auditeur-securite` ; suivre l'ADR 0006 § 3 et 5 : `OrderTransitioner`, abonné `completed.pay`, décrément atomique, email).
 
 ## À faire
 
@@ -20,6 +20,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Authentification (étape 7) — `dev-symfony` → `migrations` → `testeur` + `auditeur-securite` → `debogueur` + `devops` → `architecte` (ADR 0005) → `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [x] Identité visuelle « univers piano » et images de démo en silhouettes — session principale, `testeur` → `verificateur` (2026-12-02)
 - [x] Panier (étape 8) — `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
+- [x] Commande et workflow (étape 9) — `architecte` (ADR 0006) → `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -62,6 +63,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
   - Longueur proportionnelle à la longueur réelle, couleur de caisse selon la finition.
   - Claviers alignés à 85 % de la hauteur.
   - Fond épicéa, aucun texte.
+- Identifiants de démo stables (2026-12-02, suite à une 404 sur un lien périmé après un rechargement des fixtures).
+  - `IdentifiantDeDemo::uuidV7($cle, $rang)` (src/DataFixtures) calcule des UUIDv7 déterministes : 2026-01-01 + 1 s par rang, partie aléatoire issue du SHA-256 de la clé.
+  - `AppStory` les force avec `Zenstruck\Foundry\force()` pour les 12 pianos (clé : le nom) et les 4 commandes de client1.
+  - Les entités ne changent pas : identifiants aléatoires hors démo.
+  - Les URL de la démo survivent donc à `doctrine:fixtures:load`.
+  - En dev, une 404 s'affiche sous forme de page d'exception Symfony ; c'est normal.
 - Panier (étape 8, 2026-12-02).
   - **Choix de l'utilisatrice :** panier ouvert à tout visiteur, compte exigé seulement à la commande ; page `/panier` et compteur dans l'en-tête.
   - **Stockage :** `CartService` en session, clé `panier`, `[uuid RFC 4122 => int]` ; quantités plafonnées au stock ; produits inactifs ou inconnus retirés à la lecture ; une requête (`findActiveByIds`).
@@ -71,10 +78,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
   - **Contrôle du stock :** le stock réel sera revérifié à la commande (étape 9).
 - Inscription concurrente : `RegistrationService` convertit la violation d'unicité en `App\Exception\EmailDejaUtiliseException` → erreur de formulaire 422 ; réinitialisation du mot de passe dans `wrapInTransaction` (le jeton reste valide si l'enregistrement échoue) (2026-12-02).
 
+- Commande et workflow, choix de l'utilisatrice, 2026-12-02 (ADR 0006 acceptée) : **pas de réservation de stock**, décrément atomique au `pay` (étape 10) ; **email non confirmé bloquant** pour commander ; expiration des `pending_payment` reportée à « Plus tard » ; **commandes de démo** par le workflow dès l'étape 9 (client1 : `pending_payment`, `paid`, `shipped`, `cancelled` ; client2 : aucune) ; `refund` depuis `paid` et `shipped`, pas d'annulation par la cliente à l'étape 9 ; Vich `delete_on_update`/`delete_on_remove` à `false` (images des commandes passées conservées) ; référence affichée = UUID complet. Partie technique : transitions `checkout`, `pay`, `cancel`, `ship`, `refund` (constantes `App\Workflow\OrderTransition`), aucune garde de sécurité dans le workflow ; `CheckoutService` avec empreinte SHA-256 du panier (prix vus = prix commandés), contrôles avant `wrapInTransaction()` (qui ferme l'EntityManager en cas d'exception), panier vidé après validation de la transaction ; pas de verrou ni de colonne `version` sur `product` ; stock protégé au `pay` par `UPDATE ... WHERE stock >= :q` ; transitions de l'étape 10 sous verrou pessimiste de la ligne `customer_order` ; `OrderVoter` propriétaire seulement, refus en 404.
+
 ## Points ouverts
 
 - `curl` lancé depuis le shell WSL renvoie `000` sur les ports publiés (8000/8080/8025), alors que tout répond depuis Windows : anomalie d'environnement WSL/Docker à surveiller.
-- Images des commandes passées : Vich a `delete_on_update` / `delete_on_remove` à `true`, donc remplacer ou supprimer l'image d'un produit casse `OrderItem.productImage`. À trancher à l'étape 9 ou 11 (désactiver ces options, ou image de remplacement).
+- Expiration des commandes `pending_payment` abandonnées : « Plus tard » (commande console `app:commandes:expirer` appliquant la transition `cancel`, ADR 0006). Sans réservation de stock, elles ne bloquent rien.
 - Taille des images produits (audit de l'étape 7, B5) : `Assert\Image` autorise 5M alors que PHP limite `upload_max_filesize` à 2M ; ajouter `maxWidth`/`maxHeight`/`maxPixels` et aligner nginx (`client_max_body_size` 8m). À traiter à l'étape 11 (back-office).
 - Droits des fichiers (B6, constaté le 2026-12-02) : images Vich en `0666` et `public/media/cache` (Liip) en `0777` ; viser 0644/0755 avant la préproduction (étapes 12-13, `auditeur-securite` puis `devops`).
 - Préproduction (audit de l'étape 7, reportés) : CSP complète et HSTS (M2) ; `trusted_proxies` et stockage des limiteurs partagé, Redis par ex. (M3) ; `APP_SECRET` via le coffre de secrets Symfony (M4) ; envoi asynchrone et temps constant pour le mot de passe oublié (B2) ; jetons dans les journaux (B3) ; `NotCompromisedPassword(skipOnError: true)` désactivé en test (appel externe) ; `IS_AUTHENTICATED_FULLY` pour les actions sensibles.

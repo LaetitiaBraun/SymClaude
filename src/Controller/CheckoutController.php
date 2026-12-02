@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Dto\ValidationCommandeData;
+use App\Entity\User;
+use App\Exception\CommandeException;
+use App\Service\CartService;
+use App\Service\CheckoutService;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+
+/**
+ * Passage de commande (réservé à ROLE_USER par `access_control` : `^/commande`).
+ */
+final class CheckoutController extends AbstractController
+{
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly CheckoutService $checkout,
+    ) {
+    }
+
+    #[Route('/commande', name: 'app_commande', methods: ['GET'])]
+    public function recapitulatif(#[CurrentUser] User $user): Response
+    {
+        $lines = $this->cart->getLines();
+        if ([] === $lines) {
+            $this->addFlash('info', 'Votre panier est vide.');
+
+            return $this->redirectToRoute('app_panier', status: Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('commande/recapitulatif.html.twig', [
+            'user' => $user,
+            'lines' => $lines,
+            'totalInCents' => $this->cart->getTotalInCents(),
+            'empreinte' => $this->cart->getEmpreinte(),
+        ]);
+    }
+
+    #[Route('/commande/valider', name: 'app_commande_valider', methods: ['POST'])]
+    public function valider(#[CurrentUser] User $user, #[MapRequestPayload] ValidationCommandeData $data): Response
+    {
+        if (!$this->isCsrfTokenValid('commande_valider', $data->_token)) {
+            $this->addFlash('error', 'Requête invalide, veuillez réessayer.');
+
+            return $this->redirectToRoute('app_commande', status: Response::HTTP_SEE_OTHER);
+        }
+
+        // Double soumission : le panier est déjà vidé, la commande existe.
+        if (0 === $this->cart->getItemCount()) {
+            $this->addFlash('info', 'Votre commande a déjà été enregistrée.');
+
+            return $this->redirectToRoute('app_compte_commandes', status: Response::HTTP_SEE_OTHER);
+        }
+
+        try {
+            $order = $this->checkout->passerCommande($user, $data->empreinte);
+        } catch (CommandeException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('app_commande', status: Response::HTTP_SEE_OTHER);
+        }
+
+        $this->addFlash('success', 'Votre commande est enregistrée.');
+
+        return $this->redirectToRoute('app_compte_commande', ['id' => $order->getId()->toRfc4122()], Response::HTTP_SEE_OTHER);
+    }
+}

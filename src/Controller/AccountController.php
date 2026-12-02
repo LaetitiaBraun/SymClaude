@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Repository\OrderRepository;
 use App\Service\EmailVerifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -22,6 +23,7 @@ final class AccountController extends AbstractController
 {
     public function __construct(
         private readonly EmailVerifier $emailVerifier,
+        private readonly OrderRepository $orders,
         #[Autowire(service: 'limiter.verification_email')]
         private readonly RateLimiterFactory $verificationEmailLimiter,
     ) {
@@ -30,7 +32,10 @@ final class AccountController extends AbstractController
     #[Route('', name: 'app_compte', methods: ['GET'])]
     public function index(#[CurrentUser] User $user): Response
     {
-        return $this->render('account/index.html.twig', ['user' => $user]);
+        return $this->render('account/index.html.twig', [
+            'user' => $user,
+            'orders' => $this->orders->findLatestForUser($user),
+        ]);
     }
 
     #[Route('/verification/renvoyer', name: 'app_compte_renvoyer_verification', methods: ['POST'])]

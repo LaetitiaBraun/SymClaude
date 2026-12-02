@@ -110,10 +110,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `testeur`
 
-- [ ] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`).
-- [ ] Création de la commande depuis le panier, avec snapshot des `OrderItem`, dans une transaction.
-- [ ] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions.
-- [ ] Vérifier avec `workflow:dump order_process`.
+- [x] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`) — ADR 0006 acceptée (choix de l'utilisatrice).
+- [x] Création de la commande depuis le panier (`CheckoutService`), avec snapshot des `OrderItem`, dans une transaction ; récapitulatif, historique et détail protégés par `OrderVoter`.
+- [x] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions (test d'architecture).
+- [x] Vérifier avec `workflow:dump order_process` — commandes de démo créées par le workflow ; 237 tests, `verificateur` OK le 2026-12-02.
 
 ## Étape 10 — Paiement factice
 

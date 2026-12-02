@@ -147,6 +147,23 @@ class CartService
         return array_sum(array_map(static fn (CartLine $line): int => $line->lineTotalInCents, $this->getLines()));
     }
 
+    /**
+     * Empreinte SHA-256 du contenu exact du panier (uuid:quantité:prix, triés par uuid).
+     * Sert à vérifier que la cliente valide ce qu'elle a vu.
+     */
+    public function getEmpreinte(): string
+    {
+        $lines = $this->getLines();
+        ksort($lines);
+
+        $parts = [];
+        foreach ($lines as $id => $line) {
+            $parts[] = sprintf('%s:%d:%d', $id, $line->quantity, $line->product->getPriceInCents());
+        }
+
+        return hash('sha256', implode('|', $parts));
+    }
+
     public function getItemCount(): int
     {
         return array_sum(array_map(static fn (CartLine $line): int => $line->quantity, $this->getLines()));

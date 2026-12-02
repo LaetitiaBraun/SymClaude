@@ -16,4 +16,19 @@ enum OrderStatus: string
     case Shipped = 'shipped';
     case Cancelled = 'cancelled';
     case Refunded = 'refunded';
+
+    /**
+     * Libellé français affiché à la cliente.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Cart => 'Panier',
+            self::PendingPayment => 'En attente de paiement',
+            self::Paid => 'Payée',
+            self::Shipped => 'Expédiée',
+            self::Cancelled => 'Annulée',
+            self::Refunded => 'Remboursée',
+        };
+    }
 }
