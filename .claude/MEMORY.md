@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 10:08** — Branche `feature/03-install-dev-symfony`. Étapes 0 à 3 de `PLAN.md` terminées, et `docs/devops/docker-setup.md` rédigé. Les étapes 0 à 2 sont committées (`672b4fa`) ; **l'étape 3 et la doc Docker ne sont pas encore committées** à cette heure : en début de session, vérifier `git status` et `git log`. Bundles installés et `verificateur` OK (voir « Décisions »). Aucune entité, aucun contrôleur, aucune migration. `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 4 (modèle de données), qui attend une décision sur les catégories de pianos (voir « Points ouverts »).
+- **2026-12-02 10:12** — Branche `feature/03-install-dev-symfony`. Étapes 0 à 3 de `PLAN.md` terminées ; `docs/devops/docker-setup.md` et `docs/architecture/overview.md` rédigés. Les étapes 0 à 2 sont committées (`672b4fa`) ; **l'étape 3 et les deux docs ne sont pas encore committées** à cette heure : en début de session, vérifier `git status` et `git log`. Bundles installés et `verificateur` OK (voir « Décisions »). Aucune entité, aucun contrôleur, aucune migration. `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 4 (modèle de données), qui attend une décision sur les catégories de pianos (voir « Points ouverts »).
 
 ## À faire
 
@@ -12,7 +12,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-11-30)
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry) — agent `dev-symfony` (2026-12-02)
 - [x] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs` (2026-12-02)
-- [ ] Rédiger `docs/architecture/overview.md` — agent `redacteur-docs`
+- [x] Rédiger `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-02) ; à tenir à jour à chaque étape (badges « En place » / « Prévu »)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
