@@ -138,7 +138,7 @@ final class PassageDeCommandeTest extends WebTestCase
     }
 
     #[Test]
-    public function uneValidationReussieCreeLaCommandeVideLePanierEtRedirigeVersLeDetail(): void
+    public function uneValidationReussieCreeLaCommandeVideLePanierEtRedirigeVersLePaiement(): void
     {
         $client = static::createClient();
         $cliente = UserFactory::createOne();
@@ -155,7 +155,7 @@ final class PassageDeCommandeTest extends WebTestCase
         self::assertCount(1, $commandes, 'Une commande doit exister en base.');
         self::assertSame(OrderStatus::PendingPayment, $commandes[0]->getStatus());
         self::assertSame(3_300_000, $commandes[0]->getTotalInCents());
-        self::assertResponseRedirects('/compte/commandes/'.$commandes[0]->getId()->toRfc4122(), 303, 'Succès : redirection 303 vers le détail.');
+        self::assertResponseRedirects('/paiement/'.$commandes[0]->getId()->toRfc4122(), 303, 'Succès : redirection 303 vers la page de paiement.');
         self::assertStringStartsWith('(0', $this->compteurDuPanier($client), 'Le compteur du panier doit être à 0.');
     }
 

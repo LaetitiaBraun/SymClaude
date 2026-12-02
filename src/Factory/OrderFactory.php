@@ -6,6 +6,7 @@ namespace App\Factory;
 
 use App\Entity\Order;
 use App\Entity\Product;
+use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -65,7 +66,7 @@ final class OrderFactory extends PersistentObjectFactory
     {
         return $this->afterInstantiate(function (Order $order) use ($transitions): void {
             foreach ($transitions as $transition) {
-                $this->orderProcess->apply($order, $transition);
+                $this->orderProcess->apply($order, $transition, [OrderContext::SANS_EFFETS => true]);
             }
         });
     }
@@ -76,8 +77,8 @@ final class OrderFactory extends PersistentObjectFactory
     }
 
     /**
-     * Passage à « payée » par le workflow. Le stock n'est PAS décrémenté ici : ce décrément est fait par
-     * l'abonné de `completed.pay` (étape 10), pas par la fabrique.
+     * Passage à « payée » par le workflow. Le stock n'est PAS décrémenté ici et aucun email n'est envoyé :
+     * le contexte `sans_effets` désactive l'abonné de `completed.pay`.
      */
     public function payee(): static
     {

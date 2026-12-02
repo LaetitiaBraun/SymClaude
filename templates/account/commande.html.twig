@@ -31,10 +31,11 @@
 
     <p class="cart__subtotal">Total <span class="price price--large">{{ order.totalInCents|prix }}</span></p>
 
-    {% if workflow_can(order, 'pay') %}
+    {% if paymentUrl %}
         <section class="notice" aria-labelledby="paiement-titre">
             <h2 id="paiement-titre">Paiement</h2>
-            <p>Le paiement en ligne sera disponible prochainement.</p>
+            <p>Cette commande attend son règlement.</p>
+            <p><a class="button button--link" href="{{ paymentUrl }}">Payer</a></p>
         </section>
     {% endif %}
 {% endblock %}

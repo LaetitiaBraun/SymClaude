@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\HistoriqueCommandesQuery;
 use App\Entity\Order;
 use App\Entity\User;
+use App\Payment\PaymentGatewayInterface;
 use App\Repository\OrderRepository;
 use App\Security\Voter\OrderVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -27,8 +28,10 @@ final class AccountOrderController extends AbstractController
 {
     private const PER_PAGE = 10;
 
-    public function __construct(private readonly OrderRepository $orders)
-    {
+    public function __construct(
+        private readonly OrderRepository $orders,
+        private readonly PaymentGatewayInterface $paymentGateway,
+    ) {
     }
 
     #[Route('', name: 'app_compte_commandes', methods: ['GET'])]
@@ -54,6 +57,10 @@ final class AccountOrderController extends AbstractController
     #[IsGranted(OrderVoter::VIEW, subject: 'order', statusCode: Response::HTTP_NOT_FOUND)]
     public function detail(#[MapEntity] Order $order): Response
     {
-        return $this->render('account/commande.html.twig', ['order' => $order]);
+        return $this->render('account/commande.html.twig', [
+            'order' => $order,
+            // Seulement si la commande est payable : le lien passe par la passerelle active.
+            'paymentUrl' => $this->isGranted(OrderVoter::PAY, $order) ? $this->paymentGateway->startPayment($order) : null,
+        ]);
     }
 }

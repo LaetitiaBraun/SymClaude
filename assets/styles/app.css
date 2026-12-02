@@ -578,3 +578,22 @@ img { max-width: 100%; height: auto; display: block; }
     .order-list__link { grid-template-columns: 7rem 1fr 12rem 9rem; align-items: baseline; }
     .order-list__ref { grid-column: auto; grid-row: auto; }
 }
+
+/* Passerelle de paiement factice : une partition encadrée */
+.gateway {
+    max-width: 36rem;
+    margin-inline: auto;
+    padding: var(--space-4);
+    border: 3px double var(--cadre);
+    background: var(--surface);
+}
+.gateway__header { margin-bottom: var(--space-3); }
+.gateway__bank { margin: 0; font-style: italic; color: var(--muted); }
+.gateway__header h1 { margin: 0; font-size: 1.8rem; }
+.gateway__simulation {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border-left: 4px solid var(--cadre);
+}
+.gateway__actions { display: grid; gap: var(--space-3); justify-items: start; }
+.gateway__actions form { margin: 0; }

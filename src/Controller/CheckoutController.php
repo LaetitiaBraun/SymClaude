@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\ValidationCommandeData;
 use App\Entity\User;
 use App\Exception\CommandeException;
+use App\Payment\PaymentGatewayInterface;
 use App\Service\CartService;
 use App\Service\CheckoutService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,6 +24,7 @@ final class CheckoutController extends AbstractController
     public function __construct(
         private readonly CartService $cart,
         private readonly CheckoutService $checkout,
+        private readonly PaymentGatewayInterface $paymentGateway,
     ) {
     }
 
@@ -68,8 +70,8 @@ final class CheckoutController extends AbstractController
             return $this->redirectToRoute('app_commande', status: Response::HTTP_SEE_OTHER);
         }
 
-        $this->addFlash('success', 'Votre commande est enregistrée.');
+        $this->addFlash('success', 'Votre commande est enregistrée. Il reste à la payer.');
 
-        return $this->redirectToRoute('app_compte_commande', ['id' => $order->getId()->toRfc4122()], Response::HTTP_SEE_OTHER);
+        return $this->redirect($this->paymentGateway->startPayment($order), Response::HTTP_SEE_OTHER);
     }
 }
