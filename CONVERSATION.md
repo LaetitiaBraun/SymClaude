@@ -19,3 +19,5 @@ Changement de branche : feature/03-install-dev-symfony
     -> Tout nettoyer
     -> Appliquer
     -> Oui
+    => vérifie si les images docker sont bien fermées
+    => Relance les conteneurs
