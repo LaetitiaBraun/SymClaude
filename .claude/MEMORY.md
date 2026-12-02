@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 12:34** — Branche `feature/05/conventions-de-code`. Étapes 0 à 7 de `PLAN.md` terminées ; les étapes 0 à 6 sont committées (dernier commit : `b183339`). **L'étape 7 (authentification) n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 7 : inscription avec vérification d'email, connexion (limitation, « se souvenir de moi »), mot de passe oublié, page « Mon compte », limiteurs, hôtes approuvés, en-têtes de sécurité nginx, ADR 0005 ; 98 tests verts ; `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 8 (panier Symfony UX Live : `architecte` si besoin → `dev-symfony` → `testeur`).
+- **2026-12-02 14:23** — Branche `feature/06/panier`. Étapes 0 à 8 de `PLAN.md` terminées ; tout est committé jusqu'à l'étape 7 et la refonte « univers piano » (`05e2e55`). **L'étape 8 (panier) n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 8 : `CartService`, composants Live (bouton d'ajout, page `/panier`, compteur d'en-tête) ; 136 tests verts (suite d'environ 2 min 20 s : donner `timeout 300` aux vérifications) ; `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 9 (commande et workflow `order_process` : `architecte` → `dev-symfony` → `testeur`).
 
 ## À faire
 
@@ -18,6 +18,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Base de test `app_test` : droits MariaDB pour `app` (script d'init `docker/mariadb/init/` + `GRANT` manuel sur le volume existant) — agent `devops` ; test de la story réactivé (2026-12-02)
 - [x] Catalogue public (étape 6) — `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [x] Authentification (étape 7) — `dev-symfony` → `migrations` → `testeur` + `auditeur-securite` → `debogueur` + `devops` → `architecte` (ADR 0005) → `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
+- [x] Identité visuelle « univers piano » et images de démo en silhouettes — session principale, `testeur` → `verificateur` (2026-12-02)
+- [x] Panier (étape 8) — `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -60,6 +62,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
   - Longueur proportionnelle à la longueur réelle, couleur de caisse selon la finition.
   - Claviers alignés à 85 % de la hauteur.
   - Fond épicéa, aucun texte.
+- Panier (étape 8, 2026-12-02).
+  - **Choix de l'utilisatrice :** panier ouvert à tout visiteur, compte exigé seulement à la commande ; page `/panier` et compteur dans l'en-tête.
+  - **Stockage :** `CartService` en session, clé `panier`, `[uuid RFC 4122 => int]` ; quantités plafonnées au stock ; produits inactifs ou inconnus retirés à la lecture ; une requête (`findActiveByIds`).
+  - **Pas de session démarrée en lecture**, donc pas de cookie pour un simple visiteur.
+  - **Composants Live :** `AddToCartButtonComponent`, `CartLiveComponent`, `CartCounterComponent`, qui communiquent par l'événement `panier:modifie`. ux-live-component 3.8 n'a plus de jeton CSRF par action ; la protection repose sur les en-têtes `X-Requested-With` et `Accept`.
+  - **Connexion :** panier conservé (stratégie `migrate`), perdu à la déconnexion (accepté).
+  - **Contrôle du stock :** le stock réel sera revérifié à la commande (étape 9).
 - Inscription concurrente : `RegistrationService` convertit la violation d'unicité en `App\Exception\EmailDejaUtiliseException` → erreur de formulaire 422 ; réinitialisation du mot de passe dans `wrapInTransaction` (le jeton reste valide si l'enregistrement échoue) (2026-12-02).
 
 ## Points ouverts

@@ -19,6 +19,7 @@
                 <a class="site-title" href="{{ path('app_catalogue') }}">Maison Clavier</a>
                 <nav class="site-nav" aria-label="Navigation principale">
                     <a href="{{ path('app_catalogue') }}">Catalogue</a>
+                    <twig:CartCounterComponent />
                     {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
                         <a href="{{ path('app_compte') }}">Mon compte</a>
                         {# Déconnexion en POST avec jeton CSRF : un simple lien GET pourrait être déclenché par un tiers. #}

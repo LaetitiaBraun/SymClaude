@@ -23,7 +23,7 @@
             {% if product.description %}
                 <div class="description">{{ product.description|nl2br }}</div>
             {% endif %}
-            {# Étape 8 : bouton d'ajout au panier (composant Live) à placer ici. #}
+            <twig:AddToCartButtonComponent :product="product" />
         </div>
     </article>
 {% endblock %}

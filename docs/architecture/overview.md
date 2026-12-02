@@ -49,8 +49,8 @@ flowchart LR
 | AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
 | Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
 | UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
-| UX Twig Component | `symfony/ux-twig-component` v3.8.0 | Composants Twig (`App\Twig\Components`) | En place (configuré, aucun composant) |
-| UX Live Component | `symfony/ux-live-component` v3.8.1 | `CartLiveComponent`, `AddToCartButtonComponent` | En place (aucun composant) |
+| UX Twig Component | `symfony/ux-twig-component` v3.8.0 | Composants Twig (`App\Twig\Components`) | En place (composants du panier, étape 8) |
+| UX Live Component | `symfony/ux-live-component` v3.8.1 | `CartLiveComponent`, `AddToCartButtonComponent`, `CartCounterComponent` (étape 8) | En place |
 | VichUploaderBundle | `vich/uploader-bundle` v3.0.0 | Upload des images produits | En place (mapping `products`, utilisé par `Product::$imageFile`) |
 | LiipImagineBundle | `liip/imagine-bundle` 2.19.0 | Miniatures (driver GD) | En place (filtres `product_thumb`, `product_card`, `product_detail` 900×675) |
 | EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office | En place (aucun dashboard ni CRUD) |
@@ -66,7 +66,7 @@ flowchart LR
 | Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 5 entités) |
 | Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` charge `AppStory`) |
 | Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (3 factories, `AppStory` : 1 catégorie, 12 pianos, 3 comptes de dev) |
-| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (98 tests : unitaires, intégration, fonctionnels du catalogue et de la sécurité ; base `app_test`) |
+| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (136 tests : unitaires, intégration, fonctionnels du catalogue, du panier et de la sécurité ; base `app_test`) |
 
 L'authentification (étape 7) est configurée dans `config/packages/security.yaml` : fournisseur Doctrine sur `User` par email, `form_login`, déconnexion, « se souvenir de moi », contrôle d'accès par rôle (détail en §6.5).
 
@@ -82,8 +82,15 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `src/Controller/CatalogueController.php` | Catalogue public : `app_catalogue` (`/`, liste paginée des produits actifs, tri par nom) et `app_piano_detail` (`/piano/{uuid}`, 404 si inactif) | En place (étape 6) |
 | `src/Dto/CatalogueQuery.php` | DTO `readonly` validé du paramètre `page` (`#[MapQueryString]`) | En place (étape 6) |
 | `src/Twig/PriceExtension.php` | Filtre Twig `prix` : centimes → « 16 500,00 € », calcul entier, sans float | En place (étape 6) |
+| `src/Service/CartService.php` | Panier en session (`RequestStack`, clé `panier`, contenu `[uuid => int]`), voir §6.1 | En place (étape 8) |
+| `src/Cart/CartLine.php` | Ligne de panier calculée à la lecture (`product`, `quantity`, `lineTotalInCents`), `final readonly` | En place (étape 8) |
+| `src/Exception/PanierException.php` | Opération de panier refusée (produit indisponible, quantité invalide), message affichable tel quel | En place (étape 8) |
+| `src/Controller/CartController.php` | Page `/panier` (`app_panier`, GET) : rend le gabarit qui contient `CartLiveComponent` | En place (étape 8) |
+| `src/Twig/Components/` | `AddToCartButtonComponent` (fiche piano), `CartLiveComponent` (page panier), `CartCounterComponent` (en-tête), tous `#[AsLiveComponent]` | En place (étape 8) |
+| `templates/components/` | Gabarits des composants : `AddToCartButtonComponent`, `CartLiveComponent`, `CartCounterComponent` | En place (étape 8) |
+| `templates/panier/index.html.twig` | Page `/panier` : titre et `<twig:CartLiveComponent />` | En place (étape 8) |
 | `src/Entity/` | 6 entités : `Category`, `Order`, `OrderItem`, `Product`, `ResetPasswordRequest`, `User` | En place (étapes 4 et 7) |
-| `src/Repository/` | 5 repositories Doctrine : `CategoryRepository`, `OrderRepository`, `ProductRepository`, `ResetPasswordRequestRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étapes 4 et 7) |
+| `src/Repository/` | 5 repositories Doctrine : `CategoryRepository`, `OrderRepository`, `ProductRepository` (dont `findActiveByIds`, étape 8), `ResetPasswordRequestRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étapes 4, 7 et 8) |
 | `src/Controller/Security/` | `SecurityController` (`app_connexion` GET/POST sur `/connexion`, `app_deconnexion` POST sur `/deconnexion`), `RegistrationController` (`app_inscription` sur `/inscription`, `app_inscription_verifier` sur `/inscription/verifier`), `ResetPasswordController` (`/mot-de-passe-oublie`, `/mot-de-passe-oublie/email-envoye`, `/mot-de-passe-oublie/reinitialiser/{token}`) | En place (étape 7) |
 | `src/Controller/AccountController.php` | Page « Mon compte » `app_compte` (`/compte`, ROLE_USER) et renvoi de l'email de vérification `app_compte_renvoyer_verification` (POST) | En place (étape 7) |
 | `src/Service/` | `RegistrationService` (inscription), `EmailVerifier` (email de confirmation signé), `PasswordResetService` (réinitialisation dans une transaction) | En place (étape 7) |
@@ -99,8 +106,14 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
 | `migrations/` | 2 migrations : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4 et 7) |
 | `public/uploads/products/` | Dossier des images produits | En place |
-| `tests/` | `Unit/Entity/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente), `Functional/` (catalogue, `Functional/Security/` : connexion, contrôle d'accès, inscription, mot de passe oublié, limiteurs, hôtes approuvés) ; base de test `app_test` | En place |
+| `tests/` | `Unit/Entity/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente, `CartService`, `findActiveByIds`), `Functional/` (catalogue, panier : `Functional/Cart/` ; `Functional/Security/` : connexion, contrôle d'accès, inscription, mot de passe oublié, limiteurs, hôtes approuvés) ; base de test `app_test` | En place |
 | `tests/Unit/Entity/` | 20 tests unitaires des entités (`CategoryTest`, `OrderTest`, `OrderItemTest`, `ProductTest`, `UserTest`) | En place (étape 4) |
+
+### Identité visuelle « univers piano » (en place, étapes 6 et 8)
+
+- **En-tête** (`templates/base.html.twig`, `assets/styles/app.css`) : le haut de la page évoque le piano vu depuis la banquette, avec un cylindre laqué portant le nom de la maison, une bande de feutre et un clavier en CSS (classes `.fallboard`, `.keyboard`).
+- **Palette** (variables `:root` de `assets/styles/app.css`) : épicéa (fond), ivoire (surfaces), laque (texte, en-tête, boutons), feutre (accent, focus), cadre en bronze (`--cadre`). Police Palatino, en pile de polices système.
+- **Images de démo** : silhouettes de piano à queue vu de dessus, dessinées avec GD par `ProductImageGenerator` (`src/DataFixtures/`), sans téléchargement.
 
 ### Ce qui est prévu
 
@@ -108,9 +121,7 @@ Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` 
 
 | Chemin | Contenu prévu | Source | État |
 |--------|---------------|--------|------|
-| `src/Service/CartService.php` | Panier en session, paires `[productUuid => quantity]` | `CLAUDE.md` §4.2 | Prévu (étape 8) |
-| `src/Twig/Components/` | `CartLiveComponent`, `AddToCartButtonComponent` (`#[AsLiveComponent]`) | `CLAUDE.md` §4.2 ; namespace déjà déclaré dans `config/packages/twig_component.yaml` | Prévu (étape 8) |
-| `src/Controller/` | Autres contrôleurs maigres, dont `FakePaymentController` | `CLAUDE.md` §4.4, §5 | Prévu (étapes 8, 10) |
+| `src/Controller/` | Autres contrôleurs maigres, dont `FakePaymentController` | `CLAUDE.md` §4.4, §5 | Prévu (étapes 9, 10) |
 | `src/Dto/` | DTOs `readonly` validés : `RegistrationData`, `PasswordResetRequestData`, `NewPasswordData` (étape 7), `CatalogueQuery` (étape 6). Autres DTOs à venir (`MapRequestPayload`, `MapQueryString`, `MapEntity`) | Proposition (`CLAUDE.md` §5.2) | En place (étapes 6 et 7) ; autres à venir |
 | `src/Payment/` | `PaymentGatewayInterface` et implémentation factice | Proposition (`CLAUDE.md` §4.4) | Prévu (étape 10) |
 | `src/EventSubscriber/` | Abonné à `workflow.order_process.completed.pay` (stock, email) | `CLAUDE.md` §4.3 | Prévu (étape 10) |
@@ -148,10 +159,29 @@ Configuration déjà en place pour ce modèle :
 
 ## 6. Flux principaux (cible)
 
-### 6.1 Panier
+### 6.1 Panier (en place, étape 8)
 
-- Le panier vit en session via `CartService`, qui utilise `RequestStack::getSession()`. Il ne stocke que `[productUuid => quantity]`.
-- L'ajout (`AddToCartButtonComponent`) et l'affichage ou la modification du panier (`CartLiveComponent` : incrément, suppression, sous-total) passent uniquement par les composants Live.
+**Stockage** (`App\Service\CartService`) :
+
+- Le panier est en session (`RequestStack::getSession()`), sous la clé `panier`, au format `[uuid RFC 4122 => quantité (int)]`. Aucune autre donnée n'est stockée.
+- Quantités plafonnées au stock à l'ajout, à la modification et à la lecture.
+- À chaque lecture (`getLines()`), les produits inconnus ou inactifs sont retirés, et les quantités ramenées au stock. Les produits sont chargés en une seule requête (`ProductRepository::findActiveByIds`). La session n'est réécrite que si le contenu a changé.
+- Les lignes (`App\Cart\CartLine` : produit, quantité, total de ligne) sont calculées à la lecture. Les montants restent des `int` en centimes.
+- Une lecture ne démarre jamais de session pour un visiteur qui n'en a pas : pas de cookie inutile. Un panier vide ne crée pas de session.
+- Refus (produit inactif ou en rupture, quantité inférieure à 1) : `App\Exception\PanierException`, dont le message est affiché tel quel.
+- Choix de l'utilisatrice : le panier est **ouvert à tout visiteur** ; le compte n'est exigé qu'à la validation de la commande (étape 9).
+- Connexion : la session est migrée (stratégie `migrate`, valeur par défaut de Symfony non surchargée), donc le panier est conservé. Déconnexion : la session est invalidée (comportement par défaut du pare-feu), donc le panier est perdu.
+
+**Composants Live** (`src/Twig/Components/`, tous `#[AsLiveComponent]`) :
+
+| Composant | Où | Rôle |
+|-----------|----|------|
+| `AddToCartButtonComponent` | fiche piano (`/piano/{uuid}`) | Bouton « Ajouter au panier » (`#[LiveAction] add`), message de retour |
+| `CartLiveComponent` | page `/panier` (`app_panier`, `CartController`) | Lignes, incrémentation, décrémentation, retrait (`#[LiveAction]`), sous-total |
+| `CartCounterComponent` | en-tête (`base.html.twig`) | Nombre d'articles, rafraîchi par `#[LiveListener('panier:modifie')]` |
+
+- Les composants communiquent par l'événement Live **`panier:modifie`** : `AddToCartButtonComponent` et `CartLiveComponent` l'émettent après chaque modification réussie ; `CartCounterComponent` l'écoute.
+- L'ajout et la modification passent uniquement par les composants Live.
 - **Aucun `fetch()` ou AJAX manuel** en JavaScript.
 
 ### 6.2 Cycle de commande (workflow `order_process`)
@@ -258,8 +288,8 @@ Source : `PLAN.md`.
 | 5 | Données de démo (factories Foundry, story, images) | Fait |
 | 6 | Catalogue public (layout, liste, détail, miniatures) | Fait |
 | 7 | Authentification (inscription, connexion, rôles) | Fait |
-| 8 | Panier (`CartService`, composants Live) | Prévu |
-| 9 | Commande et workflow `order_process` | Prévu |
+| 8 | Panier (`CartService`, composants Live) | Fait |
+| 9 | Commande et workflow `order_process` (validation du panier par un compte) | Prévu |
 | 10 | Paiement factice, `EventSubscriber`, tests fonctionnels | Prévu |
 | 11 | Back-office EasyAdmin | Prévu |
 | 12 | Qualité, sécurité et documentation | Prévu (`docker-setup.md` et cette page déjà rédigés) |

@@ -6,9 +6,11 @@ namespace App\Repository;
 
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Product>
@@ -53,5 +55,34 @@ class ProductRepository extends ServiceEntityRepository
             ->setParameter('id', $id, UuidType::NAME)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Produits actifs parmi les identifiants donnés, en une seule requête (identifiants mal formés ignorés).
+     *
+     * @param list<string> $ids identifiants au format RFC 4122
+     *
+     * @return list<Product>
+     */
+    public function findActiveByIds(array $ids): array
+    {
+        $binaries = [];
+        foreach ($ids as $id) {
+            if (Uuid::isValid($id)) {
+                $binaries[] = Uuid::fromString($id)->toBinary();
+            }
+        }
+        if ([] === $binaries) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('p')
+            ->addSelect('c')
+            ->join('p.category', 'c')
+            ->andWhere('p.id IN (:ids)')
+            ->andWhere('p.active = true')
+            ->setParameter('ids', $binaries, ArrayParameterType::BINARY)
+            ->getQuery()
+            ->getResult();
     }
 }

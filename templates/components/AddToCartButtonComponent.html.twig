@@ -1,0 +1,20 @@
+<div class="add-to-cart" {{ attributes }}>
+    {% if product.stock > 0 %}
+        <button type="button" class="button" data-action="live#action" data-live-action-param="add">Ajouter au panier</button>
+    {% else %}
+        <button type="button" class="button" disabled aria-describedby="rupture-{{ product.id }}">Ajouter au panier</button>
+        <p class="add-to-cart__note" id="rupture-{{ product.id }}">Ce piano est en rupture de stock : il ne peut pas être ajouté au panier.</p>
+    {% endif %}
+
+    {# Zone toujours présente, pour que les lecteurs d'écran annoncent le message. #}
+    <div class="add-to-cart__feedback" role="status">
+        {% if message %}
+            <p class="{{ success ? 'add-to-cart__ok' : 'add-to-cart__error' }}">
+                {{ message }}
+                {% if success %}
+                    — <a href="{{ path('app_panier') }}">Voir le panier</a>
+                {% endif %}
+            </p>
+        {% endif %}
+    </div>
+</div>
