@@ -77,9 +77,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes de pianos (instruments à clavier et à cordes frappées).
-- [ ] Story de démo + `doctrine:fixtures:load -n`.
-- [ ] Quelques images de démo dans `public/uploads/products/`.
+- [x] Factories Foundry (`Category`, `Product`, `User`), avec des données réalistes de pianos à queue (marques fictives). Pas de factory `Order` / `OrderItem` : commandes de démo reportées à l'étape 9 (workflow).
+- [x] Story de démo + `doctrine:fixtures:load -n` (1 catégorie « Pianos à queue », 12 produits, comptes `admin@example.com`, `client1@` et `client2@example.com`, mot de passe de dev `password`).
+- [x] Images de démo générées avec GD dans `public/uploads/products/` (miniatures Liip vérifiées) — `verificateur` OK le 2026-12-02.
+- [ ] Activer `tests/Integration/AppStoryTest.php.disabled` dès que la base de test `app_test` est accessible (droits MariaDB, agent `devops`).
 
 ## Étape 6 — Catalogue (front public)
 

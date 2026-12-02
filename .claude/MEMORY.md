@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 10:43** — Branche `feature/04-architecture`. Étapes 0 à 4 de `PLAN.md` terminées ; les étapes 0 à 3 et les docs sont committées (dernier commit `64a790d`). **L'étape 4 n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 4 : 5 entités, enum `OrderStatus`, 4 repositories, migration `Version20261202093723` appliquée (réversible), 20 tests unitaires, `verificateur` OK. Aucun contrôleur, aucune factory. `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 5 (données de démo, agent `testeur`), qui attend la **liste des catégories** de pianos (voir « Points ouverts »).
+- **2026-12-02 10:58** — Branche `feature/05/conventions-de-code`. Étapes 0 à 5 de `PLAN.md` terminées ; les étapes 0 à 4 sont committées (étape 4 : `e70f38f`). **L'étape 5 n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 5 : factories `Category`/`Product`/`User`, `AppStory` (1 catégorie « Pianos à queue », 12 pianos, 3 comptes), images GD, `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). Aucun contrôleur. `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 6 (catalogue public). Proposé en amont : donner à `app` les droits sur `app_test%` (agent `devops`) pour activer le test d'intégration de la story.
 
 ## À faire
 
@@ -14,6 +14,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs` (2026-12-02)
 - [x] Rédiger `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-02) ; à tenir à jour à chaque étape (badges « En place » / « Prévu »)
 - [x] Modèle de données (étape 4) : entités, migration, tests — `architecte` → `dev-symfony` → `migrations` → `testeur` → `verificateur` (2026-12-02)
+- [x] Données de démo (étape 5) — `testeur` → `verificateur` (2026-12-02)
+- [ ] Base de test `app_test` : droits MariaDB pour `app` (script d'init dans `docker/` + `GRANT` manuel sur le volume existant) — agent `devops` ; puis activer `tests/Integration/AppStoryTest.php.disabled`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -34,11 +36,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Workflow `order_process` : colonne `status` `VARCHAR(32)` `enumType: OrderStatus` ; `MethodMarkingStore` natif (gère les BackedEnum en 7.4) via `getMarking()`/`setMarking(OrderStatus, array)` `@internal`, lecture par `getStatus()`, **aucun `setStatus()`** ; `Order` créée à la validation du panier, à l'état `cart`, puis passée à `pending_payment` dans la même transaction — ADR 0002 (2026-12-02).
 - `OrderItem` : créé seulement par `Order::addItem()`, propriétés `readonly`, aucun setter ; lien `product` nullable `SET NULL` ; total de ligne calculé, total de commande stocké — ADR 0003 (2026-12-02).
 - Catégories : entité `Category` (nom unique) gérée en back-office, `Product.category` obligatoire `RESTRICT` ; retrait d'un produit par `active = false` plutôt que suppression — ADR 0004 (2026-12-02).
+- Données de démo (2026-12-02, choix de l'utilisatrice) : **une seule catégorie, « Pianos à queue »** ; images **générées avec GD** (pas de téléchargement) ; marques fictives ; comptes de dev `admin@example.com` (ROLE_ADMIN), `client1@example.com`, `client2@example.com`, mot de passe `password` (dev uniquement). Technique : Vich n'accepte hors HTTP qu'un `ReplacingFile` (un `File` simple est ignoré) ; `AppFixtures` appelle `AppStory::load()` car `#[AsFixture]` ne joue qu'avec `--group` ; la story vide `public/uploads/products/` (sauf `.gitkeep`) en dev ; pas de commandes de démo avant le workflow (étape 9).
 - Choix de l'utilisatrice pour le modèle (2026-12-02) : classement par entité `Category` (plutôt qu'enum ou rien) ; **compte obligatoire** pour commander (`Order.user` NOT NULL) ; **pas d'adresse de livraison** pour l'instant (avec l'expédition, « Plus tard ») ; **pas de caractéristiques supplémentaires** sur `Product` (marque, modèle, dimensions : dans la description).
 
 ## Points ouverts
 
 - `curl` lancé depuis le shell WSL renvoie `000` sur les ports publiés (8000/8080/8025), alors que tout répond depuis Windows : anomalie d'environnement WSL/Docker à surveiller.
-- **Liste des catégories** de pianos : **à définir** par l'utilisatrice, ne pas inventer. L'entité `Category` est décidée (2026-12-02), mais `Product.category` est obligatoire : la liste bloque les fixtures de l'étape 5.
 - Images des commandes passées : Vich a `delete_on_update` / `delete_on_remove` à `true`, donc remplacer ou supprimer l'image d'un produit casse `OrderItem.productImage`. À trancher à l'étape 9 ou 11 (désactiver ces options, ou image de remplacement).
 - Taille maximale des images produits (`Assert\Image` 5M, jpeg/png/webp) : à valider par `auditeur-securite`.
+- Droits des fichiers (constaté le 2026-12-02) : images uploadées par Vich en `0666` et `public/media/cache` (Liip) en `0777`, alors que l'umask du conteneur php est `0022` (droits fixés par les bundles). Sans risque en dev ; à revoir avant la préproduction (étapes 12-13, `auditeur-securite` puis `devops`).
+- URL absolues hors requête HTTP (constaté le 2026-12-02) : en ligne de commande, Liip génère `http://localhost/media/...` sans le port 8000, faute de contexte de routeur. Sans effet sur les pages web. À régler par `framework.router.default_uri` (`http://localhost:8000` en dev) dès qu'il faudra des URL absolues hors HTTP (emails de l'étape 10, Messenger).

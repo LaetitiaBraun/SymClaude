@@ -59,8 +59,8 @@ flowchart LR
 | Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` configuré (`MESSENGER_TRANSPORT_DSN`), table `messenger_messages` | En place (aucun message) |
 | Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails vers Mailpit | En place (`MAILER_DSN`) |
 | Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 5 entités) |
-| Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` vide) |
-| Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (`AppStory` vide, aucune factory) |
+| Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` charge `AppStory`) |
+| Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (3 factories, `AppStory` : 1 catégorie, 12 pianos, 3 comptes de dev) |
 | PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (20 tests unitaires) |
 
 Les paquets `symfony/security-bundle`, `symfony/form`, `symfony/validator` et `symfony/mailer` sont installés. L'authentification (étape 7) n'est pas encore configurée : `security.yaml` est celui de la recette par défaut : fournisseur `users_in_memory` vide (`memory: null`) et aucune règle d'accès active.
@@ -78,8 +78,8 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `src/Entity/` | 5 entités : `Category`, `Order`, `OrderItem`, `Product`, `User` | En place (étape 4) |
 | `src/Repository/` | 4 repositories Doctrine : `CategoryRepository`, `OrderRepository`, `ProductRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étape 4) |
 | `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande (`cart` à `refunded`) | En place (étape 4) |
-| `src/DataFixtures/AppFixtures.php` | Fixtures Doctrine, `load()` vide | En place |
-| `src/Story/AppStory.php` | Story Foundry `#[AsFixture(name: 'main')]`, `build()` vide | En place |
+| `src/DataFixtures/AppFixtures.php` | Fixtures Doctrine, charge `AppStory` ; `ProductImageGenerator` (images GD de démo) à côté | En place |
+| `src/Story/AppStory.php` | Story Foundry de démo (catégorie « Pianos à queue », 12 produits, admin + 2 clients, purge des images) | En place |
 | `templates/base.html.twig` | Layout de base (importmap `app`) | En place |
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
 | `migrations/` | 1 migration (`Version20261202093723`) : tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages` | En place (étape 4) |
@@ -99,7 +99,7 @@ Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` 
 | `src/Dto/` | DTOs `readonly` validés (`MapRequestPayload`, `MapQueryString`, `MapEntity`) | Proposition (`CLAUDE.md` §5.2) | Prévu |
 | `src/Payment/` | `PaymentGatewayInterface` et implémentation factice | Proposition (`CLAUDE.md` §4.4) | Prévu (étape 10) |
 | `src/EventSubscriber/` | Abonné à `workflow.order_process.completed.pay` (stock, email) | `CLAUDE.md` §4.3 | Prévu (étape 10) |
-| `src/Factory/` | Factories Foundry | Convention Foundry | Prévu (étape 5) |
+| `src/Factory/` | `CategoryFactory`, `ProductFactory`, `UserFactory` (pas de factory `Order`/`OrderItem`, commandes de démo à l'étape 9) | Convention Foundry | En place (étape 5) |
 | `templates/components/` | Gabarits des composants anonymes (répertoire configuré dans `twig_component.yaml`) | `config/packages/twig_component.yaml` | Répertoire absent (à créer avec les composants) |
 
 Aucune règle ne fige encore le nom des dossiers `src/Dto` et `src/Payment` : ce sont des propositions.
@@ -217,7 +217,7 @@ Source : `PLAN.md`.
 | 2 | Squelette Symfony 7.4 LTS `--webapp` | Fait |
 | 3 | Installation des bundles | Fait |
 | 4 | Modèle de données (`Product`, `Order`, `OrderItem`, `User`, `Category`, enum `OrderStatus`) | Fait |
-| 5 | Données de démo (factories Foundry, story, images) | Prévu |
+| 5 | Données de démo (factories Foundry, story, images) | Fait |
 | 6 | Catalogue public (layout, liste, détail, miniatures) | Prévu |
 | 7 | Authentification (inscription, connexion, rôles) | Prévu |
 | 8 | Panier (`CartService`, composants Live) | Prévu |
