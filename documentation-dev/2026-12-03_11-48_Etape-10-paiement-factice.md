@@ -14,6 +14,7 @@ Suite de la fiche `2026-12-02_16-19_Etape-10-paiement-en-cours.md`. Le code de c
 | auditeur-securite | opus (Opus 5.5) | Audit : aucune faille critique ni haute ; 1 moyenne (M1), 6 basses (B1 à B6) ; `composer audit` sans alerte |
 | dev-symfony | sonnet (Sonnet 5.5) | Corrections M1, B1, B2, B3, B4, B6 et bug de reconnexion découvert en test |
 | verificateur | haiku (Haiku 5.5) | OK : lints, `php -l`, `strict_types`, 282 tests / 1124 assertions verts (2 min 48) |
+| redacteur-docs | haiku (Haiku 5.5) | Mise à jour de `docs/architecture/overview.md` (paiement « En place », Stripe et email asynchrone « Plus tard »), à la demande de l'utilisatrice |
 
 **Échecs et reprises :**
 - `testeur` : `->_real()` inutile avec Foundry 2, retiré ; flashes du premier POST consommés par `followRedirect()`.
@@ -36,6 +37,7 @@ Suite de la fiche `2026-12-02_16-19_Etape-10-paiement-en-cours.md`. Le code de c
 - `tests/Unit/Security/OrderVoterPaiementTest.php` — créé
 - `tests/Unit/Service/OrderPaymentServiceTest.php` — créé
 - `tests/Unit/Routing/PasserelleSimuleeTest.php` — créé
+- `docs/architecture/overview.md` — modifié
 - `.claude/MEMORY.md` — modifié
 - `documentation-dev/2026-12-03_11-48_Etape-10-paiement-factice.md` — créé
 
@@ -49,6 +51,7 @@ Suite de la fiche `2026-12-02_16-19_Etape-10-paiement-en-cours.md`. Le code de c
 - **B2** : message de succès neutre (« Vous allez recevoir un email de confirmation »).
 - **B4** : docblock de `startPayment()` (URL interne ou domaine de la passerelle en liste blanche).
 - **B6** : test du jeton CSRF d'une autre commande de la même cliente.
+- **Documentation** : `overview.md` à jour (routes, `OrderTransitioner`, effets de `completed.pay`, sécurité, `access_control`, étape 10 « Fait »).
 - **Tests** : succès, double succès, stock insuffisant, produit désactivé ou supprimé, atomicité multi-lignes, échec, abandon, accès (anonyme, autre cliente, statut), CSRF, fabriques sans effets, bouton « Payer », voter `ORDER_PAY`, passerelle désactivée, authentification complète.
 
 ## Raison
@@ -67,4 +70,10 @@ Terminer l'étape 10 de `PLAN.md` (CLAUDE.md §4.3 et §4.4) : vérifier, tester
 
 ```
 feat: terminer le paiement factice (produit retiré non payable, routes conditionnées par PAYMENT_GATEWAY, authentification complète pour commander et payer, tests du paiement)
+```
+
+Ou, en deux commits : le précédent sans `docs/`, puis :
+
+```
+docs: mettre à jour l'architecture pour le paiement factice (étape 10)
 ```
