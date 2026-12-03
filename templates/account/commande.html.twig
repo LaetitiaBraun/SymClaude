@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande du {{ order.createdAt|date('d/m/Y') }} — Maison Clavier{% endblock %}
+
+{% block body %}
+    <p class="back-link"><a href="{{ path('app_compte_commandes') }}">&larr; Mes commandes</a></p>
+    <h1>Commande du {{ order.createdAt|date('d/m/Y') }}</h1>
+
+    <dl class="details">
+        <dt>Référence</dt>
+        <dd>{{ order.id }}</dd>
+        <dt>Statut</dt>
+        <dd>{{ order.status.label }}</dd>
+    </dl>
+
+    {# Les lignes viennent uniquement du snapshot : le catalogue peut avoir changé depuis. #}
+    <ul class="cart__lines">
+        {% for item in order.items %}
+            <li class="order-line">
+                <div class="order-line__media">
+                    {% include 'catalogue/_image.html.twig' with {imageFile: item.productImage, imageName: item.productName, filter: 'product_thumb', width: 150, height: 150} %}
+                </div>
+                <div class="order-line__info">
+                    <h2 class="order-line__name">{{ item.productName }}</h2>
+                    <p class="order-line__unit">{{ item.quantity }} × {{ item.unitPriceInCents|prix }}</p>
+                </div>
+                <p class="order-line__total price">{{ item.lineTotalInCents|prix }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <p class="cart__subtotal">Total <span class="price price--large">{{ order.totalInCents|prix }}</span></p>
+
+    {% if paymentUrl %}
+        <section class="notice" aria-labelledby="paiement-titre">
+            <h2 id="paiement-titre">Paiement</h2>
+            <p>Cette commande attend son règlement.</p>
+            <p><a class="button button--link" href="{{ paymentUrl }}">Payer</a></p>
+        </section>
+    {% endif %}
+{% endblock %}

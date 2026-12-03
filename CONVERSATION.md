@@ -19,3 +19,15 @@ Changement de branche : feature/03-install-dev-symfony
     -> Tout nettoyer
     -> Appliquer
     -> Oui
+    => vérifie si les images docker sont bien fermées
+    => Relance les conteneurs
+    => Vérifie et applique les installations de l'étape 2 du plan
+
+### Etape 2
+
+branche `feature/03-install-dev-symfony`
+
+Lancement et fermeture de docker
+
+# Action
+

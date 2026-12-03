@@ -1,0 +1,13 @@
+Merci pour votre commande
+
+Votre paiement a bien été reçu. Récapitulatif de la commande {{ order.id }} :
+
+{% for item in order.items %}
+- {{ item.productName }} : {{ item.quantity }} × {{ item.unitPriceInCents|prix }} = {{ item.lineTotalInCents|prix }}
+{% endfor %}
+
+Total : {{ order.totalInCents|prix }}
+
+Consulter votre commande : {{ orderUrl }}
+
+Maison Clavier est une boutique de démonstration : aucun achat réel.

@@ -1,0 +1,36 @@
+<div style="font-family: Georgia, 'Times New Roman', serif; color: #1b1b1f; max-width: 36rem;">
+    <h1 style="font-size: 1.4rem;">Merci pour votre commande</h1>
+    <p>Votre paiement a bien été reçu. Voici le récapitulatif de la commande <strong>{{ order.id }}</strong>.</p>
+    <table style="border-collapse: collapse; width: 100%;">
+        <thead>
+            <tr style="border-bottom: 2px solid #1b1b1f; text-align: left;">
+                <th style="padding: 6px 4px;">Piano</th>
+                <th style="padding: 6px 4px; text-align: right;">Qté</th>
+                <th style="padding: 6px 4px; text-align: right;">Prix unitaire</th>
+                <th style="padding: 6px 4px; text-align: right;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr style="border-bottom: 1px dotted #55555e;">
+                    <td style="padding: 6px 4px;">{{ item.productName }}</td>
+                    <td style="padding: 6px 4px; text-align: right;">{{ item.quantity }}</td>
+                    <td style="padding: 6px 4px; text-align: right;">{{ item.unitPriceInCents|prix }}</td>
+                    <td style="padding: 6px 4px; text-align: right;">{{ item.lineTotalInCents|prix }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" style="padding: 8px 4px; text-align: right;"><strong>Total</strong></td>
+                <td style="padding: 8px 4px; text-align: right;"><strong>{{ order.totalInCents|prix }}</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+    <p>
+        <a href="{{ orderUrl }}" style="display: inline-block; background: #7a5c1e; color: #ffffff; padding: 10px 18px; border-radius: 6px; text-decoration: none;">Voir ma commande</a>
+    </p>
+    <p style="color: #55555e; font-size: .9rem;">Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>
+        <span style="word-break: break-all;">{{ orderUrl }}</span><br>
+        Maison Clavier est une boutique de démonstration : aucun achat réel.</p>
+</div>

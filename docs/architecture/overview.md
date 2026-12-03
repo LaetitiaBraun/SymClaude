@@ -1,0 +1,375 @@
+# Architecture : vue d'ensemble
+
+[Retour à l'accueil](../../README.md)
+
+Ce document décrit l'architecture du sandbox e-commerce. Chaque élément est marqué selon son état réel dans le dépôt :
+
+- **En place** : présent dans le code ou la configuration (vérifié).
+- **Prévu (étape N)** : décrit dans `CLAUDE.md` ou `PLAN.md`, mais pas encore implémenté. Le numéro renvoie à l'étape correspondante de `PLAN.md`.
+- **À définir** : décision non prise, à ne pas figer dans le code.
+
+Les versions proviennent de `composer.lock` (sauf mention contraire).
+
+## 1. Objet du projet
+
+Plateforme e-commerce factice (sandbox et démonstrateur technique) qui présente des **pianos**, c'est-à-dire la famille des instruments à clavier et à cordes frappées. Public cible : passionnés de musique et de piano.
+
+- Code de qualité production : architecture propre, typage strict, transactions ACID.
+- Processus externes lourds simulés : **paiement**, **expédition**, **emails**. Le paiement est factice par défaut ; les emails sont capturés par Mailpit.
+- Langue : le projet est en français (code, commentaires, commits, documentation). Traductions prévues ultérieurement en **anglais** et **japonais** (Symfony Translation, `PLAN.md` « Plus tard »).
+
+## 2. Vue d'ensemble technique
+
+```mermaid
+flowchart LR
+    Nav["Navigateur"] -->|HTTP :8000| Nginx["nginx<br/>(sert public/, fichiers statiques)"]
+    Nginx -->|FastCGI php:9000| PHP["php : PHP-FPM 8.5<br/>Symfony 7.4"]
+    PHP -->|DATABASE_URL| DB[("database<br/>MariaDB 11.4")]
+    PHP -->|MAILER_DSN smtp://mailer:1025| Mail["mailer<br/>Mailpit (UI :8025)"]
+    PHP -->|écrit les images| Up["public/uploads/products/"]
+    Nginx -->|lit en direct| Up
+    Nav -.->|UI :8080| PMA["phpmyadmin"]
+    PMA -.-> DB
+```
+
+- Nginx ne contient pas de PHP : il transmet les scripts à PHP-FPM. Le code est monté dans les deux conteneurs.
+- Les images produits sont stockées sur le disque (`public/uploads/products/`), seul leur nom est en base.
+- Les détails d'infrastructure (services, ports, variables, volumes, commandes) sont dans [docker-setup.md](../devops/docker-setup.md) : ce document ne les répète pas.
+- Déploiement de préproduction sur VPS : prévu (étape 13), [vps-preprod.md](../devops/vps-preprod.md) à rédiger.
+- CI GitHub Actions : prévue (étape 13), [github-actions.md](../devops/github-actions.md) à rédiger.
+
+## 3. Stack applicative
+
+| Composant | Version (source) | Rôle | État |
+|-----------|------------------|------|------|
+| PHP | `>= 8.5` (`composer.json`), image `php:8.5-fpm` | Langage. `declare(strict_types=1);` dans chaque fichier PHP | En place |
+| Symfony (framework, console, etc.) | 7.4 LTS, `symfony/framework-bundle` v7.4.24 (lock) | Squelette `--webapp` | En place |
+| Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (6 entités) |
+| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (2 migrations : `Version20261202093723`, `Version20261202105655` pour l'authentification ; aucune migration à l'étape 9) |
+| AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
+| Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
+| UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
+| UX Twig Component | `symfony/ux-twig-component` v3.8.0 | Composants Twig (`App\Twig\Components`) | En place (composants du panier, étape 8) |
+| UX Live Component | `symfony/ux-live-component` v3.8.1 | `CartLiveComponent`, `AddToCartButtonComponent`, `CartCounterComponent` (étape 8) | En place |
+| VichUploaderBundle | `vich/uploader-bundle` v3.0.0 | Upload des images produits ; suppression des fichiers désactivée (ADR 0006) | En place (mapping `products`, utilisé par `Product::$imageFile`) |
+| LiipImagineBundle | `liip/imagine-bundle` 2.19.0 | Miniatures (driver GD) | En place (filtres `product_thumb`, `product_card`, `product_detail` 900×675) |
+| EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office | En place (aucun dashboard ni CRUD) |
+| Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` (`config/packages/workflow.yaml`) | En place (étape 9) |
+| Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
+| Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` configuré (`MESSENGER_TRANSPORT_DSN`), table `messenger_messages` | En place (aucun message) |
+| Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails vers Mailpit | En place (`MAILER_DSN`) |
+| Sécurité | `symfony/security-bundle` v7.4.24 | Connexion par formulaire, déconnexion, « se souvenir de moi », rôles, limitation des essais, voter `ORDER_VIEW` | En place (étapes 7 et 9) |
+| Formulaires et validation | `symfony/form` v7.4.25, `symfony/validator` v7.4.25 | Inscription, mot de passe oublié, nouveau mot de passe | En place (étape 7) |
+| Limiteur de débit | `symfony/rate-limiter` v7.4.24 | Inscription, mot de passe oublié, renvoi de l'email de vérification | En place (étape 7) |
+| Vérification d'email | `symfonycasts/verify-email-bundle` v1.18.0 | Lien signé de confirmation de l'adresse | En place (étape 7) |
+| Mot de passe oublié | `symfonycasts/reset-password-bundle` v1.26.1 | Demande et réinitialisation (entité `ResetPasswordRequest`) | En place (étape 7) |
+| Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 6 entités) |
+| Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` charge `AppStory`) |
+| Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (4 factories : `CategoryFactory`, `ProductFactory`, `UserFactory`, `OrderFactory` ; `AppStory`) |
+| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (237 tests : unitaires, intégration, architecture, fonctionnels du catalogue, du panier, de la sécurité et des commandes ; base `app_test`) |
+
+L'authentification (étape 7) est configurée dans `config/packages/security.yaml` : fournisseur Doctrine sur `User` par email, `form_login`, déconnexion, « se souvenir de moi », contrôle d'accès par rôle (détail en §6.5).
+
+Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de `symfony/http-kernel`. Les autres composants peuvent avoir un numéro de correctif différent (`framework-bundle` v7.4.24) : c'est normal.
+
+## 4. Organisation du code
+
+### Ce qui existe
+
+| Chemin | Contenu | État |
+|--------|---------|------|
+| `src/Kernel.php` | Noyau Symfony | En place |
+| `src/Controller/CatalogueController.php` | Catalogue public : `app_catalogue` (`/`, liste paginée des produits actifs, tri par nom) et `app_piano_detail` (`/piano/{uuid}`, 404 si inactif) | En place (étape 6) |
+| `src/Dto/CatalogueQuery.php` | DTO `readonly` validé du paramètre `page` (`#[MapQueryString]`) | En place (étape 6) |
+| `src/Twig/PriceExtension.php` | Filtre Twig `prix` : centimes → « 16 500,00 € », calcul entier, sans float | En place (étape 6) |
+| `src/Service/CartService.php` | Panier en session (`RequestStack`, clé `panier`, contenu `[uuid => int]`), empreinte `getEmpreinte()`, voir §6.1 | En place (étapes 8 et 9) |
+| `src/Cart/CartLine.php` | Ligne de panier calculée à la lecture (`product`, `quantity`, `lineTotalInCents`), `final readonly` | En place (étape 8) |
+| `src/Exception/PanierException.php` | Opération de panier refusée (produit indisponible, quantité invalide), message affichable tel quel | En place (étape 8) |
+| `src/Controller/CartController.php` | Page `/panier` (`app_panier`, GET) : rend le gabarit qui contient `CartLiveComponent` | En place (étape 8) |
+| `src/Twig/Components/` | `AddToCartButtonComponent` (fiche piano), `CartLiveComponent` (page panier), `CartCounterComponent` (en-tête), tous `#[AsLiveComponent]` | En place (étape 8) |
+| `templates/components/` | Gabarits des composants : `AddToCartButtonComponent`, `CartLiveComponent`, `CartCounterComponent` | En place (étape 8) |
+| `templates/panier/index.html.twig` | Page `/panier` : titre et `<twig:CartLiveComponent />` | En place (étape 8) |
+| `src/Controller/CheckoutController.php` | Passage de commande : `app_commande` (GET `/commande`, récapitulatif) et `app_commande_valider` (POST `/commande/valider`, CSRF, redirection 303) | En place (étape 9) |
+| `src/Controller/AccountOrderController.php` | Historique `app_compte_commandes` (GET `/compte/commandes`, paginé) et détail `app_compte_commande` (GET `/compte/commandes/{id}`, 404 si non propriétaire) | En place (étape 9) |
+| `src/Controller/AccountController.php` | Page « Mon compte » `app_compte` (`/compte`, ROLE_USER, 5 dernières commandes) et renvoi de l'email de vérification `app_compte_renvoyer_verification` (POST) | En place (étapes 7 et 9) |
+| `src/Service/CheckoutService.php` | Transforme le panier en commande « en attente de paiement » (`passerCommande()`), voir §6.2 | En place (étape 9) |
+| `src/Workflow/OrderTransition.php` | Noms des transitions du workflow (`CHECKOUT`, `PAY`, `CANCEL`, `SHIP`, `REFUND`), classe `final` de constantes | En place (étape 9) |
+| `src/EventSubscriber/OrderCheckoutGuardSubscriber.php` | Garde de la transition `checkout` : refus d'une commande sans ligne (`workflow.order_process.guard.checkout`) | En place (étape 9) |
+| `src/Security/Voter/OrderVoter.php` | Attribut `ORDER_VIEW` : une commande n'est visible que par sa propriétaire | En place (étape 9) |
+| `src/Exception/CommandeException.php` | Validation de commande refusée (adresse non confirmée, panier vide ou modifié, plafond atteint), message affichable tel quel | En place (étape 9) |
+| `src/Dto/ValidationCommandeData.php` | DTO `readonly` du formulaire de validation : `empreinte` (SHA-256, 64 caractères hexadécimaux) et `_token` | En place (étape 9) |
+| `src/Dto/HistoriqueCommandesQuery.php` | DTO `readonly` validé du paramètre `page` de l'historique | En place (étape 9) |
+| `src/Factory/OrderFactory.php` | Factory Foundry de commandes : lignes par `Order::addItem()`, états par le workflow (`enAttenteDePaiement()`, `payee()`, `expediee()`, `annulee()`, `remboursee()`) | En place (étape 9) |
+| `src/Service/` | `RegistrationService` (inscription), `EmailVerifier` (email de confirmation signé), `PasswordResetService` (réinitialisation dans une transaction), `CartService`, `CheckoutService` | En place (étapes 7 à 9) |
+| `src/Form/` | `RegistrationFormType`, `PasswordResetRequestFormType`, `NewPasswordFormType` | En place (étape 7) |
+| `src/Exception/EmailDejaUtiliseException.php` | Inscription concurrente sur un même email : affichée en erreur de formulaire (422) | En place (étape 7) |
+| `config/packages/rate_limiter.yaml` | Limiteurs `inscription`, `mot_de_passe_oublie`, `verification_email` | En place (étape 7) |
+| `config/packages/workflow.yaml` | Machine à états `order_process` (voir §6.2) | En place (étape 9) |
+| `src/Entity/` | 6 entités : `Category`, `Order`, `OrderItem`, `Product`, `ResetPasswordRequest`, `User` | En place (étapes 4, 7 et 9) |
+| `src/Repository/` | 5 repositories Doctrine : `CategoryRepository`, `OrderRepository` (`findForUserPaginated()` pour l'historique, `findLatestForUser()` pour « Mon compte », étape 9), `ProductRepository` (dont `findActiveByIds`, étape 8), `ResetPasswordRequestRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étapes 4, 7, 8 et 9) |
+| `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande (`cart` à `refunded`), méthode `label()` en français pour l'affichage | En place (étapes 4 et 9) |
+| `src/DataFixtures/AppFixtures.php` | Fixtures Doctrine, charge `AppStory` ; `ProductImageGenerator` (images GD de démo) à côté | En place |
+| `src/Story/AppStory.php` | Story Foundry de démo (catégorie « Pianos à queue », 12 produits, admin + 2 clients, 4 commandes de démo pour un client, purge des images) | En place (étapes 5 et 9) |
+| `templates/base.html.twig`, `templates/catalogue/`, `templates/bundles/TwigBundle/Exception/error404.html.twig` | Layout « Maison Clavier » (fr, messages flash, aucun CDN), pages liste et détail, page 404 | En place (étape 6) |
+| `templates/commande/recapitulatif.html.twig` | Récapitulatif avant validation : lignes, total, formulaire POST (CSRF, empreinte) ; avis de confirmation d'adresse si elle manque | En place (étape 9) |
+| `templates/account/commande.html.twig`, `commandes.html.twig`, `_orders_table.html.twig` | Détail d'une commande (lignes issues du snapshot, bloc « Paiement » si `pay` possible), historique paginé, tableau partagé avec « Mon compte » | En place (étape 9) |
+| `assets/styles/app.css` | CSS maison : variables, mode sombre, grille responsive, focus visible | En place (étape 6) |
+| `assets/` | `app.js`, `controllers/`, `styles/` | En place |
+| `migrations/` | 2 migrations : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4 et 7) |
+| `public/uploads/products/` | Dossier des images produits | En place |
+| `tests/` | `Architecture/` (règles de commande), `Unit/Entity/`, `Unit/Enum/`, `Unit/Security/`, `Unit/Service/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente, `CartService`, `CheckoutService`, workflow `order_process` : `Integration/Workflow/`), `Functional/` (catalogue, panier, sécurité, commandes : `Functional/Commande/`) ; base de test `app_test` | En place |
+| `tests/Unit/Entity/` | Tests unitaires des entités (`CategoryTest`, `OrderTest`, `OrderItemTest`, `ProductTest`, `UserTest`) | En place (étapes 4 et 9) |
+
+### Identité visuelle « univers piano » (en place, étapes 6 et 8)
+
+- **En-tête** (`templates/base.html.twig`, `assets/styles/app.css`) : le haut de la page évoque le piano vu depuis la banquette, avec un cylindre laqué portant le nom de la maison, une bande de feutre et un clavier en CSS (classes `.fallboard`, `.keyboard`).
+- **Palette** (variables `:root` de `assets/styles/app.css`) : épicéa (fond), ivoire (surfaces), laque (texte, en-tête, boutons), feutre (accent, focus), cadre en bronze (`--cadre`). Police Palatino, en pile de polices système.
+- **Images de démo** : silhouettes de piano à queue vu de dessus, dessinées avec GD par `ProductImageGenerator` (`src/DataFixtures/`), sans téléchargement.
+
+### Ce qui est prévu
+
+Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` et les composants `App\Twig\Components` sont imposés par `CLAUDE.md`. Les autres noms de dossiers ci-dessous sont des **propositions**, à valider avant l'étape concernée.
+
+| Chemin | Contenu prévu | Source | État |
+|--------|---------------|--------|------|
+| `src/Controller/` | Autre contrôleur maigre : `FakePaymentController` | `CLAUDE.md` §4.4, §5 | Prévu (étape 10) |
+| `src/Dto/` | DTOs `readonly` validés : `RegistrationData`, `PasswordResetRequestData`, `NewPasswordData` (étape 7), `CatalogueQuery` (étape 6), `ValidationCommandeData` et `HistoriqueCommandesQuery` (étape 9). Autres DTOs à venir (`MapRequestPayload`, `MapQueryString`, `MapEntity`) | Proposition (`CLAUDE.md` §5.2) | En place (étapes 6, 7 et 9) ; autres à venir |
+| `src/Payment/` | `PaymentGatewayInterface` et implémentation factice | Proposition (`CLAUDE.md` §4.4) | Prévu (étape 10) |
+| `src/Workflow/` | `OrderTransitioner` : applique une transition dans une transaction, avec verrou pessimiste sur la commande (ADR 0006 §3) | ADR 0006 | Prévu (étape 10) |
+| `src/EventSubscriber/` | Abonné à `workflow.order_process.completed.pay` (stock, email). Le garde `checkout` est déjà en place (étape 9) | `CLAUDE.md` §4.3 | Partiel : garde en place (étape 9), abonné `completed.pay` prévu (étape 10) |
+| `src/Factory/` | `CategoryFactory`, `ProductFactory`, `UserFactory` et `OrderFactory` | Convention Foundry | En place (étapes 5 et 9) |
+| `templates/components/` | Gabarits des composants anonymes (répertoire configuré dans `twig_component.yaml`) | `config/packages/twig_component.yaml` | En place (étape 8) |
+
+Aucune règle ne fige encore le nom des dossiers `src/Dto` et `src/Payment` : ce sont des propositions.
+
+## 5. Modèle de données
+
+Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelete`) est dans [database-schema.md](database-schema.md). Les décisions associées sont dans [decisions/](decisions/).
+
+| Entité (table) | Identifiant | Points clés | État |
+|----------------|-------------|-------------|------|
+| `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté à l'étape 10), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étape 4) |
+| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006) | En place (étapes 4 et 9) |
+| `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat. Créé seulement par `Order::addItem()` | En place (étapes 4 et 9) |
+| `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe, `isVerified` (confirmation de l'email) | En place (étapes 4 et 7) |
+| `ResetPasswordRequest` (`reset_password_request`) | UUIDv7 | Demande de réinitialisation : sélecteur et jeton haché, expiration, compte lié (`CASCADE`) | En place (étape 7) |
+| `Category` (`category`) | UUIDv7 (ADR 0001) | Nom unique, gérée dans le back-office (ADR 0004) | En place (étape 4) |
+
+Règles transverses :
+
+- **Identifiants** : UUIDv7 (`Symfony\Component\Uid\UuidV7`) avec le type Doctrine `uuid` pour toutes les entités, créés dans le constructeur, propriété `private Uuid $id` sans `readonly` ni setter (ADR 0001 amendée). La référence d'une commande affichée à la cliente est son UUID complet (aucune colonne supplémentaire, décision du 2026-12-02).
+- **Montants** : entiers en centimes (`int`, ex. `1999` pour 19,99 €). Le type `float` est **interdit** pour les prix, taxes et totaux.
+- **Images** : seul le nom de fichier est stocké en base (`imageFilename`, `VARCHAR(255)`). Pas de `BLOB`. Les fichiers sont dans `public/uploads/products/`.
+- **Snapshot** : `OrderItem` est une archive immuable, qui copie le nom, l'image et le prix unitaire au moment de l'achat (CLAUDE.md §4.1).
+- **Dates** : `\DateTimeImmutable` fournies par `Clock::get()->now()` (`symfony/clock`).
+
+Configuration déjà en place pour ce modèle :
+
+- `config/packages/doctrine.yaml` : mapping par attributs dans `src/Entity`, préfixe `App\Entity`, `underscore` comme naming strategy.
+- `config/packages/vich_uploader.yaml` : mapping `products`, `uri_prefix: /uploads/products`, `SmartUniqueNamer`, `inject_on_load: false`. Suppression des fichiers **désactivée** à la mise à jour et à la suppression de l'entité (`delete_on_update: false`, `delete_on_remove: false`) : les commandes passées gardent le nom de leur image (ADR 0006). Des fichiers orphelins sont acceptés dans ce sandbox.
+
+## 6. Flux principaux
+
+### 6.1 Panier (en place, étape 8)
+
+**Stockage** (`App\Service\CartService`) :
+
+- Le panier est en session (`RequestStack::getSession()`), sous la clé `panier`, au format `[uuid RFC 4122 => quantité (int)]`. Aucune autre donnée n'est stockée.
+- Quantités plafonnées au stock à l'ajout, à la modification et à la lecture.
+- À chaque lecture (`getLines()`), les produits inconnus ou inactifs sont retirés, et les quantités ramenées au stock. Les produits sont chargés en une seule requête (`ProductRepository::findActiveByIds`). La session n'est réécrite que si le contenu a changé.
+- Les lignes (`App\Cart\CartLine` : produit, quantité, total de ligne) sont calculées à la lecture. Les montants restent des `int` en centimes.
+- Une lecture ne démarre jamais de session pour un visiteur qui n'en a pas : pas de cookie inutile. Un panier vide ne crée pas de session.
+- Refus (produit inactif ou en rupture, quantité inférieure à 1) : `App\Exception\PanierException`, dont le message est affiché tel quel.
+- **Empreinte** (`getEmpreinte()`, étape 9) : SHA-256 des triplets `uuid:quantité:prixEnCentimes`, triés par uuid. Elle sert à vérifier, au moment de la validation, que la cliente commande exactement ce qu'elle a vu.
+- Choix de l'utilisatrice : le panier est **ouvert à tout visiteur** ; le compte n'est exigé qu'à la validation de la commande (étape 9).
+- Connexion : la session est migrée (stratégie `migrate`, valeur par défaut de Symfony non surchargée), donc le panier est conservé. Déconnexion : la session est invalidée (comportement par défaut du pare-feu), donc le panier est perdu.
+
+**Composants Live** (`src/Twig/Components/`, tous `#[AsLiveComponent]`) :
+
+| Composant | Où | Rôle |
+|-----------|----|------|
+| `AddToCartButtonComponent` | fiche piano (`/piano/{uuid}`) | Bouton « Ajouter au panier » (`#[LiveAction] add`), message de retour |
+| `CartLiveComponent` | page `/panier` (`app_panier`, `CartController`) | Lignes, incrémentation, décrémentation, retrait (`#[LiveAction]`), sous-total |
+| `CartCounterComponent` | en-tête (`base.html.twig`) | Nombre d'articles, rafraîchi par `#[LiveListener('panier:modifie')]` |
+
+- Les composants communiquent par l'événement Live **`panier:modifie`** : `AddToCartButtonComponent` et `CartLiveComponent` l'émettent après chaque modification réussie ; `CartCounterComponent` l'écoute.
+- L'ajout et la modification passent uniquement par les composants Live.
+- **Aucun `fetch()` ou AJAX manuel** en JavaScript.
+
+### 6.2 Cycle de commande (workflow `order_process`, en place, étape 9)
+
+Machine à états `state_machine` nommée `order_process` (`config/packages/workflow.yaml`), avec `App\Enum\OrderStatus` comme `BackedEnum`. Le statut n'est **jamais** modifié directement (`$order->setStatus(...)` est interdit) : seules les transitions sont autorisées. Les places sont les valeurs de l'enum (`'App\Enum\OrderStatus::*'`), l'état initial est `cart`, et `supports` cible `App\Entity\Order`. L'historique des transitions (`audit_trail`) n'est activé qu'en debug (`%kernel.debug%`).
+
+**Transitions** (constantes de `App\Workflow\OrderTransition`) :
+
+| Transition | De | Vers | Utilisée à | Remarque |
+|------------|----|------|------------|----------|
+| `checkout` | `cart` | `pending_payment` | étape 9 (validation du panier, `CheckoutService`) | Garde : refus d'une commande sans ligne (`OrderCheckoutGuardSubscriber`) |
+| `pay` | `pending_payment` | `paid` | étape 10 (paiement factice « Succès ») | Déclenche `completed.pay` (stock, email : étape 10) |
+| `cancel` | `pending_payment` | `cancelled` | étape 10 (« Abandon ») | Expiration automatique reportée à « Plus tard » |
+| `ship` | `paid` | `shipped` | « Plus tard » (expédition) | Transition configurée, non appelée |
+| `refund` | `paid`, `shipped` | `refunded` | « Plus tard » (remboursement) | Transition configurée, non appelée |
+
+Aucune garde de sécurité dans le workflow : le contrôle d'accès se fait aux points d'entrée (voter, `access_control`). Les noms de transitions sont en anglais ; `pay` est imposé par le nom de l'événement `workflow.order_process.completed.pay` de `CLAUDE.md`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> cart
+    cart --> pending_payment : checkout
+    pending_payment --> paid : pay
+    pending_payment --> cancelled : cancel
+    paid --> shipped : ship
+    paid --> refunded : refund
+    shipped --> refunded : refund
+```
+
+Le graphe réel est vérifiable avec `docker compose exec php php bin/console workflow:dump order_process`. Le test `tests/Integration/Workflow/DefinitionOrderProcessTest.php` contrôle les places, l'état initial, les départs et arrivées des transitions et leur cohérence avec les constantes ; `TransitionsOrderProcessTest.php` joue les transitions autorisées et refusées.
+
+**Persistance de l'état (ADR 0002)** :
+
+- Colonne `status` de `Order` en enum (`VARCHAR(32)`, index `IDX_CUSTOMER_ORDER_STATUS`).
+- Accès par le `MethodMarkingStore` natif (propriété `marking`) : `Order` expose `getMarking(): OrderStatus` et `setMarking(OrderStatus $marking, array $context = [])`, cette dernière `@internal` et réservée au workflow. Il n'existe pas de `setStatus()`. Le test `tests/Architecture/RegleCommandeTest.php` interdit tout appel direct à `->setMarking(` hors de `Order` et tout `->setStatus(` dans `src/`.
+- Le constructeur de `Order` fixe `OrderStatus::Cart`. L'état `cart` n'est jamais écrit en base : la commande n'est persistée qu'à la validation, dans une seule transaction avec la transition `checkout`. Le panier reste en session tant qu'il n'est pas validé.
+
+**Validation du panier** (`App\Service\CheckoutService::passerCommande(User $user, string $empreinte): Order`, ADR 0006 §2) :
+
+1. Contrôles hors transaction, dans cet ordre (échec : `CommandeException`, panier conservé) :
+   - l'adresse email doit être confirmée (`User::isVerified()`) : **une adresse non confirmée bloque la commande** (choix de l'utilisatrice). Le récapitulatif reste visible avec un lien vers « Mon compte » ;
+   - le panier ne doit pas être vide (`getLines()` retire déjà les produits inactifs et ramène les quantités au stock) ;
+   - l'empreinte renvoyée par le formulaire doit être égale à `getEmpreinte()` (comparaison `hash_equals()`) : un prix modifié, un produit retiré ou un stock baissé entre l'affichage et la validation refusent la commande ;
+   - le total ne doit pas dépasser 2 147 483 647 centimes (plafond de la colonne `INT`).
+2. Transaction (`EntityManagerInterface::wrapInTransaction()`) : `new Order($user)`, `addItem()` pour chaque ligne (snapshot et totaux calculés par l'entité), `persist()`, puis `apply(CHECKOUT)` du workflow. Le flush et le commit sont faits par `wrapInTransaction()`.
+3. Après la validation seulement : `CartService::clear()`.
+
+Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (étape 10).
+
+**Parcours et contrôle d'accès** :
+
+| Méthode | Chemin | Nom | Contrôleur | Accès |
+|---------|--------|-----|------------|-------|
+| GET | `/commande` | `app_commande` | `CheckoutController::recapitulatif` | `ROLE_USER` (`access_control ^/commande`) ; panier vide : redirection vers `/panier` |
+| POST | `/commande/valider` | `app_commande_valider` | `CheckoutController::valider` | `ROLE_USER`, CSRF `commande_valider`, DTO `ValidationCommandeData` (`#[MapRequestPayload]`, champ `empreinte`) ; succès : redirection 303 vers le détail de la commande |
+| GET | `/compte/commandes` | `app_compte_commandes` | `AccountOrderController::liste` | `ROLE_USER` (`^/compte`), commandes de l'utilisatrice, plus récentes d'abord (`id` décroissant), 10 par page, `page` validé par `HistoriqueCommandesQuery` ; page hors bornes : 404 |
+| GET | `/compte/commandes/{id}` | `app_compte_commande` | `AccountOrderController::detail` | `#[MapEntity]` + `#[IsGranted(OrderVoter::VIEW, statusCode: 404)]` |
+
+- **Voter** `App\Security\Voter\OrderVoter`, attribut `ORDER_VIEW` : accordé seulement si `order.user.id` égale l'identifiant de l'utilisatrice connectée (`Uuid::equals()`). Refus traduit en **404** : une commande d'autrui n'est jamais révélée. L'administration consultera les commandes dans le back-office (étape 11).
+- **Historique** : `OrderRepository::findForUserPaginated()`. Le tri sur l'identifiant UUIDv7 suit l'ordre chronologique, sans index supplémentaire. « Mon compte » affiche les 5 dernières commandes (`findLatestForUser()`) et un lien vers la liste complète.
+- **Détail** : les lignes sont affichées **uniquement** à partir des colonnes snapshot (`productName`, `productImage`, `unitPriceInCents`), le catalogue ayant pu changer. Le statut s'affiche par `OrderStatus::label()` (libellés français, remplacés par la traduction plus tard).
+- **Point d'accroche du paiement (étape 10)** : après validation, la cliente est redirigée vers le détail de sa commande. Ce détail affiche, si `workflow_can(order, 'pay')`, un bloc « Paiement » (« Le paiement en ligne sera disponible prochainement »). L'étape 10 remplacera ce bloc par un lien vers la page de paiement factice, et ajoutera le voter `ORDER_PAY`.
+
+**Concurrence (en place pour le checkout, prévu pour le paiement)** :
+
+- Double soumission de « Valider » : le verrou de session natif de PHP sérialise les deux requêtes ; la seconde lit un panier déjà vidé et est redirigée vers l'historique avec le message « Votre commande a déjà été enregistrée ». Risque résiduel avec un gestionnaire de session sans verrou (Redis, préproduction) : une seconde commande `pending_payment` peut apparaître, sans conséquence faute de réservation (ADR 0006, à revoir à l'étape 13).
+- Stock au paiement (étape 10) : décrément atomique `UPDATE product SET stock = stock - :q WHERE id = :id AND stock >= :q`, sans réservation au checkout. Une cliente peut donc voir sa commande refusée au paiement si quelqu'un a payé avant elle.
+- Transitions concurrentes sur une même commande (étape 10) : verrou pessimiste (`refresh(..., PESSIMISTIC_WRITE)`) dans un service `OrderTransitioner` (prévu, §4).
+
+**Choix de l'utilisatrice (tranchés le 2026-12-02, ADR 0006 §7)** :
+
+- **Stock** : aucune réservation ; décrément au paiement (étape 10).
+- **Adresse non confirmée** : bloque la validation de la commande.
+- **Expiration** des commandes `pending_payment` : reportée à « Plus tard » (commande console prévue, appliquant `cancel`).
+- **Commandes de démo** : créées dès l'étape 9 par le workflow (§6.2 ci-dessous).
+- **Images** : `delete_on_update` et `delete_on_remove` à `false` (§5).
+- **Référence** : UUID complet, aucune colonne.
+- **Graphe** : `refund` depuis `paid` et `shipped` ; pas d'annulation par la cliente à l'étape 9 (le bouton « Abandon » relève de l'étape 10).
+
+**Commandes de démo** (`App\Story\AppStory`, `App\Factory\OrderFactory`) : quatre commandes pour `client1@example.com`, du plus ancien au plus récent : `shipped` (un quart de queue), `paid` (un quart de queue et deux petits crapauds), `cancelled`, `pending_payment`. `client2@example.com` n'en a aucune (historique vide). Chaque commande est construite par `Order::addItem()` et les états sont joués par le workflow. Le stock n'est pas décrémenté par la fabrique (étape 10).
+
+### 6.3 Paiement factice (prévu, étape 10)
+
+- Interface `PaymentGatewayInterface` : les contrôleurs ne dépendent que de cette interface.
+- Implémentation par défaut : `FakePaymentController` affiche une page imitant une passerelle bancaire, avec trois actions :
+  1. **Simuler succès** : transition `pay`.
+  2. **Simuler échec / fonds insuffisants** : retour au checkout avec un message flash.
+  3. **Simuler abandon** : transition `cancel` (vers `cancelled`).
+- Abonné à `workflow.order_process.completed.pay` : décrément du stock et envoi de l'email de confirmation, dans la transaction du paiement (ADR 0006 §5).
+- Évolution prévue : passerelle Stripe en mode test via le composant `Webhook` de Symfony (« Plus tard » dans `PLAN.md`), sans modifier les contrôleurs.
+
+### 6.4 Images et médias
+
+- Upload : VichUploaderBundle écrit dans `public/uploads/products/` (namer `SmartUniqueNamer`). Les fichiers ne sont pas supprimés lors d'une modification ou d'une suppression de produit (§5).
+- Miniatures : LiipImagineBundle lit dans `public/uploads/products/` et écrit dans `public/media/cache/` (filtres `product_thumb` 150×150, `product_card` 400×300 et `product_detail` 900×675). Ces fichiers sont servis par Nginx.
+
+### 6.5 Authentification et sécurité (en place, étapes 7 et 9)
+
+- **Connexion** : `form_login` sur `/connexion` avec CSRF, fournisseur `app_user_provider` (entité `User`, propriété `email`). Après connexion : retour sur la page demandée, sinon `/compte`.
+- **Déconnexion** : en POST sur `/deconnexion`, avec CSRF ; redirection vers le catalogue.
+- **« Se souvenir de moi »** : cookie de 30 jours, signé avec le mot de passe (invalide si le mot de passe change). Case à cocher, jamais forcée.
+- **Limitation des essais** : `login_throttling`, 5 essais par 15 minutes (couple IP et identifiant).
+- **Rôles** : `ROLE_ADMIN` hérite de `ROLE_USER`. Contrôle d'accès : `^/admin` réservé à `ROLE_ADMIN` (back-office, étape 11), `^/compte` et `^/commande` à `ROLE_USER`. Le pare-feu `dev` ne couvre que le profiler et les assets.
+- **Inscription** : `/inscription`. Un lien de confirmation signé est envoyé (`EmailVerifier`, `symfonycasts/verify-email-bundle`) ; le compte reste à `isVerified = false` jusqu'à la confirmation. Renvoi possible depuis `/compte`. Inscription concurrente sur un même email : `EmailDejaUtiliseException`, affichée en erreur de formulaire (422).
+- **Mot de passe oublié** : `/mot-de-passe-oublie` (`symfonycasts/reset-password-bundle`, entité `ResetPasswordRequest`). `PasswordResetService` réinitialise le mot de passe dans une transaction. La réponse est identique que l'email existe ou non (anti-énumération).
+- **Accès aux commandes** : voter `ORDER_VIEW` (§6.2), refus en 404.
+- **Limiteurs** (`config/packages/rate_limiter.yaml`), réponse HTTP 429 :
+
+| Limiteur | Limite | Clé |
+|----------|--------|-----|
+| `inscription` | 5 par heure | IP |
+| `mot_de_passe_oublie` | 5 par 15 minutes | IP (quel que soit l'email) |
+| `verification_email` | 3 par heure | Utilisateur |
+
+- **Hôtes approuvés** : `framework.trusted_hosts` lit `SYMFONY_TRUSTED_HOSTS` (`.env` ; en dev `^(localhost|127\.0\.0\.1)$`). Côté nginx, un `default_server` renvoie 444 (connexion fermée) hors hôtes attendus, `server_tokens off`, et `expose_php = Off` dans `docker/php/conf.d/dev.ini`.
+- **En-têtes HTTP** (`docker/nginx/security-headers.conf`) : `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. **Prévu avant la préproduction** : CSP complète et HSTS (absents du fichier).
+- **Emails** : expéditeur `no-reply@maison-clavier.example` (`config/packages/mailer.yaml`), sujets « Maison Clavier — … ». Routage Messenger `sync` en dev et en test (envoi immédiat) ; `async` ailleurs. `DEFAULT_URI=http://localhost:8000` sert aux URL hors requête HTTP. `default_locale: fr`.
+
+## 7. Règles et conventions transverses
+
+- **`declare(strict_types=1);`** en tête de chaque fichier PHP. Exception : les fichiers régénérés automatiquement par Symfony, comme `config/reference.php`, qui perdent toute modification manuelle.
+- **Migrations obligatoires** (`make:migration` puis `doctrine:migrations:migrate -n`). Jamais de `doctrine:schema:update --force`.
+- **Contrôleurs maigres** : aucune logique métier ni requête Doctrine complexe ; délégation aux services et repositories.
+- **Validation des entrées** : DTOs `readonly` avec les attributs `#[MapRequestPayload]`, `#[MapQueryString]`, `#[MapEntity]`, contraintes du composant Validator.
+- **Injection** : promotion de propriétés dans le constructeur (`private readonly ...`). `#[Autowire]` ou `#[AutowireIterator]` si nécessaire. `#[Target('order_process')]` pour injecter le workflow.
+- **Statut de commande** : uniquement via le workflow, jamais de `setStatus()` direct.
+- **Entités et `readonly`** : jamais de `readonly` sur une propriété Doctrine de type objet (identifiant, date, association) ; l'immuabilité passe par l'encapsulation (écriture dans le constructeur, aucun setter). `readonly` reste permis sur les scalaires immuables, comme le snapshot de `OrderItem`. Garde-fou : test d'architecture (ADR 0005).
+- **Langue** : français pour le code (commentaires, messages), la documentation et les commits.
+- **Montants** : `int` en centimes, jamais `float`.
+
+Commandes de contrôle (à lancer dans le conteneur `php`) :
+
+```bash
+docker compose exec php php bin/console lint:container
+docker compose exec php php bin/console lint:twig templates/
+docker compose exec php php bin/console lint:yaml config/
+docker compose exec php php bin/phpunit
+```
+
+Vérifier le workflow :
+
+```bash
+docker compose exec php php bin/console workflow:dump order_process
+docker compose exec php php bin/console debug:config framework workflows
+```
+
+## 8. État d'avancement
+
+Source : `PLAN.md`.
+
+| Étape | Contenu | État |
+|-------|---------|------|
+| 0 | Décisions et préalables (famille d'instruments, public, langues) | Fait |
+| 1 | Stack Docker de dev (`compose.yaml`, `docker/`) | Fait |
+| 2 | Squelette Symfony 7.4 LTS `--webapp` | Fait |
+| 3 | Installation des bundles | Fait |
+| 4 | Modèle de données (`Product`, `Order`, `OrderItem`, `User`, `Category`, enum `OrderStatus`) | Fait |
+| 5 | Données de démo (factories Foundry, story, images) | Fait |
+| 6 | Catalogue public (layout, liste, détail, miniatures) | Fait |
+| 7 | Authentification (inscription, connexion, rôles) | Fait |
+| 8 | Panier (`CartService`, composants Live) | Fait |
+| 9 | Commande et workflow `order_process` (validation du panier par un compte) | Fait |
+| 10 | Paiement factice, `EventSubscriber`, tests fonctionnels | Prévu |
+| 11 | Back-office EasyAdmin | Prévu |
+| 12 | Qualité, sécurité et documentation | Prévu (`docker-setup.md` et cette page déjà rédigés) |
+| 13 | CI GitHub Actions et préproduction VPS | Prévu |
+
+## 9. Documents liés
+
+- [Stack Docker de dev](../devops/docker-setup.md) : services, ports, variables, volumes.
+- [Schéma de base de données](database-schema.md) : colonnes, index, relations et contraintes du modèle de l'étape 4.
+- Décisions d'architecture (ADR) :
+  - [0001 — Identifiants UUIDv7 générés dans le constructeur](decisions/0001-identifiants-uuidv7.md)
+  - [0002 — Persistance de l'état du workflow `order_process`](decisions/0002-persistance-etat-workflow-order-process.md)
+  - [0003 — `OrderItem`, snapshot immuable](decisions/0003-snapshot-orderitem-immuable.md)
+  - [0004 — Catégories et retrait des produits](decisions/0004-categories-et-retrait-des-produits.md)
+  - [0005 — Propriétés `readonly` des entités et hydratation Doctrine](decisions/0005-readonly-et-hydratation-doctrine.md)
+  - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md)
+- [Plan de travail](../../PLAN.md) et [README](../../README.md).

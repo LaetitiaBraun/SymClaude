@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte — Maison Clavier{% endblock %}
+
+{% block body %}
+    <section class="panel">
+        <h1>Mon compte</h1>
+
+        <dl class="details">
+            <dt>Adresse email</dt>
+            <dd>{{ user.email }}</dd>
+            <dt>Statut de l'adresse</dt>
+            <dd>
+                {% if user.verified %}
+                    <span class="badge badge--in">Adresse confirmée</span>
+                {% else %}
+                    <span class="badge badge--out">Adresse non confirmée</span>
+                {% endif %}
+            </dd>
+        </dl>
+
+        {% if not user.verified %}
+            <p>Vous devez confirmer votre adresse email avant de pouvoir commander. Cliquez sur le lien reçu par email, ou demandez-en un nouveau.</p>
+            <form method="post" action="{{ path('app_compte_renvoyer_verification') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('renvoyer_verification') }}">
+                <button type="submit" class="button">Renvoyer l'email de confirmation</button>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>Mes dernières commandes</h2>
+        {% if orders is empty %}
+            <p>Vous n'avez pas encore passé de commande.</p>
+        {% else %}
+            {% include 'account/_orders_table.html.twig' %}
+            <p><a href="{{ path('app_compte_commandes') }}">Voir toutes mes commandes</a></p>
+        {% endif %}
+    </section>
+{% endblock %}

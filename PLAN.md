@@ -36,7 +36,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [x] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `127.0.0.1:3316` (3306 et 3307 occupés par des MySQL Windows).
 - [x] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
 - [x] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`) — OK le 2026-11-30.
-- [ ] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs`.
+- [x] Rédiger `docs/devops/docker-setup.md` — agent `redacteur-docs` (2026-12-02).
 
 ## Étape 2 — Squelette Symfony 7.4 LTS
 
@@ -51,66 +51,69 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] `vich/uploader-bundle`, `liip/imagine-bundle`
-- [ ] `easycorp/easyadmin-bundle` (v5)
-- [ ] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo`
-- [ ] `symfony/workflow`
-- [ ] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry`
-- [ ] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`).
+- [x] `vich/uploader-bundle`, `liip/imagine-bundle` (3.0 et 2.19, configuration manuelle : mapping `products`, filtres `product_thumb` / `product_card`)
+- [x] `easycorp/easyadmin-bundle` (v5.10)
+- [x] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo`
+- [x] `symfony/workflow` (installé seulement, `order_process` à l'étape 9)
+- [x] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry`
+- [x] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`) — OK le 2026-12-02.
 
 ## Étape 4 — Modèle de données
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
-- [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `User`, `Product` (et éventuellement une catégorie / un type d'instrument, à décider), `Order`, `OrderItem`.
-- [ ] Règles à respecter (CLAUDE.md §4.1) :
+- [x] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`) — ADR 0001 à 0004.
+- [x] Entités : `User`, `Category` (décidée le 2026-12-02), `Product`, `Order`, `OrderItem`.
+- [x] Règles à respecter (CLAUDE.md §4.1) :
   - UUIDv7 pour `Product`, `Order`, `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
   - `imageFilename` en `VARCHAR(255)`, jamais de BLOB ;
   - `OrderItem` = snapshot immuable (`productName`, `productImage`, `unitPriceInCents`).
-- [ ] Enum `App\Enum\OrderStatus` (BackedEnum).
-- [ ] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force`.
+- [x] Enum `App\Enum\OrderStatus` (BackedEnum).
+- [x] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force` — `Version20261202093723`, réversible.
+- [x] Tests unitaires des entités (`testeur`, 20 tests) et `verificateur` OK — 2026-12-02.
 
 ## Étape 5 — Données de démo
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes de pianos (instruments à clavier et à cordes frappées).
-- [ ] Story de démo + `doctrine:fixtures:load -n`.
-- [ ] Quelques images de démo dans `public/uploads/products/`.
+- [x] Factories Foundry (`Category`, `Product`, `User`), avec des données réalistes de pianos à queue (marques fictives). Pas de factory `Order` / `OrderItem` : commandes de démo reportées à l'étape 9 (workflow).
+- [x] Story de démo + `doctrine:fixtures:load -n` (1 catégorie « Pianos à queue », 12 produits, comptes `admin@example.com`, `client1@` et `client2@example.com`, mot de passe de dev `password`).
+- [x] Images de démo générées avec GD dans `public/uploads/products/` (miniatures Liip vérifiées) — `verificateur` OK le 2026-12-02.
+- [x] Activer `tests/Integration/AppStoryTest.php` une fois la base de test `app_test` accessible (droits MariaDB, agent `devops`) — fait le 2026-12-02.
 
 ## Étape 6 — Catalogue (front public)
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Layout Twig de base (AssetMapper, zéro Node.js).
-- [ ] Liste des produits, page détail (URL avec UUID), miniatures LiipImagine.
-- [ ] Contrôleurs maigres : la logique va dans des services / repositories.
+- [x] Layout Twig de base (AssetMapper, zéro Node.js) — site « Maison Clavier », CSS maison (choix de l'utilisatrice), aucun CDN.
+- [x] Liste des produits (`/`, actifs, paginée), page détail (`/piano/{uuid}`, 404 si inactif), miniatures LiipImagine (`product_card`, `product_detail`).
+- [x] Contrôleurs maigres : la logique va dans des services / repositories (`ProductRepository`, filtre Twig `prix`).
+- [x] Base de test `app_test` (droits MariaDB, `devops`) et tests fonctionnels du catalogue (`testeur`) — 46 tests, 2026-12-02.
 
 ## Étape 7 — Authentification
 
 **Agents :** `dev-symfony` → `auditeur-securite` (Opus)
 
-- [ ] Inscription, connexion, déconnexion, rôles `ROLE_USER` / `ROLE_ADMIN`.
-- [ ] Protection CSRF, hachage des mots de passe, contrôle d'accès.
+- [x] Inscription (vérification d'email), connexion (« se souvenir de moi », limitation des tentatives), déconnexion, rôles `ROLE_USER` / `ROLE_ADMIN`, mot de passe oublié, page « Mon compte ».
+- [x] Protection CSRF, hachage des mots de passe, contrôle d'accès, limiteurs, hôtes approuvés, en-têtes de sécurité — audit `auditeur-securite` traité (reste : points de préproduction dans `MEMORY.md`) ; 98 tests, `verificateur` OK le 2026-12-02.
 
 ## Étape 8 — Panier (Symfony UX Live)
 
 **Agents :** `architecte` (si besoin) → `dev-symfony` → `testeur`
 
-- [ ] `App\Service\CartService` (session, paires `[productUuid => quantity]`).
-- [ ] `AddToCartButtonComponent` et `CartLiveComponent` (`#[AsLiveComponent]`), **aucun `fetch()` manuel**.
-- [ ] Tests unitaires du `CartService`.
+- [x] `App\Service\CartService` (session, paires `[productUuid => quantity]`, plafonné au stock, sans session pour un simple visiteur).
+- [x] `AddToCartButtonComponent`, `CartLiveComponent` (page `/panier`) et `CartCounterComponent` (en-tête), `#[AsLiveComponent]`, **aucun `fetch()` manuel**.
+- [x] Tests du `CartService`, des composants Live et des parcours (dont la survie du panier à la connexion) — 136 tests, `verificateur` OK le 2026-12-02.
 
 ## Étape 9 — Commande et workflow `order_process`
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `testeur`
 
-- [ ] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`).
-- [ ] Création de la commande depuis le panier, avec snapshot des `OrderItem`, dans une transaction.
-- [ ] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions.
-- [ ] Vérifier avec `workflow:dump order_process`.
+- [x] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`) — ADR 0006 acceptée (choix de l'utilisatrice).
+- [x] Création de la commande depuis le panier (`CheckoutService`), avec snapshot des `OrderItem`, dans une transaction ; récapitulatif, historique et détail protégés par `OrderVoter`.
+- [x] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions (test d'architecture).
+- [x] Vérifier avec `workflow:dump order_process` — commandes de démo créées par le workflow ; 237 tests, `verificateur` OK le 2026-12-02.
 
 ## Étape 10 — Paiement factice
 
@@ -134,7 +137,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 - [ ] Couverture de tests sur les parties critiques (panier, commande, paiement, stock).
 - [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
-- [ ] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
+- [ ] Tenir à jour `docs/architecture/overview.md` et `docs/devops/docker-setup.md` (rédigés le 2026-12-02), rédiger les ADR dans `docs/architecture/decisions/`.
 - [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
 
 ## Étape 13 — CI et préproduction

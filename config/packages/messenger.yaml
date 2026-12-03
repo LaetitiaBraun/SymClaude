@@ -10,7 +10,7 @@ framework:
                     max_retries: 3
                     multiplier: 2
             failed: 'doctrine://default?queue_name=failed'
-            # sync: 'sync://'
+            sync: 'sync://'
 
         default_bus: messenger.bus.default
 
@@ -24,3 +24,17 @@ framework:
 
             # Route your messages to the transports
             # 'App\Message\YourMessage': async
+
+# En dev et en test, aucun worker ne tourne : les emails partent immédiatement (visibles dans Mailpit).
+# En production, ils restent asynchrones (async) : lancer `messenger:consume async`.
+when@dev:
+    framework:
+        messenger:
+            routing:
+                Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
+
+when@test:
+    framework:
+        messenger:
+            routing:
+                Symfony\Component\Mailer\Messenger\SendEmailMessage: sync

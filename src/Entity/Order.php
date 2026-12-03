@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Enum\OrderStatus;
+use App\Repository\OrderRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\Common\Collections\ReadableCollection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Uid\UuidV7;
+
+/**
+ * Commande. Le statut ne change que par le workflow `order_process` (marking store).
+ */
+#[ORM\Entity(repositoryClass: OrderRepository::class)]
+#[ORM\Table(name: 'customer_order')]
+#[ORM\Index(name: 'IDX_CUSTOMER_ORDER_STATUS', columns: ['status'])]
+class Order
+{
+    /**
+     * UUIDv7 immuable par encapsulation (aucun setter). Pas de `readonly` : Doctrine
+     * réécrit l'identifiant en initialisant un objet paresseux natif (ADR 0001, amendement).
+     */
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME)]
+    private Uuid $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+    // Immuable par encapsulation (aucun setter). Pas de `readonly` : voir ADR 0005.
+    private User $user;
+
+    #[ORM\Column(length: 32, enumType: OrderStatus::class)]
+    private OrderStatus $status;
+
+    /** Somme des lignes en centimes, recalculée uniquement par addItem(). */
+    #[ORM\Column]
+    private int $totalInCents = 0;
+
+    /**
+     * @var Collection<int, OrderItem>
+     */
+    #[ORM\OneToMany(targetEntity: OrderItem::class, mappedBy: 'order', cascade: ['persist'])]
+    private Collection $items;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    // Immuable par encapsulation (aucun setter). Pas de `readonly` : voir ADR 0005.
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $updatedAt;
+
+    public function __construct(User $user)
+    {
+        $this->id = new UuidV7();
+        $this->user = $user;
+        $this->status = OrderStatus::Cart;
+        $this->items = new ArrayCollection();
+        $this->createdAt = Clock::get()->now();
+        $this->updatedAt = $this->createdAt;
+    }
+
+    public function getId(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function getUser(): User
+    {
+        return $this->user;
+    }
+
+    public function getStatus(): OrderStatus
+    {
+        return $this->status;
+    }
+
+    /**
+     * Lecture du marking par le workflow `order_process`.
+     */
+    public function getMarking(): OrderStatus
+    {
+        return $this->status;
+    }
+
+    /**
+     * @internal Réservée au marking store du workflow order_process.
+     *
+     * @param array<string, mixed> $context
+     */
+    public function setMarking(OrderStatus $marking, array $context = []): void
+    {
+        $this->status = $marking;
+        $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
+     * Ajoute une ligne (snapshot du produit) et met à jour le total.
+     *
+     * @throws \LogicException si la commande n'est plus un panier ou si le produit est déjà présent
+     */
+    public function addItem(Product $product, int $quantity): OrderItem
+    {
+        if (OrderStatus::Cart !== $this->status) {
+            throw new \LogicException("Une ligne ne peut être ajoutée qu'à une commande à l'état « cart ».");
+        }
+
+        foreach ($this->items as $existing) {
+            if ($existing->getProduct()?->getId()->equals($product->getId())) {
+                throw new \LogicException('Ce produit est déjà présent dans la commande.');
+            }
+        }
+
+        $item = new OrderItem($this, $product, $quantity);
+        $this->items->add($item);
+        $this->totalInCents += $item->getLineTotalInCents();
+        $this->updatedAt = Clock::get()->now();
+
+        return $item;
+    }
+
+    /**
+     * @return ReadableCollection<int, OrderItem>
+     */
+    public function getItems(): ReadableCollection
+    {
+        return $this->items;
+    }
+
+    public function getTotalInCents(): int
+    {
+        return $this->totalInCents;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getUpdatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+}

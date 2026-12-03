@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\DataFixtures\IdentifiantDeDemo;
+use App\Entity\Category;
+use App\Entity\Order;
+use App\Entity\Product;
+use App\Entity\User;
+use App\Enum\OrderStatus;
+use App\Factory\CategoryFactory;
+use App\Factory\OrderFactory;
+use App\Factory\ProductFactory;
+use App\Factory\UserFactory;
+use App\Story\AppStory;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+/**
+ * Vérifie les données de démo de `AppStory`.
+ *
+ * Exige la base `app_test` (jamais la base de dev), remise à zéro par `ResetDatabase`.
+ */
+final class AppStoryTest extends KernelTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        AppStory::load();
+    }
+
+    public function testLaStoryCreeUneSeuleCategorie(): void
+    {
+        self::assertSame(1, CategoryFactory::repository()->count(), 'Une seule catégorie doit exister.');
+
+        /** @var Category $categorie */
+        $categorie = CategoryFactory::first();
+        self::assertSame('Pianos à queue', $categorie->getName(), 'La catégorie doit s\'appeler « Pianos à queue ».');
+    }
+
+    public function testLaStoryCreeLesProduitsAttendus(): void
+    {
+        /** @var list<Product> $produits */
+        $produits = ProductFactory::all();
+
+        self::assertCount(12, $produits, 'Douze produits sont attendus.');
+        self::assertCount(1, ProductFactory::findBy(['active' => false]), 'Un produit inactif est attendu.');
+        self::assertGreaterThanOrEqual(1, \count(ProductFactory::findBy(['stock' => 0])), 'Au moins un produit doit être en rupture.');
+
+        foreach ($produits as $produit) {
+            self::assertGreaterThanOrEqual(1_500_000, $produit->getPriceInCents(), 'Prix minimal : 15 000 € (en centimes).');
+            self::assertLessThanOrEqual(18_000_000, $produit->getPriceInCents(), 'Prix maximal : 180 000 € (en centimes).');
+            self::assertGreaterThanOrEqual(0, $produit->getStock());
+            self::assertLessThanOrEqual(5, $produit->getStock());
+            self::assertSame('Pianos à queue', $produit->getCategory()?->getName());
+        }
+    }
+
+    public function testLaStoryCreeUnAdministrateurEtDesClientsAvecMotDePasseHache(): void
+    {
+        /** @var User $admin */
+        $admin = UserFactory::findBy(['email' => 'admin@example.com'])[0];
+        self::assertContains('ROLE_ADMIN', $admin->getRoles(), 'Le compte admin doit avoir ROLE_ADMIN.');
+        self::assertCount(2, UserFactory::findBy(['email' => ['client1@example.com', 'client2@example.com']]));
+
+        self::assertNotSame(UserFactory::DEV_PASSWORD, $admin->getPassword(), 'Le mot de passe ne doit pas être stocké en clair.');
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertTrue(
+            $hasher->isPasswordValid($admin, UserFactory::DEV_PASSWORD),
+            'Le hash doit correspondre au mot de passe de dev.',
+        );
+    }
+
+    #[Test]
+    public function client1ADesCommandesDeDemoDansLesQuatreEtats(): void
+    {
+        /** @var User $client1 */
+        $client1 = UserFactory::findBy(['email' => 'client1@example.com'])[0];
+
+        /** @var list<Order> $commandes */
+        $commandes = OrderFactory::findBy(['user' => $client1]);
+        $statuts = array_map(static fn (Order $c): OrderStatus => $c->getStatus(), $commandes);
+
+        self::assertCount(4, $commandes, 'client1 doit avoir quatre commandes.');
+        self::assertEqualsCanonicalizing(
+            [OrderStatus::PendingPayment, OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Cancelled],
+            $statuts,
+            'Les quatre états attendus : en attente de paiement, payée, expédiée, annulée.',
+        );
+    }
+
+    #[Test]
+    public function lesDouzeProduitsOntLesUuidV7DeterministesDeLUtilitaire(): void
+    {
+        $produits = ProductFactory::all();
+        self::assertCount(12, $produits);
+        foreach ($produits as $produit) {
+            self::assertSame(7, (int) $produit->getId()->toRfc4122()[14], sprintf("UUIDv7 attendu pour « %s ».", $produit->getName()));
+        }
+
+        // Rang 1 dans la liste de la story : « Atelier Kerlouan K155 ».
+        $kerlouan = ProductFactory::findBy(["name" => "Atelier Kerlouan K155"])[0];
+        self::assertTrue(
+            IdentifiantDeDemo::uuidV7("Atelier Kerlouan K155", 1)->equals($kerlouan->getId()),
+            "L'UUID de « Atelier Kerlouan K155 » doit être celui calculé par l'utilitaire.",
+        );
+    }
+
+    #[Test]
+    public function lHistoriqueDeClient1EstTrieParIdentifiantDecroissantDuPlusRecentAuPlusAncien(): void
+    {
+        $client1 = UserFactory::findBy(['email' => 'client1@example.com'])[0];
+        $ids = array_map(
+            static fn (Order $c): string => $c->getId()->toRfc4122(),
+            OrderFactory::repository()->findBy(['user' => $client1], ['id' => 'DESC']),
+        );
+
+        self::assertSame(
+            array_map(
+                static fn (string $cle, int $r): string => IdentifiantDeDemo::uuidV7($cle, $r)->toRfc4122(),
+                ['commande-4-en-attente', 'commande-3-annulee', 'commande-2-payee', 'commande-1-expediee'],
+                [3, 2, 1, 0],
+            ),
+            $ids,
+            'La commande en attente (la plus récente) doit venir en premier.',
+        );
+    }
+
+    #[Test]
+    public function client2NAAucuneCommande(): void
+    {
+        /** @var User $client2 */
+        $client2 = UserFactory::findBy(['email' => 'client2@example.com'])[0];
+
+        self::assertCount(0, OrderFactory::findBy(['user' => $client2]), 'client2 doit avoir un historique vide.');
+        self::assertSame(4, OrderFactory::repository()->count(), 'Quatre commandes de démo au total.');
+    }
+
+    #[Test]
+    public function leTotalDeChaqueCommandeDeDemoEgaleLaSommeDeSesLignes(): void
+    {
+        /** @var list<Order> $commandes */
+        $commandes = OrderFactory::all();
+
+        foreach ($commandes as $commande) {
+            $somme = 0;
+            foreach ($commande->getItems() as $ligne) {
+                self::assertSame($ligne->getProduct()?->getPriceInCents(), $ligne->getUnitPriceInCents(), 'Le snapshot doit reprendre le prix du produit.');
+                $somme += $ligne->getUnitPriceInCents() * $ligne->getQuantity();
+            }
+            self::assertGreaterThanOrEqual(1, \count($commande->getItems()), 'Une ou deux lignes attendues.');
+            self::assertLessThanOrEqual(2, \count($commande->getItems()), 'Une ou deux lignes attendues.');
+            self::assertSame($somme, $commande->getTotalInCents(), sprintf('Total de la commande « %s » égal à la somme des lignes.', $commande->getStatus()->value));
+        }
+    }
+
+    #[Test]
+    public function lesCommandesDeDemoNeToucheNtPasAuStock(): void
+    {
+        $stocks = [];
+        foreach (ProductFactory::all() as $produit) {
+            $stocks[$produit->getName()] = $produit->getStock();
+        }
+
+        self::assertSame(4, $stocks['Maison Valdorne Petit Crapaud'], 'Stock inchangé : le décrément a lieu au paiement (étape 10).');
+        self::assertSame(2, $stocks['Montclair M175'], 'Stock inchangé.');
+    }
+}

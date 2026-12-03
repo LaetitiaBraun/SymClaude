@@ -1,0 +1,37 @@
+<div class="cart" {{ attributes }}>
+    {% set lines = this.lines %}
+    {% if lines is empty %}
+        <p class="cart__empty">Votre panier est vide.</p>
+        <p><a href="{{ path('app_catalogue') }}">Découvrir nos pianos à queue</a></p>
+    {% else %}
+        <ul class="cart__lines">
+            {% for id, line in lines %}
+                <li class="cart-line">
+                    <div class="cart-line__media">
+                        {% include 'catalogue/_image.html.twig' with {product: line.product, filter: 'product_thumb', width: 150, height: 150} %}
+                    </div>
+                    <div class="cart-line__info">
+                        <h2 class="cart-line__name"><a href="{{ path('app_piano_detail', {id: id}) }}">{{ line.product.name }}</a></h2>
+                        <p class="cart-line__unit">{{ line.product.priceInCents|prix }} l'unité</p>
+                    </div>
+                    <div class="cart-line__qty" role="group" aria-label="Quantité de {{ line.product.name }}">
+                        <button type="button" class="qty-button" aria-label="Retirer un exemplaire de {{ line.product.name }}"
+                                data-action="live#action" data-live-action-param="decrement" data-live-id-param="{{ id }}">&minus;</button>
+                        <span class="cart-line__count">{{ line.quantity }}</span>
+                        <button type="button" class="qty-button" aria-label="Ajouter un exemplaire de {{ line.product.name }}"
+                                data-action="live#action" data-live-action-param="increment" data-live-id-param="{{ id }}"
+                                {{ line.quantity >= line.product.stock ? 'disabled' }}>+</button>
+                    </div>
+                    <p class="cart-line__total price">{{ line.lineTotalInCents|prix }}</p>
+                    <button type="button" class="link-button cart-line__remove" aria-label="Retirer {{ line.product.name }} du panier"
+                            data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ id }}">Retirer</button>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <p class="cart__subtotal">Sous-total <span class="price price--large">{{ this.totalInCents|prix }}</span></p>
+        {# Lien (GET) vers le récapitulatif : la connexion est exigée par access_control. #}
+        <p class="cart__checkout"><a class="button button--link" href="{{ path('app_commande') }}">Commander</a></p>
+        <p class="cart__note">Un compte est nécessaire pour valider la commande.</p>
+    {% endif %}
+</div>
