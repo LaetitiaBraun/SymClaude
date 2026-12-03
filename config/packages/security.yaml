@@ -53,8 +53,11 @@ security:
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/compte, roles: ROLE_USER }
-        - { path: ^/commande, roles: ROLE_USER }
-        - { path: ^/paiement, roles: ROLE_USER }
+        # Valider une commande et payer exigent une connexion récente : le cookie « se souvenir de moi »
+        # ne suffit pas. Règle posée aussi sur les pages GET, car Symfony ne mémorise la page cible
+        # avant la connexion que pour les requêtes GET.
+        - { path: ^/commande, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/paiement, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

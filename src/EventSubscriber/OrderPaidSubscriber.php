@@ -17,7 +17,7 @@ use Symfony\Component\Workflow\Event\CompletedEvent;
 
 /**
  * Effets du paiement (CLAUDE.md §4.3, ADR 0006 § 3 et 5), dans la transaction d'OrderTransitioner :
- * 1. décrément atomique du stock (priorité haute) ; un échec annule tout le paiement ;
+ * 1. décrément atomique du stock (priorité haute), produits actifs seulement ; un échec annule tout le paiement ;
  * 2. email de confirmation en dernier (priorité basse) ; un échec d'envoi est journalisé sans annuler le paiement.
  */
 final class OrderPaidSubscriber
@@ -53,8 +53,9 @@ final class OrderPaidSubscriber
             }
 
             // Atomique : la condition et l'écriture tiennent en une seule requête (pas de survente).
+            // Un produit retiré du catalogue (active = 0) pendant l'attente n'est plus vendu.
             $updated = $this->connection->executeStatement(
-                'UPDATE product SET stock = stock - :quantite WHERE id = :id AND stock >= :quantite',
+                'UPDATE product SET stock = stock - :quantite WHERE id = :id AND active = 1 AND stock >= :quantite',
                 ['quantite' => $item->getQuantity(), 'id' => $product->getId()],
                 ['quantite' => ParameterType::INTEGER, 'id' => UuidType::NAME],
             );

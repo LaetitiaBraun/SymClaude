@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
- * Passage de commande (réservé à ROLE_USER par `access_control` : `^/commande`).
+ * Passage de commande (réservé aux clientes pleinement authentifiées par `access_control` : `^/commande`).
  */
 final class CheckoutController extends AbstractController
 {

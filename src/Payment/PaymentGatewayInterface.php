@@ -13,11 +13,20 @@ use App\Entity\Order;
  * Extension prévue : une implémentation Stripe Test Mode, qui créerait la session de paiement
  * ici et appliquerait la transition `pay` depuis un webhook (composant Symfony Webhook),
  * en passant par `App\Workflow\OrderTransitioner` comme le fait la simulation.
+ *
+ * Choix de la passerelle : l'alias de ce contrat pointe aujourd'hui vers FakePaymentGateway
+ * (autowiring, une seule implémentation). Une future passerelle prendra l'alias ; la variable
+ * d'environnement `PAYMENT_GATEWAY` (`fake` par défaut) devra alors changer de valeur, ce qui
+ * désactive les routes du paiement simulé (condition `passerelle_simulee`).
  */
 interface PaymentGatewayInterface
 {
     /**
      * Démarre le paiement d'une commande « en attente de paiement ».
+     *
+     * L'URL renvoyée est utilisée telle quelle pour une redirection : elle doit être interne à
+     * l'application ou appartenir au domaine de la passerelle. Une passerelle externe devra
+     * valider l'hôte de l'URL contre une liste blanche avant de la renvoyer (redirection ouverte).
      *
      * @return string URL vers laquelle rediriger la cliente (page de paiement)
      */
