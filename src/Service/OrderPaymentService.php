@@ -38,8 +38,11 @@ class OrderPaymentService
             $this->registry->resetManager();
 
             $fresh = $this->orders->find($id);
-            if (null !== $fresh) {
-                $this->transitioner->appliquer($fresh, OrderTransition::CANCEL);
+
+            // Commande introuvable ou plus annulable (traitée entre-temps) : on ne prétend pas
+            // l'avoir annulée pour rupture de stock.
+            if (null === $fresh || !$this->transitioner->appliquer($fresh, OrderTransition::CANCEL)) {
+                return PaymentOutcome::AlreadyProcessed;
             }
 
             return PaymentOutcome::OutOfStock;

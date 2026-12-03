@@ -4,19 +4,10 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 16:19** — Branche `feature/08/paiement`. Étapes 0 à 9 de `PLAN.md` terminées et committées (dernier commit : `772367c`, identifiants de démo stables). **Étape 10 (paiement factice) EN COURS, interrompue à la demande de l'utilisatrice, non committée et pas encore vérifiée**.
-  - Code écrit par `dev-symfony` :
-    - paiement : `src/Payment/` (`PaymentGatewayInterface`, `FakePaymentGateway`), `FakePaymentController` (`/paiement/{id}` + POST `/succes`, `/echec`, `/abandon`) ;
-    - workflow : `OrderTransitioner`, `OrderContext::SANS_EFFETS` ;
-    - services : `OrderPaymentService`, `OrderPaidSubscriber` (décrément atomique + email), `OrderConfirmationMailer` ;
-    - voter `ORDER_PAY`, `access_control ^/paiement`, bouton « Payer », redirection après validation vers le paiement ;
-    - `OrderFactory` : contexte `sans_effets`, pour que les fixtures ne décrémentent pas le stock et n'envoient pas d'email.
-  - Dernier état connu : 243/244 verts. L'échec venait d'une constante ajoutée à `OrderTransition` ; elle est déplacée dans `OrderContext`, mais ce correctif **n'est pas revérifié**.
-  - **À la reprise :**
-    1. Lancer `lint:container`, `lint:twig`, `php -l src/Factory/OrderFactory.php`, puis la suite complète.
-    2. Relire le code (session principale).
-    3. Enchaîner `testeur` → `auditeur-securite` → `verificateur`, puis la fiche finale de l'étape 10.
-  - Fiche d'état : `documentation-dev/2026-12-02_16-19_Etape-10-paiement-en-cours.md`. **La suite dure environ 3 min 45** : `timeout 540` pour la commande, `timeout: 600000` pour l'outil Bash, et ne jamais lancer deux suites en parallèle sur `app_test`. `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** terminer l'étape 10 (voir ci-dessus), puis l'étape 11 (back-office EasyAdmin).
+- **2026-12-03 11:48** — Branche `feature/10/paiement-fin`. Étapes 0 à 10 de `PLAN.md` terminées. Le début de l'étape 10 est sur `main` (PR #2, `8db1cdf`) ; la fin (tests, audit, corrections) est sur `feature/10/paiement-fin`, **vérifiée (282/282) mais non committée** : message proposé dans `documentation-dev/2026-12-03_11-48_Etape-10-paiement-factice.md`.
+  - **La suite dure environ 3 min** : `timeout 540` pour la commande, `timeout: 600000` pour l'outil Bash, et ne jamais lancer deux suites en parallèle sur `app_test` (recréée automatiquement par `ResetDatabase` si elle manque).
+  - Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre : `docker compose stop` (procédure : `docs/devops/docker-setup.md`).
+  - **Prochaine étape :** étape 11 (back-office EasyAdmin) ; y traiter B5 (stock écrasé par l'ORM), la taille des images et `#[IsGranted('ROLE_ADMIN')]` sur le `DashboardController`.
 
 ## À faire
 
@@ -33,6 +24,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Identité visuelle « univers piano » et images de démo en silhouettes — session principale, `testeur` → `verificateur` (2026-12-02)
 - [x] Panier (étape 8) — `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [x] Commande et workflow (étape 9) — `architecte` (ADR 0006) → `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
+- [x] Paiement factice (étape 10) — `dev-symfony` → `testeur` → `auditeur-securite` → `dev-symfony` → `verificateur` (2026-12-03)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -92,16 +84,19 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - Commande et workflow, choix de l'utilisatrice, 2026-12-02 (ADR 0006 acceptée) : **pas de réservation de stock**, décrément atomique au `pay` (étape 10) ; **email non confirmé bloquant** pour commander ; expiration des `pending_payment` reportée à « Plus tard » ; **commandes de démo** par le workflow dès l'étape 9 (client1 : `pending_payment`, `paid`, `shipped`, `cancelled` ; client2 : aucune) ; `refund` depuis `paid` et `shipped`, pas d'annulation par la cliente à l'étape 9 ; Vich `delete_on_update`/`delete_on_remove` à `false` (images des commandes passées conservées) ; référence affichée = UUID complet. Partie technique : transitions `checkout`, `pay`, `cancel`, `ship`, `refund` (constantes `App\Workflow\OrderTransition`), aucune garde de sécurité dans le workflow ; `CheckoutService` avec empreinte SHA-256 du panier (prix vus = prix commandés), contrôles avant `wrapInTransaction()` (qui ferme l'EntityManager en cas d'exception), panier vidé après validation de la transaction ; pas de verrou ni de colonne `version` sur `product` ; stock protégé au `pay` par `UPDATE ... WHERE stock >= :q` ; transitions de l'étape 10 sous verrou pessimiste de la ligne `customer_order` ; `OrderVoter` propriétaire seulement, refus en 404.
 
+- Paiement factice (étape 10, 2026-12-03 ; choix de l'utilisatrice : produit retiré non payable, email conservé dans la transaction, reconnexion exigée, routes conditionnées dès maintenant) : `PaymentGatewayInterface::startPayment()` (alias `FakePaymentGateway`) ; `FakePaymentController` (`/paiement/{id}` en `ORDER_PAY`, POST `succes`/`echec`/`abandon` en `ORDER_VIEW` + CSRF par action et par commande) ; routes actives seulement si `PAYMENT_GATEWAY=fake` (`.env`), via le service de condition `App\Routing\PasserelleSimulee` (`env()` interdit dans les conditions de route) ; `OrderTransitioner` (transaction + verrou pessimiste, seul point de changement d'état après la création) ; `OrderPaidSubscriber` : décrément `UPDATE ... WHERE active = 1 AND stock >= :q`, sinon rollback et `cancel` ; `OrderContext::SANS_EFFETS` pour les fabriques ; `access_control` `IS_AUTHENTICATED_FULLY` sur `^/commande` et `^/paiement` (pages GET comprises) et `/connexion` accessible à une personne reconnue par cookie.
+
 ## Points ouverts
 
 - `curl` lancé depuis le shell WSL renvoie `000` sur les ports publiés (8000/8080/8025), alors que tout répond depuis Windows : anomalie d'environnement WSL/Docker à surveiller.
 - Expiration des commandes `pending_payment` abandonnées : « Plus tard » (commande console `app:commandes:expirer` appliquant la transition `cancel`, ADR 0006). Sans réservation de stock, elles ne bloquent rien.
 - Taille des images produits (audit de l'étape 7, B5) : `Assert\Image` autorise 5M alors que PHP limite `upload_max_filesize` à 2M ; ajouter `maxWidth`/`maxHeight`/`maxPixels` et aligner nginx (`client_max_body_size` 8m). À traiter à l'étape 11 (back-office).
 - Droits des fichiers (B6, constaté le 2026-12-02) : images Vich en `0666` et `public/media/cache` (Liip) en `0777` ; viser 0644/0755 avant la préproduction (étapes 12-13, `auditeur-securite` puis `devops`).
-- Préproduction (audit de l'étape 7, reportés) : CSP complète et HSTS (M2) ; `trusted_proxies` et stockage des limiteurs partagé, Redis par ex. (M3) ; `APP_SECRET` via le coffre de secrets Symfony (M4) ; envoi asynchrone et temps constant pour le mot de passe oublié (B2) ; jetons dans les journaux (B3) ; `NotCompromisedPassword(skipOnError: true)` désactivé en test (appel externe) ; `IS_AUTHENTICATED_FULLY` pour les actions sensibles.
+- Préproduction (audit de l'étape 7, reportés) : CSP complète et HSTS (M2) ; `trusted_proxies` et stockage des limiteurs partagé, Redis par ex. (M3) ; `APP_SECRET` via le coffre de secrets Symfony (M4) ; envoi asynchrone et temps constant pour le mot de passe oublié (B2) ; jetons dans les journaux (B3) ; `NotCompromisedPassword(skipOnError: true)` désactivé en test (appel externe) ; `IS_AUTHENTICATED_FULLY` pour les actions sensibles (fait pour `/commande` et `/paiement` à l'étape 10 ; à étendre à `/compte` si besoin).
 - Énumération des comptes à l'inscription (B1) : le formulaire indique qu'un email est déjà utilisé. **Décision de l'utilisatrice attendue** (accepter, ou message neutre + email au titulaire).
 - Back-office (étape 11) : mettre `#[IsGranted('ROLE_ADMIN')]` sur le futur `DashboardController`, en plus de l'`access_control`.
-- Paiement (étape 10, relevés par `dev-symfony`, à trancher à la reprise) :
-  - un produit désactivé pendant l'attente reste payable, car seul le stock est contrôlé au `pay` ;
-  - l'email part dans la transaction du paiement (conforme à l'ADR 0006), si bien qu'un échec du commit après l'envoi reste possible, bien que rare.
+- Paiement, reportés (audit de l'étape 10, 2026-12-03) :
+  - email de confirmation envoyé dans la transaction du `pay` (risque accepté par l'utilisatrice) : passer à un envoi asynchrone Messenger en préproduction ;
+  - B4, avant Stripe : valider l'hôte de l'URL renvoyée par `startPayment()` (liste blanche) ;
+  - B5, à l'étape 11 : une édition du stock par l'ORM (EasyAdmin) écrase un décrément concurrent du paiement → `#[ORM\Version]` sur `Product` ou ajustement atomique `stock = stock + :delta`.
 - Foundry : option `enable_auto_refresh_with_lazy_objects` non définie (avertissement possible) ; à trancher.

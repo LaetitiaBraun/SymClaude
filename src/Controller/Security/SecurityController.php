@@ -17,7 +17,9 @@ final class SecurityController extends AbstractController
     #[Route('/connexion', name: 'app_connexion', methods: ['GET', 'POST'])]
     public function connexion(AuthenticationUtils $authenticationUtils): Response
     {
-        if ($this->getUser()) {
+        // Une cliente reconnue seulement par cookie « se souvenir de moi » doit pouvoir se reconnecter
+        // (valider une commande, payer) : le formulaire ne lui est caché que si elle est pleinement connectée.
+        if ($this->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute('app_compte');
         }
 

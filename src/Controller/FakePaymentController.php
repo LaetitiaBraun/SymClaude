@@ -25,9 +25,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * La page exige ORDER_PAY (propriétaire et commande en attente de paiement). Les trois actions
  * n'exigent que ORDER_VIEW : un double clic (commande déjà payée) doit aboutir à un message neutre,
  * pas à une 404 ; l'état réel est arbitré par OrderTransitioner sous verrou.
- * Réservé à ROLE_USER par `access_control` : `^/paiement`.
+ * Réservé aux clientes pleinement authentifiées par `access_control` : `^/paiement` (GET compris,
+ * pour que la cible soit mémorisée avant la reconnexion). Les routes n'existent que si
+ * `PAYMENT_GATEWAY=fake` (condition `passerelle_simulee`, 404 sinon).
  */
-#[Route('/paiement/{id}', requirements: ['id' => Requirement::UUID])]
+#[Route('/paiement/{id}', requirements: ['id' => Requirement::UUID], condition: "service('passerelle_simulee').estActive()")]
 final class FakePaymentController extends AbstractController
 {
     public function __construct(
@@ -56,7 +58,7 @@ final class FakePaymentController extends AbstractController
 
         switch ($this->payment->payer($order)) {
             case PaymentOutcome::Paid:
-                $this->addFlash('success', 'Paiement accepté. Un email de confirmation vous a été envoyé.');
+                $this->addFlash('success', 'Paiement accepté. Vous allez recevoir un email de confirmation.');
                 break;
             case PaymentOutcome::AlreadyProcessed:
                 $this->addFlash('info', 'Cette commande a déjà été traitée.');
