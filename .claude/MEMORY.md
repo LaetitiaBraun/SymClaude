@@ -4,7 +4,19 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 15:34** — Branche `feature/07/commande`. Étapes 0 à 9 de `PLAN.md` terminées ; tout est committé jusqu'à l'étape 8 (`abdb8e1`). **L'étape 9 (commande et workflow) n'est pas encore committée** à cette heure : en début de session, vérifier `git status` et `git log`. Étape 9 : ADR 0006, `order_process`, `CheckoutService`, `OrderVoter`, historique et détail des commandes, 4 commandes de démo pour client1 ; identifiants de démo stables (15:51) ; 244 tests verts. **La suite dure environ 3 min 45** : `timeout 540` pour la commande, `timeout: 600000` pour l'outil Bash, et ne jamais lancer deux suites en parallèle sur `app_test`. `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** étape 10 (paiement factice : `dev-symfony` → `testeur` → `auditeur-securite` ; suivre l'ADR 0006 § 3 et 5 : `OrderTransitioner`, abonné `completed.pay`, décrément atomique, email).
+- **2026-12-02 16:19** — Branche `feature/08/paiement`. Étapes 0 à 9 de `PLAN.md` terminées et committées (dernier commit : `772367c`, identifiants de démo stables). **Étape 10 (paiement factice) EN COURS, interrompue à la demande de l'utilisatrice, non committée et pas encore vérifiée**.
+  - Code écrit par `dev-symfony` :
+    - paiement : `src/Payment/` (`PaymentGatewayInterface`, `FakePaymentGateway`), `FakePaymentController` (`/paiement/{id}` + POST `/succes`, `/echec`, `/abandon`) ;
+    - workflow : `OrderTransitioner`, `OrderContext::SANS_EFFETS` ;
+    - services : `OrderPaymentService`, `OrderPaidSubscriber` (décrément atomique + email), `OrderConfirmationMailer` ;
+    - voter `ORDER_PAY`, `access_control ^/paiement`, bouton « Payer », redirection après validation vers le paiement ;
+    - `OrderFactory` : contexte `sans_effets`, pour que les fixtures ne décrémentent pas le stock et n'envoient pas d'email.
+  - Dernier état connu : 243/244 verts. L'échec venait d'une constante ajoutée à `OrderTransition` ; elle est déplacée dans `OrderContext`, mais ce correctif **n'est pas revérifié**.
+  - **À la reprise :**
+    1. Lancer `lint:container`, `lint:twig`, `php -l src/Factory/OrderFactory.php`, puis la suite complète.
+    2. Relire le code (session principale).
+    3. Enchaîner `testeur` → `auditeur-securite` → `verificateur`, puis la fiche finale de l'étape 10.
+  - Fiche d'état : `documentation-dev/2026-12-02_16-19_Etape-10-paiement-en-cours.md`. **La suite dure environ 3 min 45** : `timeout 540` pour la commande, `timeout: 600000` pour l'outil Bash, et ne jamais lancer deux suites en parallèle sur `app_test`. `verificateur` OK. Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` généré le 2026-12-02 dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : `docker compose up -d` depuis WSL ; arrêt propre avant extinction : `docker compose stop` (procédure complète : `docs/devops/docker-setup.md`). **Prochaine étape :** terminer l'étape 10 (voir ci-dessus), puis l'étape 11 (back-office EasyAdmin).
 
 ## À faire
 
@@ -89,4 +101,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Préproduction (audit de l'étape 7, reportés) : CSP complète et HSTS (M2) ; `trusted_proxies` et stockage des limiteurs partagé, Redis par ex. (M3) ; `APP_SECRET` via le coffre de secrets Symfony (M4) ; envoi asynchrone et temps constant pour le mot de passe oublié (B2) ; jetons dans les journaux (B3) ; `NotCompromisedPassword(skipOnError: true)` désactivé en test (appel externe) ; `IS_AUTHENTICATED_FULLY` pour les actions sensibles.
 - Énumération des comptes à l'inscription (B1) : le formulaire indique qu'un email est déjà utilisé. **Décision de l'utilisatrice attendue** (accepter, ou message neutre + email au titulaire).
 - Back-office (étape 11) : mettre `#[IsGranted('ROLE_ADMIN')]` sur le futur `DashboardController`, en plus de l'`access_control`.
+- Paiement (étape 10, relevés par `dev-symfony`, à trancher à la reprise) :
+  - un produit désactivé pendant l'attente reste payable, car seul le stock est contrôlé au `pay` ;
+  - l'email part dans la transaction du paiement (conforme à l'ADR 0006), si bien qu'un échec du commit après l'envoi reste possible, bien que rare.
 - Foundry : option `enable_auto_refresh_with_lazy_objects` non définie (avertissement possible) ; à trancher.
