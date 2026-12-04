@@ -11,7 +11,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2.1, §3, §4 et §5 décrivent la stack et l'architecture **cibles** (la stack Docker `compose.yaml` existe ; le squelette Symfony n'est pas encore créé) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2 à §5 décrivent la stack et l'architecture, aujourd'hui en place (étapes 0 à 12 de `PLAN.md` terminées) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -19,7 +19,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En mode développement, **toutes les briques importantes tournent dans des conteneurs Docker isolés** orchestrés via `compose.yaml` (`docker compose`), avec une séparation stricte entre le serveur HTTP et le runtime PHP :
 
 ### 2.1 Services Docker (`compose.yaml`)
-Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
+Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md`.
 
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP, sauf les fichiers régénérés automatiquement par Symfony comme `config/reference.php` et `config/bundles.php`, réécrit par Symfony Flex).
@@ -117,7 +117,7 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 ## 9. Documentation de référence
 
-À lire seulement quand la tâche le demande. **Ces fichiers ne sont pas encore rédigés** : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
+À lire seulement quand la tâche le demande. Tous existent sauf `docs/devops/vps-preprod.md` (étape 13) ; les tenir à jour et créer les manquants (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`).
 - Architecture : `docs/architecture/overview.md`
 - Schéma BDD : `docs/architecture/database-schema.md`
 - Décisions : `docs/architecture/decisions/`

@@ -1,0 +1,111 @@
+# GitHub Actions (CI de préproduction)
+
+Fichier : `.github/workflows/ci.yml`. La CI joue le rôle d'environnement de préproduction : lint, analyse statique, audits, migrations sur base éphémère et tests. Elle n'utilise **aucun secret** (toutes les valeurs sont des valeurs de test non sensibles) et le jeton du workflow est en lecture seule (`permissions: contents: read`).
+
+## Déclenchement
+
+- `push` sur toutes les branches ;
+- `pull_request` vers `main` ;
+- `workflow_dispatch` (bouton « Run workflow » de l'onglet Actions).
+
+Un nouveau push sur la même référence annule l'exécution en cours (`concurrency`), **sauf sur `main`** (`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`) : une exécution de la branche principale n'est jamais annulée. Délai maximal : 25 minutes (`timeout-minutes`).
+
+## Ce que fait le job `ci`
+
+| Ordre | Étape | Commande |
+|---|---|---|
+| 1 | PHP 8.5 + extensions (intl, pdo_mysql, zip, gd, opcache, pcov) | `shivammathur/setup-php` |
+| 2 | Validation Composer, audit, installation | `composer validate --strict`, `composer audit --locked`, `composer install` |
+| 3 | Lints | `lint:container`, `lint:twig templates/`, `lint:yaml config/` |
+| 4 | Analyse statique | `cache:warmup --env=dev` puis `composer phpstan` |
+| 5 | Style | `composer cs` (simple vérification, rien n'est modifié) |
+| 6 | Audit des paquets JavaScript | `importmap:audit` |
+| 7 | Migrations sur base vierge | `doctrine:database:create`, `doctrine:migrations:migrate -n`, `doctrine:schema:validate` (env `test`) |
+| 8 | Tests avec couverture | `bin/phpunit --coverage-text --coverage-clover var/coverage/clover.xml` |
+
+Les étapes bon marché passent d'abord pour échouer vite.
+
+Durée attendue : environ 10 à 15 minutes (la suite PHPUnit seule dure de 4 à 6 minutes en local). À confirmer au premier passage.
+
+## Choix techniques
+
+- **`setup-php` plutôt que l'image du `Dockerfile`** : mêmes extensions, démarrage plus rapide, pas de construction d'image à chaque exécution. PHP et le Dockerfile doivent rester alignés (8.5, mêmes extensions) : à vérifier si l'un des deux change.
+- **MariaDB 11.4** en service avec `healthcheck`. `DATABASE_URL` pointe vers la base `app` ; en env `test`, Doctrine ajoute `_test` : les tests utilisent `app_test`. La CI se connecte avec le compte `root` du service éphémère (détruit à la fin du job), ce qui évite de rejouer `docker/mariadb/init/01-test-database.sh` (les scripts d'init ne sont pas montables dans un service avant le checkout). Foundry (`ResetDatabase`) peut ainsi supprimer et recréer `app_test`, par les migrations.
+- **`MAILER_DSN=null://null`** : aucun serveur Mailpit en CI ; les assertions d'emails des tests passent par les événements du mailer.
+- **`PAYMENT_GATEWAY=fake`** (routes de paiement simulé actives) ; `APP_SECRET` de test défini dans le workflow.
+- **`defaults.run.shell: bash`** : GitHub lance alors `bash --noprofile --norc -eo pipefail {0}`. Le bash par défaut (`-e` sans `pipefail`) laissait `php bin/phpunit … | tee …` réussir même si PHPUnit échouait. Vérification locale : `bash --noprofile --norc -eo pipefail -c 'false | tee /dev/null'; echo $?` renvoie `1` (sans `pipefail`, `0`). Toutes les étapes `run:` sont compatibles (aucune ne dépend d'un code de retour ignoré).
+- **`composer audit --locked` avant `composer install`** : aucune dépendance vulnérable n'est téléchargée ni ne voit ses scripts exécutés ; l'audit seul lit `composer.lock`. L'ancien `composer audit` placé après l'installation faisait doublon et a été supprimé. `importmap:audit` reste après l'installation (il a besoin de la console Symfony).
+- **`runs-on: ubuntu-24.04`** (et non `ubuntu-latest`) : image du runner figée, pas de changement de système à notre insu. `tools: composer:v2` : suit la dernière 2.x ; `composer.lock` fixe les dépendances, la version de Composer n'influe pas sur le résultat, et épingler une version précise sans pouvoir la vérifier côté GitHub n'apporterait rien.
+- **Image MariaDB épinglée par digest** : `mariadb:11.4@sha256:221c31c8…a476` (relevé le 2026-12-04). Mise à jour : `docker pull mariadb:11.4` puis `docker inspect --format '{{index .RepoDigests 0}}' mariadb:11.4`, et remplacer le digest dans `ci.yml` (et le commentaire daté).
+- **Valeurs jetables** : les valeurs de la CI (mot de passe root du service MariaDB, `APP_SECRET` de test) sont jetables : ne jamais les reprendre en préproduction ou en production.
+- Extension `pcov` : fournie par `coverage: pcov` (plus répétée dans `extensions:`).
+- Limiteurs de débit : cache sur disque, vidé par les tests, rien à configurer.
+
+## Lire la couverture
+
+- Résumé : onglet de l'exécution, section « Summary », bloc « Couverture de code (pcov) ».
+- Rapport complet : artefact `couverture-clover` (`clover.xml` et `coverage.txt`), conservé 7 jours.
+- Le seuil n'est pas bloquant : la couverture est informative.
+- Le résumé et l'artefact s'exécutent avec `if: ${{ !cancelled() }}` (même après un échec de test). Le résumé n'affiche le rapport que si `var/coverage/clover.xml` existe et si `coverage.txt` contient « Code Coverage Report » ; sinon il indique que le rapport est absent.
+
+## Relancer
+
+- Interface : exécution → « Re-run all jobs » ; ou onglet Actions → CI → « Run workflow ».
+- Sans nouveau commit : un push vide (`git commit --allow-empty`) relance aussi la CI.
+
+## Si une étape échoue
+
+- **PHPStan** : reproduire avec `docker compose exec php php bin/console cache:warmup --env=dev && docker compose exec php composer phpstan`. Corriger le typage ; ne pas abaisser le niveau ni alimenter une baseline sans décision.
+- **PHP-CS-Fixer** : `docker compose exec php composer cs-fix`, relire le diff, committer.
+- **Audit** : `composer audit --locked` signale une faille de dépendance (mettre à jour le paquet) ; `importmap:audit` de même pour les paquets JS.
+- **Migrations** : reproduire sur une base jetable (`doctrine:database:create`, `migrate`, `schema:validate`) ; un écart au `schema:validate` signifie qu'une migration manque.
+- **Tests** : la sortie PHPUnit est dans le journal de l'étape.
+
+## Mettre à jour les actions épinglées
+
+Le workflow utilise quatre actions, **épinglées par SHA de commit** (relevé le 2026-12-04 avec `git ls-remote`) :
+
+| Action | Version | SHA du commit |
+|--------|---------|---------------|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `shivammathur/setup-php` | 2.40.0 | `eb7c497e18156a6bbabfef1d3a82760b9eda3962` |
+| `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+
+Pour mettre à jour une action :
+
+1. Trouver la nouvelle version et le SHA **du commit** (pas celui de l'objet étiquette, différent pour une étiquette annotée) : `git ls-remote --tags https://github.com/<propriétaire>/<action>.git 'refs/tags/<version>' 'refs/tags/<version>^{}'` — si deux lignes s'affichent, prendre celle qui finit par `^{}`.
+2. Remplacer la référence dans `ci.yml` par `@<sha> # <version>` et lire les notes de version (changements incompatibles d'une version majeure à l'autre).
+3. En pratique, c'est Dependabot qui propose ces mises à jour (voir ci-dessous) ; vérifier que le SHA proposé correspond bien à la version annoncée.
+
+## Dependabot
+
+Fichier : `.github/dependabot.yml`, exécution hebdomadaire, messages de commit préfixés en français.
+
+- `github-actions` (répertoire `/`) : toutes les actions regroupées dans une seule pull request (`chore(ci)`).
+- `composer` (`chore(deps)`) : groupes `symfony` (`symfony/*`) et `outils-dev` (`phpstan/*`, `friendsofphp/*`, `zenstruck/*`, `doctrine/doctrine-fixtures-bundle`, `phpunit/*`). Les **montées majeures de `symfony/*` sont ignorées** (`extra.symfony.require: 7.4.*`, LTS).
+- `cooldown.default-days: 3` : une version n'est proposée qu'après trois jours de publication (syntaxe prise en charge par Dependabot ; à retirer si la validation du fichier la refuse).
+- Libellés `dépendances`, `github-actions`, `php` : à créer dans le dépôt s'ils n'existent pas (Issues > Labels).
+- Écosystème `docker` : **plus tard**, quand les images du Dockerfile et de `compose.yaml` seront épinglées.
+
+## Points ouverts (préproduction)
+
+- **Intégrité des assets d'importmap** : les paquets JavaScript déclarés dans `importmap.php` ne sont pas vérifiés par somme de contrôle (SRI) ; `importmap:audit` ne signale que les failles connues. À traiter pour la préproduction (paquets téléchargés dans `assets/vendor/` et versionnés, ou attributs d'intégrité).
+- Épinglage des images du Dockerfile et de `compose.yaml` (puis Dependabot `docker`).
+
+## Réglages GitHub à faire (par l'utilisatrice)
+
+Ces réglages se font dans l'interface GitHub (aucun n'est appliqué par le dépôt).
+
+1. **Ruleset pour `main`** (Settings > Rules > Rulesets) : **à activer après le premier passage vert** de la CI, sinon le statut requis n'existe pas encore et bloque tout.
+   - pull request obligatoire, 0 approbation requise ;
+   - statut requis : **`Qualité, migrations et tests`** (nom exact du job dans `ci.yml`) ;
+   - branche à jour avant fusion ;
+   - interdire le force-push et la suppression de la branche.
+2. **Settings > Actions > General** :
+   - Workflow permissions : « Read repository contents and packages permissions » ;
+   - ne pas autoriser GitHub Actions à créer ni approuver des pull requests ;
+   - approbation requise pour les workflows de contributeurs externes (forks) ;
+   - actions autorisées limitées à `actions/*` et `shivammathur/setup-php@*` ;
+   - activer l'exigence d'épinglage par SHA de commit si l'option est proposée.
+3. **Settings > Security** (Advanced Security) : secret scanning et push protection ; alertes Dependabot (et mises à jour de sécurité) ; signalement privé des vulnérabilités (Private vulnerability reporting).

@@ -1,0 +1,161 @@
+# Intégration continue (environnement de préproduction : lint + tests + migrations sur base éphémère).
+# Documentation : docs/devops/github-actions.md
+# Aucun secret n'est utilisé : toutes les valeurs ci-dessous sont des valeurs de test non sensibles.
+name: CI
+
+on:
+  push: # toutes les branches
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # lancement manuel depuis l'onglet « Actions »
+
+# Une seule exécution par référence : un nouveau push annule l'exécution précédente de la même branche.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Jamais d'annulation sur main : chaque exécution de la branche principale doit aller à son terme.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Moindre privilège : le jeton du workflow ne peut que lire le dépôt.
+permissions:
+  contents: read
+
+# Shell explicite : GitHub lance alors « bash --noprofile --norc -eo pipefail {0} ». Sans cela, le bash par défaut
+# n'a pas « pipefail » et « phpunit | tee » masquerait l'échec des tests.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ci:
+    name: Qualité, migrations et tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    env:
+      # Valeurs de test explicites, non sensibles (la base est éphémère, détruite avec le job).
+      APP_SECRET: ci-secret-de-test-non-sensible-0123456789abcdef
+      # Doctrine ajoute « _test » au nom de base en env test : les tests utilisent donc « app_test ».
+      # Compte root du service éphémère : il peut créer/supprimer app_test (Foundry ResetDatabase).
+      DATABASE_URL: "mysql://root:ci_root_password@127.0.0.1:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4"
+      # Aucun serveur SMTP en CI : les emails sont jetés (les tests lisent le transport via les assertions Symfony).
+      MAILER_DSN: "null://null"
+      PAYMENT_GATEWAY: fake
+
+    services:
+      database:
+        # Épinglée par digest (relevé le 2026-12-04, mariadb:11.4) ; mise à jour : voir docs/devops/github-actions.md.
+        image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+          MARIADB_DATABASE: app
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # PHP 8.5 + extensions du Dockerfile (intl, pdo_mysql, zip, gd, opcache) + pcov pour la couverture.
+      # Choisi plutôt que la construction de l'image Docker : démarrage bien plus rapide, et les
+      # extensions sont les mêmes ; le conteneur php de dev embarque en plus des outils d'exécution inutiles ici.
+      - name: Installer PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: intl, pdo_mysql, zip, gd, opcache, mbstring, ctype, iconv
+          coverage: pcov
+          tools: composer:v2
+          ini-values: memory_limit=1G, date.timezone=Europe/Paris, pcov.directory=${{ github.workspace }}/src
+
+      - name: Repérer le cache de Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache de Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Valider composer.json et composer.lock
+        run: composer validate --strict
+
+      # Avant l'installation : aucun code de dépendance vulnérable n'est téléchargé ni exécuté (scripts Composer).
+      - name: Audit Composer (avant installation)
+        run: composer audit --locked
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # --- Lints et analyse statique (sans base de données) ---
+      - name: Lint du conteneur, de Twig et de YAML
+        run: |
+          php bin/console lint:container
+          php bin/console lint:twig templates/
+          php bin/console lint:yaml config/
+
+      # PHPStan lit le conteneur compilé de dev (phpstan.dist.neon : containerXmlPath).
+      - name: Réchauffer le cache de dev
+        run: php bin/console cache:warmup --env=dev
+
+      - name: PHPStan (niveau 6)
+        run: composer phpstan
+
+      - name: PHP-CS-Fixer (vérification seule)
+        run: composer cs
+
+      # --- Audit des paquets JavaScript (l'audit Composer est fait avant l'installation) ---
+      - name: Audit des paquets de l'importmap
+        run: php bin/console importmap:audit
+
+      # --- Migrations sur base vierge (objectif de l'étape 13) ---
+      - name: Créer la base de test (vierge)
+        run: php bin/console doctrine:database:create --env=test
+
+      - name: Jouer les migrations sur la base vierge
+        run: php bin/console doctrine:migrations:migrate -n --env=test
+
+      - name: Vérifier que le schéma correspond aux entités
+        run: php bin/console doctrine:schema:validate --env=test
+
+      # --- Tests avec couverture (pcov) ---
+      # Foundry (ResetDatabase) recrée la base de test par les migrations au besoin.
+      - name: Tests PHPUnit avec couverture
+        run: |
+          mkdir -p var/coverage
+          php bin/phpunit --coverage-text --coverage-clover var/coverage/clover.xml | tee var/coverage/coverage.txt
+
+      # « !cancelled() » : le résumé et le rapport restent disponibles même si un test échoue.
+      - name: Résumé de la couverture
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## Couverture de code (pcov)"
+            echo
+            if [ -f var/coverage/clover.xml ] && grep -q 'Code Coverage Report' var/coverage/coverage.txt 2>/dev/null; then
+              echo '```'
+              # Bloc « Summary » (lignes, méthodes, classes) du rapport texte.
+              sed -n '/Code Coverage Report/,/^ *$/p' var/coverage/coverage.txt | sed 's/\x1b\[[0-9;]*m//g'
+              sed -n '/^ *Summary:/,/^ *$/p' var/coverage/coverage.txt | sed 's/\x1b\[[0-9;]*m//g'
+              echo '```'
+            else
+              echo "Rapport de couverture absent (les tests n'ont pas abouti)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier le rapport de couverture
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: couverture-clover
+          path: var/coverage/
+          retention-days: 7
+          if-no-files-found: ignore

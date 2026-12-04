@@ -135,17 +135,25 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `testeur`, `auditeur-securite`, `redacteur-docs`
 
-- [ ] Couverture de tests sur les parties critiques (panier, commande, paiement, stock).
-- [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
-- [ ] Tenir à jour `docs/architecture/overview.md` et `docs/devops/docker-setup.md` (rédigés le 2026-12-02), rédiger les ADR dans `docs/architecture/decisions/`.
-- [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
+- [x] Couverture de tests sur les parties critiques (panier, commande, paiement, stock) — analyse et 9 tests ajoutés (dernière unité disputée, borne de stock, second paiement, rollback, échec d'email…) ; pcov installé en dev (2026-12-04).
+- [x] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets) — 0 critique ; corrigés : inscription à réponse neutre et limitée, garde des fixtures, proxies configurables, ports de dev sur 127.0.0.1, CSP en Report-Only par nonce (ADR 0008) ; reports listés à l'étape 13 (2026-12-04).
+- [x] Tenir à jour `docs/architecture/overview.md` et `docs/devops/docker-setup.md`, rédiger les ADR dans `docs/architecture/decisions/` — ADR 0008, documentation à jour (2026-12-04).
+- [x] Optionnel : ajouter PHPStan et PHP-CS-Fixer — PHPStan niveau 6 (0 erreur, sans baseline) et PHP-CS-Fixer (règles Symfony), lancés par `verificateur` ; 554 tests, `verificateur` OK le 2026-12-04.
+- [x] Hors plan, à la demande de l'utilisatrice : images de démo en 3D, son des pianos au survol, clavier jouable de 4 octaves sur la page détail (2026-12-04).
+- [ ] Contrôle de la CSP dans le navigateur (aucune violation attendue sur le site public, violations du back-office à relever pour l'étape 13) — par l'utilisatrice.
 
 ## Étape 13 — CI et préproduction
 
 **Agents :** `auditeur-securite` → `devops` → `verificateur`
 
-- [ ] GitHub Actions : installation, lints, migrations sur une base de test, PHPUnit à chaque push / pull request.
-- [ ] Déploiement sur VPS de préproduction (`docs/devops/vps-preprod.md`).
+- [ ] GitHub Actions : installation, lints, PHPStan (après `cache:warmup`), PHP-CS-Fixer (`--dry-run`), `importmap:audit` et `composer audit`, migrations sur une base de test, PHPUnit (couverture pcov) à chaque push / pull request — workflow écrit, audité et corrigé (`8f8083c`, `docs/devops/github-actions.md`) ; **à cocher après le premier passage vert sur GitHub**, puis réglages GitHub (protection de `main`, Dependabot).
+- [ ] Déploiement sur VPS de préproduction (`docs/devops/vps-preprod.md`), avec les reports de l'audit de l'étape 12 :
+  - [ ] IP réelle et schéma derrière le proxy inverse (`TRUSTED_PROXIES`, `X-Forwarded-*` par nginx, limiteurs partagés) ;
+  - [ ] environnement verrouillé : `APP_ENV=prod`, `APP_DEBUG=0`, `composer install --no-dev`, premier administrateur créé par commande console, liste de contrôle ;
+  - [ ] `php.ini` de production (étape `prod` du Dockerfile, sans pcov) ;
+  - [ ] CSP bloquante (décision sur `style-src-attr` d'après les rapports), HSTS, `Permissions-Policy`, COOP (ADR 0008) ;
+  - [ ] droits des fichiers (umask 0022), jetons hors des journaux, envoi asynchrone des emails (worker Messenger), images Docker épinglées ;
+  - [ ] limites de la démo publique (paiement simulé) — décision de l'utilisatrice.
 
 ## Plus tard
 

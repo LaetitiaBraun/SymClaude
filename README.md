@@ -1,5 +1,7 @@
 # TP-WEB2026-Symfony-With-Claude
 
+[![CI](https://github.com/LaetitiaBraun/SymClaude/actions/workflows/ci.yml/badge.svg)](https://github.com/LaetitiaBraun/SymClaude/actions/workflows/ci.yml)
+
 Création d'un site d'e-commerce sur les instruments de musique à clavier et à cordes frappées.
 
 ## Projet instruments de musique

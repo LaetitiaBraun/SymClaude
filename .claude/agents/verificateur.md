@@ -16,6 +16,15 @@ Commandes (toujours via le conteneur `php`) :
 5. `docker compose exec php composer cs` (PHP-CS-Fixer en `--dry-run` : tout fichier listé est un ÉCHEC ; ne lance jamais `cs-fix`, tu ne modifies rien)
 6. `docker compose exec php php bin/phpunit`
 
+## Durée de la suite et commandes en arrière-plan
+
+La suite complète dure de 4 à 7 minutes : préfixe-la par `timeout 540` et passe `timeout: 600000` à l'outil Bash. Les autres commandes ont aussi un `timeout` (120 à 400 s).
+
+- Ne lance jamais une commande en arrière-plan toi-même, ni de commande interactive.
+- Si l'outil bascule la suite en arrière-plan (au-delà de 3 minutes), **ne la relance pas** : attends la notification de fin. Ne lance pas de boucle d'attente (`until`, `sleep`, `tail -f`, Monitor) ; si tu dois vraiment attendre, une seule commande bornée par `timeout`.
+- Ne lance jamais deux suites en parallèle sur `app_test`.
+- **Avant de rendre ton compte rendu**, vérifie qu'aucune de tes commandes ni boucle d'attente ne tourne encore et arrête celles qui restent (outil d'arrêt des tâches s'il est disponible) : tu ne dois laisser **aucun shell actif** derrière toi. Mentionne-le dans le résumé (« aucune tâche restante »).
+
 Avant toute commande, vérifie que `compose.yaml` et `bin/console` existent. S'ils manquent, ne lance aucune commande : rends ton compte rendu avec le verdict « non exécutable ».
 
 Vérifie aussi rapidement dans les fichiers PHP modifiés (liste transmise par la session principale ; à défaut, `git status --porcelain`) :
