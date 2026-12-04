@@ -257,6 +257,19 @@ Ce fichier est inclus dans le bloc `server` **et** dans `location /uploads/produ
 
 Après modification de `dev.ini` (fichier monté) : `docker compose up -d --force-recreate php` (un éditeur qui remplace le fichier change son inode et le montage devient obsolète ; un simple `restart` échoue alors).
 
+## Qualité du code
+
+Deux outils de développement (dépendances `--dev`), à lancer dans le conteneur `php` :
+
+```bash
+docker compose exec php composer phpstan   # analyse statique (niveau 6, extensions Symfony, Doctrine, PHPUnit)
+docker compose exec php composer cs        # contrôle du style (PHP-CS-Fixer, sans rien modifier)
+docker compose exec php composer cs-fix    # applique les corrections de style
+```
+
+- PHPStan : configuration dans `phpstan.dist.neon` (conteneur de dev compilé `var/cache/dev/App_KernelDevDebugContainer.xml`, qui doit exister : lancer une fois `php bin/console cache:warmup`, et chargeur Doctrine `tests/object-manager.php`) ; cache dans `var/cache/phpstan`.
+- PHP-CS-Fixer : règles `@Symfony` et `@Symfony:risky` dans `.php-cs-fixer.dist.php` ; `config/reference.php` et `config/bundles.php` sont exclus ; cache dans `var/.php-cs-fixer.cache`.
+
 ## 7. Dépannage
 
 **Arrêt brutal de la stack (code de sortie 255).** Une extinction de WSL ou du poste arrête les conteneurs brutalement (code 255 constaté). Relancer avec `docker compose up -d` depuis WSL, puis vérifier avec `docker compose ps` que `database` et `mailer` passent en `healthy`.

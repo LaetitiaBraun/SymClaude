@@ -6,7 +6,6 @@ namespace App\Tests\Integration;
 
 use App\Entity\Category;
 use App\Entity\Order;
-use App\Entity\OrderItem;
 use App\Entity\Product;
 use App\Entity\ResetPasswordRequest;
 use App\Entity\User;

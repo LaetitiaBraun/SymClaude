@@ -44,7 +44,7 @@ final class RegleCspTest extends TestCase
             foreach ($definitions as $nom => $definition) {
                 foreach ($definition['autoimport'] ?? [] as $fichier => $actif) {
                     if (str_ends_with($fichier, '.css')) {
-                        self::assertFalse($actif, sprintf('Auto-import CSS actif pour %s/%s : %s.', $paquet, $nom, $fichier));
+                        self::assertFalse($actif, \sprintf('Auto-import CSS actif pour %s/%s : %s.', $paquet, $nom, $fichier));
                     }
                 }
             }

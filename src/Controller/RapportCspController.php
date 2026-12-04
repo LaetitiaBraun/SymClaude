@@ -44,7 +44,7 @@ final class RapportCspController
         }
 
         $corps = $request->getContent();
-        if (strlen($corps) > self::TAILLE_MAX) {
+        if (\strlen($corps) > self::TAILLE_MAX) {
             return new Response('', Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
         }
 

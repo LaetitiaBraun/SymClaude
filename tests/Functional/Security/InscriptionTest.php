@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -25,6 +26,8 @@ final class InscriptionTest extends WebTestCase
     use AideAuthentification;
     use Factories;
     use ResetDatabase;
+
+    private const MOT_DE_PASSE_SOLIDE = 'Piano-Clavier-2026!x';
 
     private const PREFIXE_LIEN = 'http://localhost/inscription/verifier?';
 
@@ -104,12 +107,12 @@ final class InscriptionTest extends WebTestCase
         $this->soumettreInscription($client, $libre, self::MOT_DE_PASSE_SOLIDE);
         $statutLibre = $client->getResponse()->getStatusCode();
         $redirectionLibre = $client->getResponse()->headers->get('Location');
-        $flashLibre = $client->getRequest()->getSession()->getFlashBag()->peekAll();
+        $flashLibre = self::sessionAvecFlashes($client)->getFlashBag()->peekAll();
         self::assertEmailCount(1);
         self::getMailerMessage();
 
         $this->soumettreInscription($client, strtoupper($prise), self::MOT_DE_PASSE_SOLIDE);
-        $flashPris = $client->getRequest()->getSession()->getFlashBag()->peekAll();
+        $flashPris = self::sessionAvecFlashes($client)->getFlashBag()->peekAll();
 
         self::assertSame($statutLibre, $client->getResponse()->getStatusCode());
         self::assertSame($redirectionLibre, $client->getResponse()->headers->get('Location'));
@@ -233,5 +236,13 @@ final class InscriptionTest extends WebTestCase
 
         self::assertEmailCount(0);
         self::assertSelectorTextContains('.flash--error', 'Requête invalide');
+    }
+
+    private static function sessionAvecFlashes(KernelBrowser $client): FlashBagAwareSessionInterface
+    {
+        $session = $client->getRequest()->getSession();
+        self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
+
+        return $session;
     }
 }

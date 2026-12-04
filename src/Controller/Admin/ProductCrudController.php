@@ -37,6 +37,8 @@ use Vich\UploaderBundle\Form\Type\VichImageType;
 
 /**
  * Pianos du catalogue (ADR 0007, §§ 3, 4, 8). Pas de suppression : retrait par `active = false` (ADR 0004).
+ *
+ * @extends AbstractCrudController<Product>
  */
 #[AdminRoute(path: 'pianos', name: 'piano', options: ['requirements' => ['entityId' => Requirement::UUID]])]
 #[IsGranted('ROLE_ADMIN')]
@@ -136,6 +138,8 @@ final class ProductCrudController extends AbstractCrudController
     /**
      * Ajustement du stock par variation signée (ADR 0007, § 3) : GET = formulaire, POST = application atomique.
      * Le jeton CSRF (`admin_stock_<uuid>`) est propre au piano ; un formulaire invalide est réaffiché (422).
+     *
+     * @param AdminContext<Product> $context
      */
     #[AdminRoute(path: '/{entityId}/ajuster-stock', name: 'ajuster_stock', options: ['methods' => ['GET', 'POST']])]
     public function ajusterStock(AdminContext $context, Request $request): Response
@@ -159,15 +163,15 @@ final class ProductCrudController extends AbstractCrudController
             if (null === $stock) {
                 $this->addFlash('danger', 'Ajustement refusé : le stock ne peut pas devenir négatif ni dépasser la limite.');
             } else {
-                $this->addFlash('success', sprintf('Stock de « %s » ajusté de %+d : nouveau stock %d.', $piano->getName(), $variation, $stock));
+                $this->addFlash('success', \sprintf('Stock de « %s » ajusté de %+d : nouveau stock %d.', $piano->getName(), $variation, $stock));
             }
 
             return $this->redirect($urlDetail, Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('admin/confirmation.html.twig', [
-            'titre' => sprintf('Ajuster le stock de « %s »', $piano->getName()),
-            'texte' => sprintf('Stock actuel : %d. La variation est appliquée de façon atomique, sans écraser une vente en cours.', $piano->getStock()),
+            'titre' => \sprintf('Ajuster le stock de « %s »', $piano->getName()),
+            'texte' => \sprintf('Stock actuel : %d. La variation est appliquée de façon atomique, sans écraser une vente en cours.', $piano->getStock()),
             'details' => [],
             'token_id' => null,
             'libelle_bouton' => 'Appliquer la variation',

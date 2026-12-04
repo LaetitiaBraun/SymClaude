@@ -39,7 +39,7 @@ final class AppStoryTest extends KernelTestCase
 
     public function testLaStoryCreeUneSeuleCategorie(): void
     {
-        self::assertSame(1, CategoryFactory::repository()->count(), 'Une seule catégorie doit exister.');
+        self::assertCount(1, CategoryFactory::repository(), 'Une seule catégorie doit exister.');
 
         /** @var Category $categorie */
         $categorie = CategoryFactory::first();
@@ -103,13 +103,13 @@ final class AppStoryTest extends KernelTestCase
         $produits = ProductFactory::all();
         self::assertCount(12, $produits);
         foreach ($produits as $produit) {
-            self::assertSame(7, (int) $produit->getId()->toRfc4122()[14], sprintf("UUIDv7 attendu pour « %s ».", $produit->getName()));
+            self::assertSame(7, (int) $produit->getId()->toRfc4122()[14], \sprintf('UUIDv7 attendu pour « %s ».', $produit->getName()));
         }
 
         // Rang 1 dans la liste de la story : « Atelier Kerlouan K155 ».
-        $kerlouan = ProductFactory::findBy(["name" => "Atelier Kerlouan K155"])[0];
+        $kerlouan = ProductFactory::findBy(['name' => 'Atelier Kerlouan K155'])[0];
         self::assertTrue(
-            IdentifiantDeDemo::uuidV7("Atelier Kerlouan K155", 1)->equals($kerlouan->getId()),
+            IdentifiantDeDemo::uuidV7('Atelier Kerlouan K155', 1)->equals($kerlouan->getId()),
             "L'UUID de « Atelier Kerlouan K155 » doit être celui calculé par l'utilitaire.",
         );
     }
@@ -141,7 +141,7 @@ final class AppStoryTest extends KernelTestCase
         $client2 = UserFactory::findBy(['email' => 'client2@example.com'])[0];
 
         self::assertCount(0, OrderFactory::findBy(['user' => $client2]), 'client2 doit avoir un historique vide.');
-        self::assertSame(4, OrderFactory::repository()->count(), 'Quatre commandes de démo au total.');
+        self::assertCount(4, OrderFactory::repository(), 'Quatre commandes de démo au total.');
     }
 
     #[Test]
@@ -158,7 +158,7 @@ final class AppStoryTest extends KernelTestCase
             }
             self::assertGreaterThanOrEqual(1, \count($commande->getItems()), 'Une ou deux lignes attendues.');
             self::assertLessThanOrEqual(2, \count($commande->getItems()), 'Une ou deux lignes attendues.');
-            self::assertSame($somme, $commande->getTotalInCents(), sprintf('Total de la commande « %s » égal à la somme des lignes.', $commande->getStatus()->value));
+            self::assertSame($somme, $commande->getTotalInCents(), \sprintf('Total de la commande « %s » égal à la somme des lignes.', $commande->getStatus()->value));
         }
     }
 

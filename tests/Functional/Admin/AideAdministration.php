@@ -66,7 +66,7 @@ trait AideAdministration
 
     private static function url(string $chemin, Uuid $id, string $suffixe = ''): string
     {
-        return sprintf('/admin/%s/%s%s', $chemin, $id->toRfc4122(), $suffixe);
+        return \sprintf('/admin/%s/%s%s', $chemin, $id->toRfc4122(), $suffixe);
     }
 
     /**

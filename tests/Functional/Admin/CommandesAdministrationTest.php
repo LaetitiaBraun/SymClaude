@@ -35,6 +35,9 @@ final class CommandesAdministrationTest extends WebTestCase
         $this->connecterAdministrateur($this->client);
     }
 
+    /**
+     * @return array{0: Order, 1: Product}
+     */
     private function commande(string $etat, int $stock = 5, int $quantite = 2): array
     {
         $piano = ProductFactory::createOne(['stock' => $stock]);
@@ -45,6 +48,7 @@ final class CommandesAdministrationTest extends WebTestCase
             'expediee' => $fabrique->expediee(),
             'annulee' => $fabrique->annulee(),
             'remboursee' => $fabrique->remboursee(),
+            default => throw new \InvalidArgumentException(\sprintf('État de commande inconnu : %s.', $etat)),
         };
 
         return [$fabrique->create(), $piano];
@@ -69,7 +73,7 @@ final class CommandesAdministrationTest extends WebTestCase
 
         $this->poster($commande, 'expedier', $jeton);
 
-        self::assertResponseRedirects(self::url('commandes', $commande->getId()) , 303);
+        self::assertResponseRedirects(self::url('commandes', $commande->getId()), 303);
         self::assertSame('shipped', $this->statutDe($commande));
         self::assertSame(5, $this->stockDe($piano), 'L\'expédition ne touche pas au stock.');
         $this->client->followRedirect();

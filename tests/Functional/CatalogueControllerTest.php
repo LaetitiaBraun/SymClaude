@@ -112,7 +112,7 @@ final class CatalogueControllerTest extends WebTestCase
 
         $client->request('GET', $url);
 
-        self::assertResponseStatusCodeSame(404, sprintf('%s doit répondre 404.', $url));
+        self::assertResponseStatusCodeSame(404, \sprintf('%s doit répondre 404.', $url));
     }
 
     #[Test]

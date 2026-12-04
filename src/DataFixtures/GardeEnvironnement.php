@@ -18,10 +18,7 @@ final class GardeEnvironnement
     public static function verifier(string $environnement): void
     {
         if (!\in_array($environnement, self::ENVIRONNEMENTS_AUTORISES, true)) {
-            throw new \LogicException(sprintf(
-                'Chargement des données de démo refusé dans l\'environnement « %s » : il est réservé à « dev » et « test » (comptes de démonstration aux mots de passe connus).',
-                $environnement,
-            ));
+            throw new \LogicException(\sprintf('Chargement des données de démo refusé dans l\'environnement « %s » : il est réservé à « dev » et « test » (comptes de démonstration aux mots de passe connus).', $environnement));
         }
     }
 }

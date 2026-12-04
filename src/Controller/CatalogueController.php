@@ -27,7 +27,7 @@ final class CatalogueController extends AbstractController
     public function index(#[MapQueryString] CatalogueQuery $query = new CatalogueQuery()): Response
     {
         $paginator = $this->products->findActivePaginated($query->page, self::PER_PAGE);
-        $pageCount = max(1, (int) ceil(count($paginator) / self::PER_PAGE));
+        $pageCount = max(1, (int) ceil(\count($paginator) / self::PER_PAGE));
 
         // Page hors bornes : 404 (sauf la première, qui peut être vide).
         if ($query->page > $pageCount) {

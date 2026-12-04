@@ -34,7 +34,7 @@ class ApercuRemboursement
             }
         }
         if ($sansProduit > 0) {
-            $details[] = sprintf('%d ligne(s) ne seront pas remises en stock : le piano a été supprimé.', $sansProduit);
+            $details[] = \sprintf('%d ligne(s) ne seront pas remises en stock : le piano a été supprimé.', $sansProduit);
         }
 
         return $details;

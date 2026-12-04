@@ -32,6 +32,8 @@ use Symfony\Component\Workflow\WorkflowInterface;
 /**
  * Commandes (ADR 0007, § 5) : lecture seule et trois transitions (expédier, rembourser, annuler),
  * appliquées uniquement par OrderTransitioner. Le statut n'est jamais éditable ici.
+ *
+ * @extends AbstractCrudController<Order>
  */
 #[AdminRoute(path: 'commandes', name: 'commande', options: ['requirements' => ['entityId' => Requirement::UUID]])]
 #[IsGranted('ROLE_ADMIN')]
@@ -116,12 +118,18 @@ final class OrderCrudController extends AbstractCrudController
             ->onlyOnDetail();
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     #[AdminRoute(path: '/{entityId}/expedier', name: 'expedier', options: ['methods' => ['GET', 'POST']])]
     public function expedier(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
         return $this->traiter($context, $data, OrderTransition::SHIP, 'Expédier', 'Marquer cette commande comme expédiée.', [], 'Confirmer l\'expédition');
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     #[AdminRoute(path: '/{entityId}/rembourser', name: 'rembourser', options: ['methods' => ['GET', 'POST']])]
     public function rembourser(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
@@ -140,6 +148,9 @@ final class OrderCrudController extends AbstractCrudController
         );
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     #[AdminRoute(path: '/{entityId}/annuler', name: 'annuler', options: ['methods' => ['GET', 'POST']])]
     public function annuler(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
@@ -150,7 +161,8 @@ final class OrderCrudController extends AbstractCrudController
      * GET : page de confirmation. POST : jeton `admin_commande_<transition>_<uuid>` vérifié, puis transition
      * par OrderTransitioner (jamais d'écriture directe du statut). Redirection 303 vers le détail.
      *
-     * @param list<string> $details
+     * @param list<string>        $details
+     * @param AdminContext<Order> $context
      */
     private function traiter(AdminContext $context, ?ActionAdminData $data, string $transition, string $titre, string $texte, array $details, string $libelleBouton, bool $destructive = false): Response
     {
@@ -160,10 +172,10 @@ final class OrderCrudController extends AbstractCrudController
         // Lu avant la transition : un échec dans un abonné réinitialise l'EntityManager.
         $id = $order->getId();
         $urlDetail = $this->urlDetail($this->urls, self::class, $id);
-        $tokenId = sprintf('admin_commande_%s_%s', $transition, $id->toRfc4122());
+        $tokenId = \sprintf('admin_commande_%s_%s', $transition, $id->toRfc4122());
 
         if (!$context->getRequest()->isMethod('POST')) {
-            return $this->pageConfirmation(sprintf('%s la commande', $titre), $texte, $details, $tokenId, $libelleBouton, $urlDetail, $destructive);
+            return $this->pageConfirmation(\sprintf('%s la commande', $titre), $texte, $details, $tokenId, $libelleBouton, $urlDetail, $destructive);
         }
 
         if (!$this->jetonValide($tokenId, $data?->_token)) {

@@ -65,6 +65,9 @@ final class RegistrationController extends AbstractController
         return $this->render('registration/inscription.html.twig', ['form' => $form]);
     }
 
+    /**
+     * @param FormInterface<RegistrationData> $form
+     */
     private function tropDeTentatives(FormInterface $form): Response
     {
         $this->addFlash('error', 'Trop de tentatives d’inscription. Réessayez plus tard.');

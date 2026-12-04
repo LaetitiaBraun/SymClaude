@@ -33,7 +33,7 @@ final class AssainisseurRapportCsp
         $this->ajouter($resultat, 'fichier_source', $this->reduireAuChemin($this->texte($corps, 'source-file', 'sourceFile')));
 
         $ligne = $corps['line-number'] ?? $corps['lineNumber'] ?? null;
-        if (is_int($ligne) && $ligne >= 0) {
+        if (\is_int($ligne) && $ligne >= 0) {
             $resultat['ligne'] = $ligne;
         }
 
@@ -45,15 +45,15 @@ final class AssainisseurRapportCsp
      */
     private function extraireCorps(mixed $contenu): ?array
     {
-        if (!is_array($contenu)) {
+        if (!\is_array($contenu)) {
             return null;
         }
-        if (isset($contenu['csp-report']) && is_array($contenu['csp-report'])) {
+        if (isset($contenu['csp-report']) && \is_array($contenu['csp-report'])) {
             return $contenu['csp-report'];
         }
         // Format Reporting API : liste de rapports, on ne retient que le premier de type csp-violation.
         foreach ($contenu as $rapport) {
-            if (is_array($rapport) && 'csp-violation' === ($rapport['type'] ?? null) && is_array($rapport['body'] ?? null)) {
+            if (\is_array($rapport) && 'csp-violation' === ($rapport['type'] ?? null) && \is_array($rapport['body'] ?? null)) {
                 return $rapport['body'];
             }
         }
@@ -67,7 +67,7 @@ final class AssainisseurRapportCsp
     private function texte(array $corps, string ...$cles): string
     {
         foreach ($cles as $cle) {
-            if (isset($corps[$cle]) && is_string($corps[$cle])) {
+            if (isset($corps[$cle]) && \is_string($corps[$cle])) {
                 return $corps[$cle];
             }
         }
@@ -91,9 +91,9 @@ final class AssainisseurRapportCsp
         if ('' === $url) {
             return '';
         }
-        $chemin = parse_url($url, PHP_URL_PATH);
+        $chemin = parse_url($url, \PHP_URL_PATH);
 
-        return $this->tronquer(is_string($chemin) && '' !== $chemin ? $chemin : '/');
+        return $this->tronquer(\is_string($chemin) && '' !== $chemin ? $chemin : '/');
     }
 
     /** `blocked-uri` : mot-clé (`inline`, `eval`, `data`…) conservé, URL réduite à son origine. */
@@ -102,7 +102,7 @@ final class AssainisseurRapportCsp
         if ('' === $ressource) {
             return '';
         }
-        if (in_array($ressource, ['inline', 'eval', 'data', 'blob', 'self', 'wasm-eval'], true)) {
+        if (\in_array($ressource, ['inline', 'eval', 'data', 'blob', 'self', 'wasm-eval'], true)) {
             return $ressource;
         }
         if (str_starts_with($ressource, 'data:')) {

@@ -90,7 +90,7 @@ final class RapportCspTest extends WebTestCase
             $this->envoyer($client, self::RAPPORT);
             self::assertResponseStatusCodeSame(204);
             // Le journal en mémoire est remis à zéro après chaque requête (kernel.reset) : on le lit à chaque tour.
-            self::assertCount(1, $this->journal()->getRecords(), sprintf('Le rapport %d doit être journalisé.', $i + 1));
+            self::assertCount(1, $this->journal()->getRecords(), \sprintf('Le rapport %d doit être journalisé.', $i + 1));
         }
 
         $this->envoyer($client, self::RAPPORT);
@@ -116,6 +116,7 @@ final class RapportCspTest extends WebTestCase
 
     private function journal(): TestHandler
     {
+        /** @var object $handler */
         $handler = static::getContainer()->get('monolog.handler.csp');
         self::assertInstanceOf(TestHandler::class, $handler);
 

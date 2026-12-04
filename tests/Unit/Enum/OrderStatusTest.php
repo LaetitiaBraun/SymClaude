@@ -30,7 +30,7 @@ final class OrderStatusTest extends TestCase
     #[DataProvider('libelles')]
     public function chaqueEtatAUnLibelleFrancais(OrderStatus $etat, string $attendu): void
     {
-        self::assertSame($attendu, $etat->label(), sprintf('Libellé inattendu pour « %s ».', $etat->value));
+        self::assertSame($attendu, $etat->label(), \sprintf('Libellé inattendu pour « %s ».', $etat->value));
     }
 
     #[Test]

@@ -41,7 +41,7 @@ final class LimitationRenvoiVerificationTest extends WebTestCase
         for ($i = 1; $i <= 3; ++$i) {
             $this->renvoyer($client);
             self::assertResponseRedirects('/compte');
-            self::assertEmailCount(1, null, sprintf('Le renvoi n°%d doit envoyer un email.', $i));
+            self::assertEmailCount(1, null, \sprintf('Le renvoi n°%d doit envoyer un email.', $i));
         }
 
         $this->renvoyer($client);

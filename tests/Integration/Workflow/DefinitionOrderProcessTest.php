@@ -19,6 +19,7 @@ final class DefinitionOrderProcessTest extends KernelTestCase
     private function machine(): StateMachine
     {
         self::bootKernel();
+        /** @var object $machine */
         $machine = self::getContainer()->get('state_machine.order_process');
         // En environnement de test (debug), le workflow est enveloppé par TraceableWorkflow : on retrouve l'instance réelle.
         if ($machine instanceof TraceableWorkflow) {
@@ -84,9 +85,9 @@ final class DefinitionOrderProcessTest extends KernelTestCase
             self::assertEqualsCanonicalizing(
                 array_map(static fn (OrderStatus $e): string => $e->value, $froms),
                 $departs[$nom],
-                sprintf('Départs de « %s ».', $nom),
+                \sprintf('Départs de « %s ».', $nom),
             );
-            self::assertSame([$to->value], array_values(array_unique($arrivees[$nom])), sprintf('Arrivée de « %s ».', $nom));
+            self::assertSame([$to->value], array_values(array_unique($arrivees[$nom])), \sprintf('Arrivée de « %s ».', $nom));
         }
     }
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Story;
 
-use App\DataFixtures\IdentifiantDeDemo;
 use App\DataFixtures\GardeEnvironnement;
+use App\DataFixtures\IdentifiantDeDemo;
 use App\DataFixtures\ProductImageGenerator;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
@@ -85,7 +85,7 @@ final class AppStory extends Story
                 // Identifiant stable d'un rechargement à l'autre (force() : affectation par réflexion).
                 'id' => force(IdentifiantDeDemo::uuidV7($name, $rang)),
                 'name' => $name,
-                'description' => sprintf(
+                'description' => \sprintf(
                     '%s de %d cm, finition %s. Instrument de facture soignée, mécanique réglée en atelier et livré accordé. Garantie 5 ans.',
                     $type,
                     $length,

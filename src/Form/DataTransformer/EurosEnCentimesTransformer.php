@@ -10,7 +10,7 @@ use Symfony\Component\Form\Exception\TransformationFailedException;
 /**
  * Euros saisis (texte) <-> centimes (int), en arithmétique entière stricte : aucun float (ADR 0007, § 4).
  *
- * @implements DataTransformerInterface<int, string>
+ * @implements DataTransformerInterface<mixed, mixed>
  */
 final class EurosEnCentimesTransformer implements DataTransformerInterface
 {
@@ -36,7 +36,7 @@ final class EurosEnCentimesTransformer implements DataTransformerInterface
     /**
      * Texte saisi -> centimes.
      */
-    public function reverseTransform(mixed $value): ?int
+    public function reverseTransform(mixed $value): int
     {
         if (null === $value || '' === $value) {
             throw new TransformationFailedException('Prix requis.', 0, null, 'Le prix est obligatoire : '.lcfirst(self::MESSAGE));

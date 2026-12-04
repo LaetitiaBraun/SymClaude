@@ -158,7 +158,7 @@ class CartService
 
         $parts = [];
         foreach ($lines as $id => $line) {
-            $parts[] = sprintf('%s:%d:%d', $id, $line->quantity, $line->product->getPriceInCents());
+            $parts[] = \sprintf('%s:%d:%d', $id, $line->quantity, $line->product->getPriceInCents());
         }
 
         return hash('sha256', implode('|', $parts));
@@ -182,14 +182,14 @@ class CartService
         }
 
         $stored = $session->get(self::SESSION_KEY, []);
-        if (!is_array($stored)) {
+        if (!\is_array($stored)) {
             return [];
         }
 
         $cart = [];
         foreach ($stored as $id => $quantity) {
             $id = $this->normalizeId((string) $id);
-            if (null !== $id && is_int($quantity) && $quantity >= 1) {
+            if (null !== $id && \is_int($quantity) && $quantity >= 1) {
                 $cart[$id] = $quantity;
             }
         }

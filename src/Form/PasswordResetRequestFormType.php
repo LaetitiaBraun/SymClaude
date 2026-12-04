@@ -10,6 +10,9 @@ use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @extends AbstractType<PasswordResetRequestData>
+ */
 final class PasswordResetRequestFormType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void

@@ -12,6 +12,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Prix saisi en euros, stocké en centimes (`int`), sans passer par un float (remplace MoneyType).
+ *
+ * @extends AbstractType<int>
  */
 final class PrixEnEurosType extends AbstractType
 {

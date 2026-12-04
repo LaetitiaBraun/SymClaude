@@ -53,6 +53,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
         $enLigne = $crawler->filter('script:not([src])');
         self::assertGreaterThan(0, $enLigne->count(), 'L\'importmap en ligne est attendue.');
         foreach ($enLigne as $script) {
+            \assert($script instanceof \DOMElement);
             self::assertSame($nonce, $script->getAttribute('nonce'), 'Tout script en ligne doit porter le nonce.');
         }
 
@@ -76,7 +77,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
         self::assertNotFalse($positionTheme, 'Le script du thème doit être un fichier synchrone.');
         self::assertNotFalse($positionCss);
         self::assertLessThan($positionCss, $positionTheme, 'Le script du thème précède les feuilles de style.');
-        self::assertSame(0, $crawler->filter('script[src="/js/theme-init.js"][defer], script[src="/js/theme-init.js"][type="module"]')->count());
+        self::assertCount(0, $crawler->filter('script[src="/js/theme-init.js"][defer], script[src="/js/theme-init.js"][type="module"]'));
         self::assertGreaterThan(0, $crawler->filter('link[rel="stylesheet"][href*="app-"]')->count());
     }
 
@@ -99,9 +100,9 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
         $html = (string) $client->getResponse()->getContent();
 
         self::assertResponseIsSuccessful();
-        self::assertSame(20, $crawler->filter('[data-pos]')->count());
+        self::assertCount(20, $crawler->filter('[data-pos]'));
         self::assertStringNotContainsString('style="--pos', $html);
-        self::assertSame(0, $crawler->filter('[style]')->count(), 'Aucun attribut style dans la page publique.');
+        self::assertCount(0, $crawler->filter('[style]'), 'Aucun attribut style dans la page publique.');
         self::assertStringContainsString('placeholder--paysage', $html);
         self::assertNotNull($client->getResponse()->headers->get(self::ENTETE));
     }
@@ -117,9 +118,11 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $nonce = $this->nonce($this->politique($client));
         foreach ($crawler->filter('script:not([src])') as $script) {
+            \assert($script instanceof \DOMElement);
             self::assertSame($nonce, $script->getAttribute('nonce'), 'Les gardes csp_nonce d\'EasyAdmin doivent être actives.');
         }
         foreach ($crawler->filter('style') as $style) {
+            \assert($style instanceof \DOMElement);
             self::assertSame($nonce, $style->getAttribute('nonce'));
         }
         self::assertStringContainsString("script-src 'self' 'nonce-", $this->politique($client));
