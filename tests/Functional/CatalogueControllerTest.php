@@ -200,4 +200,49 @@ final class CatalogueControllerTest extends WebTestCase
         self::assertStringContainsString('/media/cache/', $src, 'L\'URL doit passer par le cache Liip.');
         self::assertStringContainsString('inexistant.jpg', $src);
     }
+
+    #[Test]
+    public function leCatalogueExposeLeBoutonSonEtLaLongueurDesPianos(): void
+    {
+        $client = static::createClient();
+        $categorie = CategoryFactory::createOne();
+        ProductFactory::createOne(['name' => 'Valdorne Son', 'category' => $categorie, 'description' => 'Piano de 212 cm, finition noir poli.']);
+
+        $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('button.son-toggle[aria-pressed="false"]', 'Le bouton son est coupé par défaut.');
+        self::assertSelectorExists('li.card[data-piano-son-longueur-value="212"]', 'La longueur lue dans la description doit être exposée.');
+    }
+
+    #[Test]
+    public function leDetailExposeLeClavierJouable(): void
+    {
+        $client = static::createClient();
+        $produit = ProductFactory::createOne(['name' => 'Valdorne Clavier', 'description' => 'Piano de 212 cm, finition noir poli.']);
+
+        $client->request('GET', '/piano/'.$produit->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('section.clavier[data-controller="clavier"][data-clavier-longueur-value="212"]');
+        self::assertSelectorExists('section.clavier button[aria-pressed="false"]', 'Le clavier est désactivé par défaut.');
+        self::assertSelectorCount(49, 'section.clavier .clavier__touches button');
+        self::assertSelectorExists('.clavier__touches[role="group"][aria-label="Clavier du piano Valdorne Clavier"]');
+        self::assertSelectorCount(29, '.clavier__touche--blanche');
+        self::assertSelectorCount(20, '.clavier__touche--noire');
+        self::assertSelectorExists('.clavier__touches button[aria-label="Do 2"][data-note="36"]');
+        self::assertSelectorExists('.clavier__touches button[aria-label="Do 6"][data-note="84"]');
+        self::assertSelectorExists('.clavier__touches button[aria-label="La 4"][data-note="69"]');
+        self::assertSelectorExists('.clavier__touches button[aria-label="Do dièse 4"]');
+        self::assertSelectorNotExists('.clavier__octave', 'Plus d\'indicateur d\'octave : toutes les touches sont reliées au clavier.');
+        self::assertSelectorCount(29, '.clavier__touche--blanche[data-code]');
+        self::assertSelectorCount(20, '.clavier__touche--noire[data-code-maj]');
+        self::assertSelectorExists('.clavier__touches button[aria-label="Do 2"][data-code="Digit1"]');
+        self::assertSelectorExists('.clavier__touches button[aria-label="Do 6"][data-code="KeyL"]');
+        self::assertSelectorExists('.clavier__touches button[aria-label="Do dièse 4"][data-code-maj="KeyT"]');
+        self::assertSelectorTextContains('.clavier__aide', 'Maj');
+        self::assertSelectorTextContains('.clavier__aide', 'pavé numérique');
+        self::assertSelectorTextContains('.clavier__aide', "s'il y en a une");
+        self::assertSelectorNotExists('[data-controller~="piano-son"]', 'Pas de son au survol sur la page détail (choix de l\'utilisatrice) : on y joue au clavier.');
+    }
 }
