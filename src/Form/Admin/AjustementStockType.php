@@ -12,6 +12,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * Le `csrf_token_id` (`admin_stock_<uuid>`) est fourni par le contrôleur, propre au produit.
+ *
+ * @extends AbstractType<AjustementStockData>
  */
 final class AjustementStockType extends AbstractType
 {

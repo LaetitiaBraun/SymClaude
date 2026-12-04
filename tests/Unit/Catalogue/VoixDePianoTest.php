@@ -40,7 +40,7 @@ final class VoixDePianoTest extends TestCase
 
         foreach ([null, '', 'Un beau piano.', 'Mesure 12 cm de large.'] as $description) {
             for ($i = 0; $i < 60; ++$i) {
-                $id = sprintf('0190f3a0-0000-7000-8000-%012d', $i);
+                $id = \sprintf('0190f3a0-0000-7000-8000-%012d', $i);
                 $longueur = $voix->longueurDepuis($description, $id);
 
                 self::assertGreaterThanOrEqual(150, $longueur);
@@ -56,9 +56,9 @@ final class VoixDePianoTest extends TestCase
         $voix = new VoixDePiano();
         $valeurs = [];
         for ($i = 0; $i < 40; ++$i) {
-            $valeurs[$voix->longueurDepuis(null, sprintf('id-%d', $i))] = true;
+            $valeurs[$voix->longueurDepuis(null, \sprintf('id-%d', $i))] = true;
         }
 
-        self::assertGreaterThan(10, count($valeurs));
+        self::assertGreaterThan(10, \count($valeurs));
     }
 }

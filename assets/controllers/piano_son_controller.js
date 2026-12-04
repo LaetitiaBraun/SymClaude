@@ -2,8 +2,8 @@ import { Controller } from '@hotwired/stimulus';
 import { jouerArpege } from '../audio/piano.js';
 
 /*
- * Joue l'arpège d'un piano au survol ou au focus clavier de l'élément (carte du catalogue,
- * image de la page détail). La longueur (cm) vient du serveur (`data-piano-son-longueur-value`) ;
+ * Joue l'arpège d'un piano au survol ou au focus clavier d'une carte du catalogue (pas sur la
+ * page détail, où l'on joue au clavier : choix de l'utilisatrice). La longueur (cm) vient du serveur (`data-piano-son-longueur-value`) ;
  * la synthèse est dans assets/audio/piano.js. Rien ne joue si le bouton « son » est coupé.
  */
 export default class extends Controller {

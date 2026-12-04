@@ -5,6 +5,12 @@ framework:
             policy: 'sliding_window'
             limit: 3
             interval: '1 hour'
+        # Tentatives d'inscription (formulaire soumis, valide ou non) : 20 par heure et par IP.
+        # Freine l'énumération des comptes par essais répétés ; consommé avant la validation.
+        inscription_tentatives:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'
         # Créations de compte : 5 par heure et par IP.
         inscription:
             policy: 'sliding_window'
@@ -16,3 +22,8 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '15 minutes'
+        # Rapports de violation CSP (route publique, sans session) : 30 par minute et par IP.
+        rapport_csp:
+            policy: 'sliding_window'
+            limit: 30
+            interval: '1 minute'

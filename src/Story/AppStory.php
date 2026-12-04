@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\DataFixtures\GardeEnvironnement;
 use App\DataFixtures\IdentifiantDeDemo;
 use App\DataFixtures\ProductImageGenerator;
 use App\Factory\CategoryFactory;
@@ -66,6 +67,8 @@ final class AppStory extends Story
 
     public function build(): void
     {
+        GardeEnvironnement::verifier($this->environment);
+
         // En test, on ne touche pas aux images de dev : ni purge, ni génération.
         $withImages = 'test' !== $this->environment;
         if ($withImages) {
@@ -82,7 +85,7 @@ final class AppStory extends Story
                 // Identifiant stable d'un rechargement à l'autre (force() : affectation par réflexion).
                 'id' => force(IdentifiantDeDemo::uuidV7($name, $rang)),
                 'name' => $name,
-                'description' => sprintf(
+                'description' => \sprintf(
                     '%s de %d cm, finition %s. Instrument de facture soignée, mécanique réglée en atelier et livré accordé. Garantie 5 ans.',
                     $type,
                     $length,

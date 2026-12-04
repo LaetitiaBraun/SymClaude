@@ -7,6 +7,7 @@ namespace App\DataFixtures;
 use App\Story\AppStory;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Point d'entrée de `doctrine:fixtures:load -n`.
@@ -16,8 +17,16 @@ use Doctrine\Persistence\ObjectManager;
  */
 class AppFixtures extends Fixture
 {
+    public function __construct(
+        #[Autowire('%kernel.environment%')]
+        private readonly string $environment,
+    ) {
+    }
+
     public function load(ObjectManager $manager): void
     {
+        GardeEnvironnement::verifier($this->environment);
+
         AppStory::load();
     }
 }

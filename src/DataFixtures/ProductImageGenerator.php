@@ -113,7 +113,7 @@ final class ProductImageGenerator
 
         $path = sys_get_temp_dir().'/piano_'.bin2hex(random_bytes(6)).'.jpg';
         if (!imagejpeg($image, $path, 88)) {
-            throw new \RuntimeException(sprintf('GD : écriture impossible dans « %s ».', $path));
+            throw new \RuntimeException(\sprintf('GD : écriture impossible dans « %s ».', $path));
         }
 
         return new ReplacingFile($path, true, true, true);
@@ -296,9 +296,9 @@ final class ProductImageGenerator
             (int) (48 + 50 * max(0.0, $nx * 0.5 - $ny * 0.6)),
         ];
 
-        $drawLeg = function (float $x, float $y) use ($canvas, $surface, $brass): void {
+        $drawLeg = static function (float $x, float $y) use ($canvas, $surface, $brass): void {
             // Pied carré fuselé, puis roulette de laiton.
-            $canvas->prism($x, $y, 5.0, self::Z_RIM_BOTTOM + 2, 3.4 * M_SQRT2, 5.8 * M_SQRT2, 4, 45.0, $surface, 14);
+            $canvas->prism($x, $y, 5.0, self::Z_RIM_BOTTOM + 2, 3.4 * \M_SQRT2, 5.8 * \M_SQRT2, 4, 45.0, $surface, 14);
             $canvas->prism($x, $y, 0.0, 5.0, 3.0, 3.6, 10, 0.0, $brass, 3);
         };
 
@@ -311,7 +311,7 @@ final class ProductImageGenerator
         $midX = $w / 2;
         $legs[] = [
             -$midX * cos(deg2rad(38.0)) + (-18.0) * sin(deg2rad(38.0)),
-            function () use ($canvas, $surface, $brass, $midX, $colors): void {
+            function () use ($canvas, $surface, $midX, $colors): void {
                 $canvas->prism($midX - 12, -16.0, 14.0, self::Z_KEYBED + 2, 2.6, 2.6, 4, 45.0, $surface, 4);
                 $canvas->prism($midX + 12, -16.0, 14.0, self::Z_KEYBED + 2, 2.6, 2.6, 4, 45.0, $surface, 4);
                 $canvas->box($midX - 15, -19.0, 10.0, $midX + 15, -13.0, 16.0, fn (string $face): array => $this->lacquer(
@@ -442,7 +442,7 @@ final class ProductImageGenerator
 
     /**
      * @param array{a: array{float, float}, b: array{float, float}, ia: array{float, float}, ib: array{float, float}, n: array{float, float}} $s
-     * @param array{0: array{int, int, int}, 1: array{int, int, int}}                                                                       $colors
+     * @param array{0: array{int, int, int}, 1: array{int, int, int}}                                                                         $colors
      */
     private function drawWallSegment(PianoCanvas $canvas, array $s, array $colors, bool $inside): void
     {
@@ -466,7 +466,7 @@ final class ProductImageGenerator
      * Tranche du dessus de la caisse (épaisseur de la ceinture) : arête éclairée.
      *
      * @param array{a: array{float, float}, b: array{float, float}, ia: array{float, float}, ib: array{float, float}, n: array{float, float}} $s
-     * @param array{0: array{int, int, int}, 1: array{int, int, int}}                                                                       $colors
+     * @param array{0: array{int, int, int}, 1: array{int, int, int}}                                                                         $colors
      */
     private function drawRimTop(PianoCanvas $canvas, array $s, array $colors): void
     {
@@ -710,7 +710,8 @@ final class ProductImageGenerator
             }
             $u = ($i + 0.5) / $bands;
             $t = 0.55 + 0.3 * $u;
-            $rgb = $t < 0.5 ? $this->mix($this->scaleColor($colors[0], 0.45), $colors[0], $t * 2) : $this->mix($colors[0], $colors[1], ($t - 0.5) * 2);
+            // $t reste dans [0,55 ; 0,85] : seul le dégradé de la couleur de base vers la seconde s'applique.
+            $rgb = $this->mix($colors[0], $colors[1], ($t - 0.5) * 2);
             $rgb = $this->mix($rgb, [255, 250, 242], 0.5 * exp(-((($u - 0.6) / 0.09) ** 2)));
             $canvas->polygon($this->lift($piece, self::Z_RIM_TOP + 0.1), $rgb);
         }
@@ -818,7 +819,7 @@ final class ProductImageGenerator
     {
         $points = [];
         for ($i = 0; $i < $steps; ++$i) {
-            $a = 2 * M_PI * $i / $steps;
+            $a = 2 * \M_PI * $i / $steps;
             $points[] = [$x + $radius * cos($a), $y + $radius * sin($a), $z];
         }
 

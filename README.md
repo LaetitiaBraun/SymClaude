@@ -56,5 +56,15 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 - Comptes clientes de démo : `client1@example.com` et `client2@example.com` / `password`.
 - Mot de passe `password` réservé au développement local, jamais en préproduction.
 
+Ports de développement publiés sur `127.0.0.1` uniquement : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `3316`.
+
+**Fonctionnalités** (état au 2026-12-04) :
+
+- catalogue des pianos, fiche détaillée, panier sans compte ;
+- commande après connexion, puis paiement factice (`PAYMENT_GATEWAY=fake`, par défaut) : succès, échec ou abandon ;
+- back-office EasyAdmin : pianos, catégories, commandes, comptes, stock ;
+- son des pianos : accord égrené au survol des cartes du catalogue (bouton « son » coupé par défaut) ; clavier jouable de 4 octaves sur la fiche d'un piano, au clavier d'ordinateur, à la souris ou au toucher ;
+- modes clair et sombre.
+
 Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office) et [Docker](docs/devops/docker-setup.md).
 

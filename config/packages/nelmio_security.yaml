@@ -1,0 +1,26 @@
+# Politique de sécurité du contenu (ADR 0008). Seule la CSP est activée : les autres en-têtes
+# (clickjacking, nosniff, referrer) sont posés par nginx (docker/nginx/security-headers.conf).
+# Étape 12 : section `report` (Content-Security-Policy-Report-Only). L'étape 13 la déplacera dans `enforce`.
+nelmio_security:
+    csp:
+        enabled: true
+        compat_headers: false
+        hosts: []
+        content_types: []
+        report:
+            level1_fallback: false
+            browser_adaptive:
+                enabled: false
+            default-src: ["'none'"]
+            # Le nonce par requête est ajouté par le bundle quand csp_nonce('script') est demandé.
+            script-src: ["'self'"]
+            style-src: ["'self'"]
+            img-src: ["'self'", 'data:']
+            font-src: ["'self'"]
+            connect-src: ["'self'"]
+            manifest-src: ["'self'"]
+            form-action: ["'self'"]
+            frame-ancestors: ["'none'"]
+            base-uri: ["'none'"]
+            object-src: ["'none'"]
+            report-uri: ['/csp-rapport']

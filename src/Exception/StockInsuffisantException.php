@@ -12,6 +12,6 @@ final class StockInsuffisantException extends \DomainException
 {
     public function __construct(public readonly string $productName)
     {
-        parent::__construct(sprintf('« %s » vient d’être vendu ou n’est plus disponible en quantité suffisante.', $productName));
+        parent::__construct(\sprintf('« %s » vient d’être vendu ou n’est plus disponible en quantité suffisante.', $productName));
     }
 }

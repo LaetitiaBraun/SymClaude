@@ -33,7 +33,7 @@ final class PriceExtensionTest extends TestCase
     {
         $resultat = (new PriceExtension())->formatPrice($centimes);
 
-        self::assertSame($attendu, $resultat, sprintf('Le montant %d centimes doit être formaté exactement.', $centimes));
+        self::assertSame($attendu, $resultat, \sprintf('Le montant %d centimes doit être formaté exactement.', $centimes));
     }
 
     #[Test]

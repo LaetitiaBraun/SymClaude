@@ -22,6 +22,6 @@ final class PriceExtension
         // Séparateur de milliers : espace fine insécable ; espace insécable avant « € ».
         $euros = number_format(intdiv($abs, 100), 0, '', "\u{202F}");
 
-        return sprintf("%s%s,%02d\u{00A0}€", $sign, $euros, $abs % 100);
+        return \sprintf("%s%s,%02d\u{00A0}€", $sign, $euros, $abs % 100);
     }
 }

@@ -31,7 +31,7 @@ final class LimitationMotDePasseOublieTest extends WebTestCase
     {
         for ($i = 1; $i <= 5; ++$i) {
             $this->demander($client, self::emailUnique());
-            self::assertResponseRedirects('/mot-de-passe-oublie/email-envoye', 302, sprintf('La demande n°%d doit passer.', $i));
+            self::assertResponseRedirects('/mot-de-passe-oublie/email-envoye', 302, \sprintf('La demande n°%d doit passer.', $i));
         }
     }
 
@@ -85,7 +85,7 @@ final class LimitationMotDePasseOublieTest extends WebTestCase
             UserFactory::createOne(['email' => $email]);
             $this->demander($client, $email);
             self::assertResponseRedirects('/mot-de-passe-oublie/email-envoye');
-            self::assertEmailCount(1, null, sprintf('La demande n°%d doit envoyer un email.', $i));
+            self::assertEmailCount(1, null, \sprintf('La demande n°%d doit envoyer un email.', $i));
         }
 
         $dernier = self::emailUnique();

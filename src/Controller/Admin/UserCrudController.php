@@ -28,6 +28,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * Comptes (ADR 0007, § 6) : aucun formulaire, aucun mot de passe ni email modifiable ici.
  * Trois actions : accorder ou retirer le rôle administrateur, marquer l'email comme vérifié.
+ *
+ * @extends AbstractCrudController<User>
  */
 #[AdminRoute(path: 'comptes', name: 'compte', options: ['requirements' => ['entityId' => Requirement::UUID]])]
 #[IsGranted('ROLE_ADMIN')]
@@ -106,18 +108,27 @@ final class UserCrudController extends AbstractCrudController
             ->onlyOnDetail();
     }
 
+    /**
+     * @param AdminContext<User> $context
+     */
     #[AdminRoute(path: '/{entityId}/accorder-admin', name: 'accorder_admin', options: ['methods' => ['GET', 'POST']])]
     public function accorderAdmin(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
         return $this->traiter($context, $data, 'accorder', 'Accorder le rôle administrateur', 'Ce compte pourra accéder au back-office. Seul un compte à l\'email vérifié peut l\'obtenir.', 'Confirmer');
     }
 
+    /**
+     * @param AdminContext<User> $context
+     */
     #[AdminRoute(path: '/{entityId}/retirer-admin', name: 'retirer_admin', options: ['methods' => ['GET', 'POST']])]
     public function retirerAdmin(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
         return $this->traiter($context, $data, 'retirer', 'Retirer le rôle administrateur', 'Ce compte perdra l\'accès au back-office dès sa prochaine requête.', 'Confirmer le retrait', true);
     }
 
+    /**
+     * @param AdminContext<User> $context
+     */
     #[AdminRoute(path: '/{entityId}/marquer-verifie', name: 'marquer_verifie', options: ['methods' => ['GET', 'POST']])]
     public function marquerVerifie(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
@@ -127,6 +138,8 @@ final class UserCrudController extends AbstractCrudController
     /**
      * GET : confirmation. POST : jeton `admin_compte_<action>_<uuid>` vérifié, puis AdministrationComptes ;
      * le message du résultat est affiché tel quel. Redirection 303 vers le détail.
+     *
+     * @param AdminContext<User> $context
      */
     private function traiter(AdminContext $context, ?ActionAdminData $data, string $action, string $titre, string $texte, string $libelleBouton, bool $destructive = false): Response
     {
@@ -135,10 +148,10 @@ final class UserCrudController extends AbstractCrudController
 
         $id = $cible->getId();
         $urlDetail = $this->urlDetail($this->urls, self::class, $id);
-        $tokenId = sprintf('admin_compte_%s_%s', $action, $id->toRfc4122());
+        $tokenId = \sprintf('admin_compte_%s_%s', $action, $id->toRfc4122());
 
         if (!$context->getRequest()->isMethod('POST')) {
-            return $this->pageConfirmation($titre, sprintf('%s — %s', $cible->getEmail(), $texte), [], $tokenId, $libelleBouton, $urlDetail, $destructive);
+            return $this->pageConfirmation($titre, \sprintf('%s — %s', $cible->getEmail(), $texte), [], $tokenId, $libelleBouton, $urlDetail, $destructive);
         }
 
         if (!$this->jetonValide($tokenId, $data?->_token)) {

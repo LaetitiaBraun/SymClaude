@@ -1,0 +1,16 @@
+# Configuration de PHPStan (niveau 6) ; lancer avec « composer phpstan ».
+parameters:
+    level: 6
+    paths:
+        - src
+        - tests
+    # Répertoire de cache de l'analyse (sous var/, ignoré par git).
+    tmpDir: var/cache/phpstan
+    symfony:
+        # Conteneur compilé du noyau de dev (généré par cache:clear / cache:warmup).
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    doctrine:
+        # Chargeur du gestionnaire d'entités pour typer les requêtes et les mappings.
+        objectManagerLoader: tests/object-manager.php
+        # Les entités nullables avant hydratation (`?string $name = null`) sont le schéma attendu des formulaires Symfony.
+        allowNullablePropertyForRequiredField: true

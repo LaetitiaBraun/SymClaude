@@ -2,7 +2,7 @@
 
 [Retour à l'accueil](../../README.md)
 
-Cette page décrit la stack Docker de dev définie dans `compose.yaml` et `docker/`. Les commandes sont à lancer depuis WSL, dans le dossier du projet (`~/TP-WEB2026-Symfony-With-Claude`).
+Cette page décrit la stack Docker de dev définie dans `compose.yaml` et `docker/`. Les commandes sont à lancer depuis WSL, dans le dossier du clone (par exemple `~/TP-WEB2026-Symfony-With-Claude`, nom suggéré en section 3).
 
 ## 1. Vue d'ensemble
 
@@ -24,10 +24,14 @@ Ordre de démarrage (`depends_on`) : `php` attend `database` en état `healthy` 
 
 | Variable | Port par défaut | Service | Remarque |
 |----------|-----------------|---------|----------|
-| `NGINX_PORT` | `8000` | `nginx` | Site Symfony |
-| `PHPMYADMIN_PORT` | `8080` | `phpmyadmin` | |
-| `MAILPIT_UI_PORT` | `8025` | `mailer` | Interface web Mailpit. Le SMTP (1025) n'est joignable que depuis le réseau Docker (`mailer:1025`) |
+| `NGINX_PORT` | `8000` | `nginx` | Site Symfony. Lié à `127.0.0.1` |
+| `PHPMYADMIN_PORT` | `8080` | `phpmyadmin` | Lié à `127.0.0.1` (connexion automatique, base sans mot de passe fort) |
+| `MAILPIT_UI_PORT` | `8025` | `mailer` | Interface web Mailpit, liée à `127.0.0.1`. Le SMTP (1025) n'est joignable que depuis le réseau Docker (`mailer:1025`) |
 | `DB_PORT` | `3316` | `database` | Lié à `127.0.0.1` uniquement. 3306 et 3307 sont occupés par des MySQL Windows |
+
+**Tous les ports sont publiés sur `127.0.0.1` uniquement** (`"127.0.0.1:${NGINX_PORT:-8000}:80"`, etc.), et non sur `0.0.0.0`. Raison (audit de sécurité de l'étape 12, M2) : phpMyAdmin se connecte automatiquement à la base, et Mailpit affiche les emails de dev, dont les liens « mot de passe oublié » (par exemple celui de `admin@example.com`). Publiés sur toutes les interfaces, ils seraient lisibles par toute personne du même réseau local (Wi-Fi). Sous WSL2 avec Docker Desktop, `http://localhost:<port>` reste accessible depuis le navigateur Windows et depuis WSL.
+
+> **Avertissement :** pour exposer volontairement un service sur le réseau (test depuis un téléphone, par exemple), remplacer `127.0.0.1:` par `0.0.0.0:` dans `compose.yaml` pour ce seul service, en connaissance de cause. Ne jamais le faire pour `phpmyadmin`, `mailer` ni `database` sur un réseau non maîtrisé, et annuler la modification ensuite. Le site, lui, n'accepte de toute façon que les hôtes `localhost` et `127.0.0.1` (voir plus bas).
 
 ## 2. Prérequis
 
@@ -169,12 +173,29 @@ docker compose exec php php bin/console doctrine:migrations:migrate -n
 docker compose exec php php bin/phpunit
 ```
 
+Couverture de tests (extension `pcov`, installée dans l'image de développement seulement ; `pcov.enabled=0` par défaut pour ne pas ralentir le dev, activation à la demande ; configuration dans `docker/php/conf.d/pcov.ini`, limitée à `src/`) :
+
+```bash
+# Résumé dans le terminal
+docker compose exec php php -d pcov.enabled=1 bin/phpunit --coverage-text --only-summary-for-coverage-text
+# Rapport HTML (ouvrir var/coverage/index.html ; var/ est ignoré par git)
+docker compose exec php php -d pcov.enabled=1 bin/phpunit --coverage-html var/coverage
+```
+
+Mesure de référence (4 décembre 2026, `tests/Unit` seuls) : classes 10,25 %, méthodes 28,44 %, lignes 40,42 %. Une image de production devra se passer de pcov.
+
 Statut et journaux :
 
 ```bash
 docker compose ps
 docker compose logs -f nginx php
 docker compose logs --tail=100 database
+```
+
+Rapports de violation de la CSP (dev, canal Monolog `csp`, ADR 0008) : fichier `var/log/csp.log` dans le conteneur `php`, ignoré par git.
+
+```bash
+docker compose exec php tail -n 20 var/log/csp.log
 ```
 
 Arrêt et redémarrage :
@@ -224,17 +245,40 @@ Mise en place suite à l'audit de sécurité de l'étape 7 (faille H1 : empoison
 
 ### En-têtes de sécurité
 
-`docker/nginx/security-headers.conf` (monté dans `/etc/nginx/security-headers.conf`) contient, avec `always` : `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Une CSP complète (scripts, styles, images) reste à définir avant la préproduction.
+`docker/nginx/security-headers.conf` (monté dans `/etc/nginx/security-headers.conf`) contient, avec `always` : `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+
+La politique de contenu complète n'est pas dans nginx : elle est posée par Symfony (`config/packages/nelmio_security.yaml`), en `Content-Security-Policy-Report-Only`, avec un nonce par requête (ADR 0008). Elle ne bloque rien en dev : les violations sont journalisées dans `var/log/csp.log` (voir §5). Le passage en bloquant est prévu à l'étape 13.
+
+### Proxys de confiance
+
+`TRUSTED_PROXIES` (`.env`) indique à Symfony quels proxys peuvent fournir les en-têtes `X-Forwarded-*` (IP cliente, schéma). Vide en dev : aucun proxy de confiance, l'IP cliente est `REMOTE_ADDR`. Préproduction : à renseigner selon l'architecture du VPS (étape 13), par exemple `127.0.0.1` si un reverse proxy local transmet les requêtes, sans jamais accepter des en-têtes d'une source non maîtrisée. Comme `SYMFONY_TRUSTED_HOSTS`, cette valeur se définit dans l'environnement du serveur, pas dans le dépôt.
 
 Ce fichier est inclus dans le bloc `server` **et** dans `location /uploads/products/` : un `add_header` déclaré dans un `location` annule ceux hérités du bloc parent. Le `include` évite de dupliquer les quatre lignes ; tout nouveau `location` qui déclare des `add_header` (ou `expires`) doit le réinclure. `server_tokens off;` masque la version de Nginx, et `expose_php = Off` (`docker/php/conf.d/dev.ini`) supprime `X-Powered-By`.
 
 Après modification de `dev.ini` (fichier monté) : `docker compose up -d --force-recreate php` (un éditeur qui remplace le fichier change son inode et le montage devient obsolète ; un simple `restart` échoue alors).
 
+## Qualité du code
+
+Deux outils de développement (dépendances `--dev`), à lancer dans le conteneur `php` :
+
+```bash
+docker compose exec php composer phpstan   # analyse statique (niveau 6, extensions Symfony, Doctrine, PHPUnit)
+docker compose exec php composer cs        # contrôle du style (PHP-CS-Fixer, sans rien modifier)
+docker compose exec php composer cs-fix    # applique les corrections de style
+```
+
+- PHPStan : configuration dans `phpstan.dist.neon` (conteneur de dev compilé `var/cache/dev/App_KernelDevDebugContainer.xml`, qui doit exister : lancer une fois `php bin/console cache:warmup`, et chargeur Doctrine `tests/object-manager.php`) ; cache dans `var/cache/phpstan`.
+- PHP-CS-Fixer : règles `@Symfony` et `@Symfony:risky` dans `.php-cs-fixer.dist.php` ; `config/reference.php` et `config/bundles.php` sont exclus ; cache dans `var/.php-cs-fixer.cache`.
+
 ## 7. Dépannage
 
 **Arrêt brutal de la stack (code de sortie 255).** Une extinction de WSL ou du poste arrête les conteneurs brutalement (code 255 constaté). Relancer avec `docker compose up -d` depuis WSL, puis vérifier avec `docker compose ps` que `database` et `mailer` passent en `healthy`.
 
-**`curl` depuis WSL renvoie `000`.** Sur les ports publiés (8000, 8080, 8025), `curl` depuis le shell WSL renvoie `000` alors que les URL répondent depuis Windows. Point ouvert, anomalie d'environnement WSL / Docker à surveiller. Pour tester depuis Windows, utiliser `curl.exe` (voir ci-dessous).
+**`curl` depuis WSL renvoie `000`.** Un code `000` signifie que la connexion n'a pas abouti : le service n'écoute pas sur le port demandé. Le 2026-12-04, `curl` depuis WSL a obtenu `200` sur `http://localhost:8000` ; le constat d'un `000` systématique sur les ports publiés n'a pas été reproduit ce jour-là. En cas de `000`, vérifier dans l'ordre : `docker compose ps` (conteneur `nginx` démarré, `database` et `mailer` en `healthy`), puis la liaison du port (`docker compose port nginx 80`, qui doit afficher `127.0.0.1:8000`). Pour tester depuis Windows, utiliser `curl.exe` (voir ci-dessous).
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8000
+```
 
 **PowerShell 5.1 et `Invoke-WebRequest` sur la page 404.** `Invoke-WebRequest` signale « La connexion a été interrompue de manière inattendue » sur la page 404 de Symfony, alors que les journaux Nginx montrent la réponse bien servie (constaté le 2026-12-02). Utiliser `curl.exe -s -o NUL -w "%{http_code}" http://localhost:8000` à la place (404 attendu).
 

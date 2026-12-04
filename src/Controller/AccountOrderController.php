@@ -40,7 +40,7 @@ final class AccountOrderController extends AbstractController
         #[MapQueryString] HistoriqueCommandesQuery $query = new HistoriqueCommandesQuery(),
     ): Response {
         $paginator = $this->orders->findForUserPaginated($user, $query->page, self::PER_PAGE);
-        $pageCount = max(1, (int) ceil(count($paginator) / self::PER_PAGE));
+        $pageCount = max(1, (int) ceil(\count($paginator) / self::PER_PAGE));
 
         if ($query->page > $pageCount) {
             throw new NotFoundHttpException('Page inexistante.');

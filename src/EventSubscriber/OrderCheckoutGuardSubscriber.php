@@ -15,7 +15,7 @@ use Symfony\Component\Workflow\TransitionBlocker;
  */
 final class OrderCheckoutGuardSubscriber
 {
-    #[AsEventListener(event: 'workflow.order_process.guard.' . OrderTransition::CHECKOUT)]
+    #[AsEventListener(event: 'workflow.order_process.guard.'.OrderTransition::CHECKOUT)]
     public function onGuard(GuardEvent $event): void
     {
         $order = $event->getSubject();

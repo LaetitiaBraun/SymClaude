@@ -115,7 +115,7 @@ final class FakePaymentController extends AbstractController
      */
     private function tokenId(string $action, Order $order): string
     {
-        return sprintf('paiement_%s_%s', $action, $order->getId()->toRfc4122());
+        return \sprintf('paiement_%s_%s', $action, $order->getId()->toRfc4122());
     }
 
     private function jetonInvalide(Order $order): Response

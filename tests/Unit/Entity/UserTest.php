@@ -23,9 +23,9 @@ final class UserTest extends TestCase
     #[Test]
     public function roleUserToujoursPresentEtNonDuplique(): void
     {
-        $utilisateur = new User();
-        self::assertSame(['ROLE_USER'], $utilisateur->getRoles(), 'ROLE_USER par défaut.');
+        self::assertSame(['ROLE_USER'], (new User())->getRoles(), 'ROLE_USER par défaut.');
 
+        $utilisateur = new User();
         $utilisateur->setRoles(['ROLE_ADMIN', 'ROLE_USER', 'ROLE_ADMIN']);
         $roles = $utilisateur->getRoles();
 

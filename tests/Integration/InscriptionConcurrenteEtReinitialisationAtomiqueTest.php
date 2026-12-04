@@ -27,8 +27,9 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 /**
  * B4 (inscription concurrente) et réinitialisation atomique du mot de passe.
  *
- * Côté contrôleur, le code 422 sur course n'est pas testé : RegistrationService est `final`
- * (non doublable) et la validation UniqueEntity intercepte tout doublon avant le flush.
+ * Côté contrôleur, la course n'est pas testée de bout en bout : RegistrationService est `final`
+ * (non doublable). `inscrire()` traite l'exception comme une adresse déjà prise (réponse neutre,
+ * email au titulaire) ; le DTO n'a plus de contrainte UniqueEntity (énumération des comptes).
  */
 final class InscriptionConcurrenteEtReinitialisationAtomiqueTest extends KernelTestCase
 {
@@ -42,7 +43,7 @@ final class InscriptionConcurrenteEtReinitialisationAtomiqueTest extends KernelT
     {
         self::bootKernel();
         $email = 'course-'.bin2hex(random_bytes(4)).'@example.com';
-        // Le « concurrent » a créé le compte entre la validation et le flush (UniqueEntity contourné).
+        // Le « concurrent » a créé le compte entre la recherche de l'adresse et le flush.
         UserFactory::createOne(['email' => $email]);
 
         $donnees = new RegistrationData();

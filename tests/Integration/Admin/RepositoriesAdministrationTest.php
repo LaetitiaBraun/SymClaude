@@ -49,7 +49,6 @@ final class RepositoriesAdministrationTest extends KernelTestCase
         self::assertSame(0, $comptes['shipped']);
         self::assertSame(0, $comptes['cart']);
         self::assertSame(0, $comptes['cancelled']);
-        self::assertIsInt($comptes['paid']);
     }
 
     #[Test]

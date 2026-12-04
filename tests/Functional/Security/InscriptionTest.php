@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -25,6 +26,8 @@ final class InscriptionTest extends WebTestCase
     use AideAuthentification;
     use Factories;
     use ResetDatabase;
+
+    private const MOT_DE_PASSE_SOLIDE = 'Piano-Clavier-2026!x';
 
     private const PREFIXE_LIEN = 'http://localhost/inscription/verifier?';
 
@@ -94,7 +97,33 @@ final class InscriptionTest extends WebTestCase
     }
 
     #[Test]
-    public function unEmailDejaPrisEstRefuse(): void
+    public function uneAdressePriseDonneLaMemeReponseQuUneAdresseLibreSansCreerDeCompte(): void
+    {
+        $client = static::createClient();
+        $libre = self::emailUnique();
+        $prise = self::emailUnique();
+        UserFactory::createOne(['email' => $prise]);
+
+        $this->soumettreInscription($client, $libre, self::MOT_DE_PASSE_SOLIDE);
+        $statutLibre = $client->getResponse()->getStatusCode();
+        $redirectionLibre = $client->getResponse()->headers->get('Location');
+        $flashLibre = self::sessionAvecFlashes($client)->getFlashBag()->peekAll();
+        self::assertEmailCount(1);
+        self::getMailerMessage();
+
+        $this->soumettreInscription($client, strtoupper($prise), self::MOT_DE_PASSE_SOLIDE);
+        $flashPris = self::sessionAvecFlashes($client)->getFlashBag()->peekAll();
+
+        self::assertSame($statutLibre, $client->getResponse()->getStatusCode());
+        self::assertSame($redirectionLibre, $client->getResponse()->headers->get('Location'));
+        self::assertResponseRedirects('/connexion');
+        self::assertSame($flashLibre, $flashPris, 'Le message flash doit être identique.');
+        self::assertStringContainsString('Si cette adresse peut être utilisée', $flashPris['success'][0]);
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->count(['email' => $prise]));
+    }
+
+    #[Test]
+    public function uneAdressePriseEnvoieUnEmailInformatifAuTitulaire(): void
     {
         $client = static::createClient();
         $email = self::emailUnique();
@@ -102,9 +131,13 @@ final class InscriptionTest extends WebTestCase
 
         $this->soumettreInscription($client, $email, self::MOT_DE_PASSE_SOLIDE);
 
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'Cette adresse email est déjà utilisée.');
-        self::assertEmailCount(0);
+        self::assertEmailCount(1);
+        $message = $this->emailEnvoye();
+        self::assertSame($email, $message->getTo()[0]->getAddress());
+        self::assertSame('no-reply@maison-clavier.example', $message->getFrom()[0]->getAddress());
+        self::assertStringContainsString('Quelqu\'un a tenté de créer un compte Maison Clavier', (string) $message->getTextBody());
+        self::assertStringContainsString('http://localhost/mot-de-passe-oublie', (string) $message->getTextBody());
+        self::assertStringNotContainsString('/inscription/verifier', (string) $message->getTextBody(), 'Aucun lien de confirmation pour une adresse prise.');
     }
 
     #[Test]
@@ -203,5 +236,13 @@ final class InscriptionTest extends WebTestCase
 
         self::assertEmailCount(0);
         self::assertSelectorTextContains('.flash--error', 'Requête invalide');
+    }
+
+    private static function sessionAvecFlashes(KernelBrowser $client): FlashBagAwareSessionInterface
+    {
+        $session = $client->getRequest()->getSession();
+        self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
+
+        return $session;
     }
 }

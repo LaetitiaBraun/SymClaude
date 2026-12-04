@@ -83,7 +83,7 @@ final class TransitionsOrderProcessTest extends KernelTestCase
         $toutes = [OrderTransition::CHECKOUT, OrderTransition::PAY, OrderTransition::CANCEL, OrderTransition::SHIP, OrderTransition::REFUND];
         foreach (OrderStatus::cases() as $etat) {
             foreach (array_diff($toutes, self::AUTORISEES[$etat->value]) as $transition) {
-                yield sprintf('%s -> %s', $etat->value, $transition) => [$etat, $transition];
+                yield \sprintf('%s -> %s', $etat->value, $transition) => [$etat, $transition];
             }
         }
     }

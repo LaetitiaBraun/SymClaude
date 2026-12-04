@@ -22,7 +22,7 @@ En mode développement, **toutes les briques importantes tournent dans des conte
 Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
 
 ### 2.2 Stack Applicative
-- **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP, sauf les fichiers régénérés automatiquement par Symfony comme `config/reference.php`).
+- **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP, sauf les fichiers régénérés automatiquement par Symfony comme `config/reference.php` et `config/bundles.php`, réécrit par Symfony Flex).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
 - **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
 - **Gestion des Images :** `VichUploaderBundle` + `LiipImagineBundle` pour la génération de miniatures, stockées dans `public/uploads/products/`.
@@ -41,6 +41,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
   - Mailpit (Emails) : `http://localhost:8025`
 - **Installer une dépendance Composer :** `docker compose exec php composer require <package>`
 - **Linter le conteneur, Twig et YAML :** `docker compose exec php php bin/console lint:container && docker compose exec php php bin/console lint:twig templates/ && docker compose exec php php bin/console lint:yaml config/`
+- **Analyse statique et style :** `docker compose exec php composer phpstan` (PHPStan niveau 6), `docker compose exec php composer cs` (contrôle PHP-CS-Fixer) puis `docker compose exec php composer cs-fix` pour corriger
 - **Migrations :** `docker compose exec php php bin/console make:migration` puis `docker compose exec php php bin/console doctrine:migrations:migrate -n`
 - **Recharger la base de démo (Fixtures Foundry) :** `docker compose exec php php bin/console doctrine:fixtures:load -n`
 - **Vérifier le Workflow de commande :** `docker compose exec php php bin/console workflow:dump order_process` (graphe au format DOT ; `debug:config framework workflows` pour la configuration)

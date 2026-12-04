@@ -28,7 +28,7 @@ final class ProductImageGeneratorTest extends TestCase
         $infos = getimagesize($chemin);
         self::assertNotFalse($infos);
         self::assertSame([1200, 900], [$infos[0], $infos[1]]);
-        self::assertSame(IMAGETYPE_JPEG, $infos[2]);
+        self::assertSame(\IMAGETYPE_JPEG, $infos[2]);
         self::assertLessThan(400 * 1024, filesize($chemin), 'Le fichier doit rester sous 400 Ko.');
     }
 

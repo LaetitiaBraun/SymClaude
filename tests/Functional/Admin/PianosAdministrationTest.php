@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Test\Factories;
@@ -256,7 +257,9 @@ final class PianosAdministrationTest extends WebTestCase
         $categorie = CategoryFactory::createOne();
         $formulaire = $this->formulaireDeCreation();
         $this->remplir($formulaire, $categorie, 'Piano image invalide', '1000', 1);
-        $formulaire['Product[imageFile][file]']->upload($this->image($largeur, $hauteur, $format));
+        $champImage = $formulaire['Product[imageFile][file]'];
+        self::assertInstanceOf(FileFormField::class, $champImage);
+        $champImage->upload($this->image($largeur, $hauteur, $format));
 
         $this->client->submit($formulaire);
 
@@ -270,7 +273,9 @@ final class PianosAdministrationTest extends WebTestCase
         $categorie = CategoryFactory::createOne();
         $formulaire = $this->formulaireDeCreation();
         $this->remplir($formulaire, $categorie, 'Piano image valide', '1000', 1);
-        $formulaire['Product[imageFile][file]']->upload($this->image(800, 600, 'png'));
+        $champImage = $formulaire['Product[imageFile][file]'];
+        self::assertInstanceOf(FileFormField::class, $champImage);
+        $champImage->upload($this->image(800, 600, 'png'));
 
         $this->client->submit($formulaire);
 

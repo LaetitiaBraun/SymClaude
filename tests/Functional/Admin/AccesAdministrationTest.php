@@ -84,7 +84,7 @@ final class AccesAdministrationTest extends WebTestCase
 
         $client->request($methode, $url);
 
-        self::assertResponseRedirects('/connexion', 302, sprintf('Un anonyme doit être renvoyé vers la connexion (%s %s).', $methode, $url));
+        self::assertResponseRedirects('/connexion', 302, \sprintf('Un anonyme doit être renvoyé vers la connexion (%s %s).', $methode, $url));
     }
 
     #[Test]
@@ -97,7 +97,7 @@ final class AccesAdministrationTest extends WebTestCase
 
         $client->request($methode, $url);
 
-        self::assertResponseStatusCodeSame(403, sprintf('Une cliente doit être refusée (%s %s).', $methode, $url));
+        self::assertResponseStatusCodeSame(403, \sprintf('Une cliente doit être refusée (%s %s).', $methode, $url));
     }
 
     #[Test]

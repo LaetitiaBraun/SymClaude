@@ -16,13 +16,14 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Exception\EntityRemoveException;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Catégories de pianos. Suppression unitaire seulement si la catégorie est vide (ADR 0007, § 7).
+ *
+ * @extends AbstractCrudController<Category>
  */
 #[AdminRoute(path: 'categories', name: 'categorie', options: ['requirements' => ['entityId' => Requirement::UUID]])]
 #[IsGranted('ROLE_ADMIN')]
@@ -63,6 +64,8 @@ final class CategoryCrudController extends AbstractCrudController
     /**
      * Garde-fou avant suppression : une catégorie qui contient encore des pianos n'est pas supprimée.
      * La clé étrangère (RESTRICT) reste le dernier rempart : sa violation est interceptée ici.
+     *
+     * @param AdminContext<Category> $context
      */
     public function delete(AdminContext $context): KeyValueStore|Response
     {
@@ -71,7 +74,7 @@ final class CategoryCrudController extends AbstractCrudController
         if ($categorie instanceof Category) {
             $nombre = $this->pianos->count(['category' => $categorie]);
             if ($nombre > 0) {
-                $this->addFlash('danger', sprintf(
+                $this->addFlash('danger', \sprintf(
                     'La catégorie « %s » contient encore %d piano(s) : réaffectez-les à une autre catégorie avant de la supprimer.',
                     $categorie->getName(),
                     $nombre,
