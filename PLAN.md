@@ -146,7 +146,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `auditeur-securite` → `devops` → `verificateur`
 
-- [ ] GitHub Actions : installation, lints, PHPStan (après `cache:warmup`), PHP-CS-Fixer (`--dry-run`), `importmap:audit` et `composer audit`, migrations sur une base de test, PHPUnit (couverture pcov) à chaque push / pull request.
+- [ ] GitHub Actions : installation, lints, PHPStan (après `cache:warmup`), PHP-CS-Fixer (`--dry-run`), `importmap:audit` et `composer audit`, migrations sur une base de test, PHPUnit (couverture pcov) à chaque push / pull request — workflow écrit, audité et corrigé (`8f8083c`, `docs/devops/github-actions.md`) ; **à cocher après le premier passage vert sur GitHub**, puis réglages GitHub (protection de `main`, Dependabot).
 - [ ] Déploiement sur VPS de préproduction (`docs/devops/vps-preprod.md`), avec les reports de l'audit de l'étape 12 :
   - [ ] IP réelle et schéma derrière le proxy inverse (`TRUSTED_PROXIES`, `X-Forwarded-*` par nginx, limiteurs partagés) ;
   - [ ] environnement verrouillé : `APP_ENV=prod`, `APP_DEBUG=0`, `composer install --no-dev`, premier administrateur créé par commande console, liste de contrôle ;

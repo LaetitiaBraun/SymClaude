@@ -484,8 +484,8 @@ Source : `PLAN.md`.
 | 9 | Commande et workflow `order_process` (validation du panier par un compte) | Fait |
 | 10 | Paiement factice (`PaymentGatewayInterface`, `OrderTransitioner`, `OrderPaidSubscriber`, tests fonctionnels) | Fait |
 | 11 | Back-office EasyAdmin (tableau de bord, pianos, catégories, commandes, comptes ; ADR 0007) | En place |
-| 12 | Qualité, sécurité et documentation (CSP en Report-Only par nonce, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En cours (branche `feature/12/qualité-sécurité`) |
-| 13 | CI GitHub Actions et préproduction VPS | Prévu |
+| 12 | Qualité, sécurité et documentation (CSP en Report-Only par nonce, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En place (2026-12-04 ; PHPStan niveau 6, PHP-CS-Fixer, pcov) |
+| 13 | CI GitHub Actions et préproduction VPS | En cours : CI écrite (`.github/workflows/ci.yml`, `docs/devops/github-actions.md`), préproduction prévue |
 
 ## 9. Documents liés
 

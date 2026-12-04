@@ -1,7 +1,7 @@
 # Étape 13 : CI GitHub Actions (workflow, audit, Dependabot)
 
 - **Date** : 2026-12-04 18:37
-- **Branche** : feature/12/qualité-sécurité (une branche `feature/13/…` est proposée à l'utilisatrice pour le commit)
+- **Branche** : feature/12/qualité-sécurité (committé par l'utilisatrice en `8f8083c` sur cette branche, avec `PLAN.md`)
 
 ## Agents intervenus
 
