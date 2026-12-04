@@ -45,7 +45,11 @@ class Product
     #[Assert\PositiveOrZero]
     private int $priceInCents = 0;
 
-    #[ORM\Column(options: ['default' => 0])]
+    /**
+     * Jamais réécrit par un UPDATE de l'ORM (`updatable: false`, ADR 0007) : après l'insertion, le stock
+     * ne change que par des requêtes atomiques (paiement, remboursement, StockAdjuster).
+     */
+    #[ORM\Column(updatable: false, options: ['default' => 0])]
     #[Assert\PositiveOrZero]
     private int $stock = 0;
 
@@ -56,9 +60,18 @@ class Product
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imageFilename = null;
 
-    // Taille maximale et types MIME à faire valider par `auditeur-securite`.
+    // maxPixels borne la mémoire de décodage GD (Liip) ; le minimum correspond au filtre `product_card` (ADR 0007).
     #[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]
-    #[Assert\Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])]
+    #[Assert\Image(
+        maxSize: '4M',
+        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        minWidth: 400,
+        minHeight: 300,
+        maxWidth: 4000,
+        maxHeight: 4000,
+        maxPixels: 16_000_000,
+        detectCorrupted: true,
+    )]
     private ?File $imageFile = null;
 
     #[ORM\ManyToOne]
@@ -126,6 +139,10 @@ class Product
         return $this->stock;
     }
 
+    /**
+     * Valeur initiale seulement (création, fabriques, fixtures) : sans effet en base après l'insertion,
+     * la colonne étant `updatable: false`. Pour ajuster un stock existant, utiliser StockAdjuster.
+     */
     public function setStock(int $stock): static
     {
         $this->stock = $stock;

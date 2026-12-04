@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Enum\OrderStatus;
+use App\Repository\OrderRepository;
+use App\Repository\ProductRepository;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
+use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * Tableau de bord du back-office (ADR 0007, § 1). Aucune logique métier : des compteurs en lecture seule.
+ */
+#[AdminDashboard(routePath: '/admin', routeName: 'admin')]
+#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('IS_AUTHENTICATED_FULLY')]
+final class DashboardController extends AbstractDashboardController
+{
+    public function __construct(
+        private readonly OrderRepository $commandes,
+        private readonly ProductRepository $pianos,
+    ) {
+    }
+
+    public function index(): Response
+    {
+        return $this->render('admin/dashboard.html.twig', [
+            'statuts' => OrderStatus::cases(),
+            'commandesParStatut' => $this->commandes->countByStatus(),
+            'pianosEnRupture' => $this->pianos->countActiveOutOfStock(),
+        ]);
+    }
+
+    public function configureDashboard(): Dashboard
+    {
+        return Dashboard::new()
+            ->setTitle('Maison Clavier — Administration');
+    }
+
+    public function configureMenuItems(): iterable
+    {
+        yield MenuItem::linkToDashboard('Tableau de bord', 'fa fa-gauge');
+        yield MenuItem::linkTo(ProductCrudController::class, 'Pianos', 'fa fa-music');
+        yield MenuItem::linkTo(CategoryCrudController::class, 'Catégories', 'fa fa-tags');
+        yield MenuItem::linkTo(OrderCrudController::class, 'Commandes', 'fa fa-receipt');
+        yield MenuItem::linkTo(UserCrudController::class, 'Comptes', 'fa fa-users');
+        yield MenuItem::section();
+        yield MenuItem::linkToRoute('Retour au site', 'fa fa-arrow-left', 'app_catalogue');
+    }
+}

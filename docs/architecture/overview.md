@@ -53,7 +53,7 @@ flowchart LR
 | UX Live Component | `symfony/ux-live-component` v3.8.1 | `CartLiveComponent`, `AddToCartButtonComponent`, `CartCounterComponent` (étape 8) | En place |
 | VichUploaderBundle | `vich/uploader-bundle` v3.0.0 | Upload des images produits ; suppression des fichiers désactivée (ADR 0006) | En place (mapping `products`, utilisé par `Product::$imageFile`) |
 | LiipImagineBundle | `liip/imagine-bundle` 2.19.0 | Miniatures (driver GD) | En place (filtres `product_thumb`, `product_card`, `product_detail` 900×675) |
-| EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office | En place (aucun dashboard ni CRUD) |
+| EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office : tableau de bord et CRUD (§6.6) | En place (étape 11) |
 | Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` (`config/packages/workflow.yaml`) | En place (étape 9) |
 | Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
 | Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` configuré (`MESSENGER_TRANSPORT_DSN`), table `messenger_messages` | En place (aucun message) |
@@ -128,6 +128,13 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
 | `migrations/` | 2 migrations : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4 et 7) |
 | `public/uploads/products/` | Dossier des images produits | En place |
+| `src/Controller/Admin/` | Back-office EasyAdmin : `DashboardController` (`/admin`, compteurs), `ProductCrudController` (`/admin/pianos`), `CategoryCrudController` (`/admin/categories`), `OrderCrudController` (`/admin/commandes`), `UserCrudController` (`/admin/comptes`), trait `ActionAdminTrait` (jeton CSRF, délégation au service, redirection 303). Chaque classe porte `#[IsGranted('ROLE_ADMIN')]` | En place (étape 11) |
+| `src/Service/Admin/` | `StockAdjuster` (ajustement atomique du stock), `AdministrationComptes` (rôles et email vérifié, dernier administrateur protégé), `ApercuRemboursement` (lignes remises en stock ou ignorées, affiché avant confirmation) | En place (étape 11) |
+| `src/EventSubscriber/OrderRefundedSubscriber.php` | Effet de `workflow.order_process.completed.refund` : remise en stock si la commande était `paid` | En place (étape 11) |
+| `src/Form/Admin/AjustementStockType.php`, `src/Form/Type/PrixEnEurosType.php`, `src/Form/DataTransformer/EurosEnCentimesTransformer.php` | Formulaire de variation de stock ; saisie du prix en euros, convertie en centimes entiers sans `float` | En place (étape 11) |
+| `src/Dto/Admin/` | `ActionAdminData` (jeton CSRF des actions) et `AjustementStockData` (variation signée) | En place (étape 11) |
+| `src/Enum/ResultatAdministrationCompte.php` | Issue d'une action sur un compte (effectuée, déjà dans cet état, email non vérifié, auto-rétrogradation, dernier administrateur) | En place (étape 11) |
+| `templates/admin/` (`dashboard`, `confirmation`, `field/`), `templates/bundles/EasyAdminBundle/flash_messages.html.twig` | Tableau de bord, page de confirmation des actions sensibles, surcharge des messages flash (texte échappé) | En place (étape 11) |
 | `tests/` | `Architecture/` (règles de commande), `Unit/Entity/`, `Unit/Enum/`, `Unit/Security/`, `Unit/Service/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente, `CartService`, `CheckoutService`, workflow `order_process` : `Integration/Workflow/`), `Functional/` (catalogue, panier, sécurité, commandes : `Functional/Commande/`) ; base de test `app_test` | En place |
 | `tests/Unit/Entity/` | Tests unitaires des entités (`CategoryTest`, `OrderTest`, `OrderItemTest`, `ProductTest`, `UserTest`) | En place (étapes 4 et 9) |
 
@@ -158,7 +165,7 @@ Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelet
 
 | Entité (table) | Identifiant | Points clés | État |
 |----------------|-------------|-------------|------|
-| `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté au paiement, étape 10), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étape 4) |
+| `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté au paiement, étape 10 ; remis en stock au remboursement et ajusté par le back-office, étape 11 ; colonne `updatable: false`, voir `database-schema.md`), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étape 4) |
 | `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006) | En place (étapes 4 et 9) |
 | `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat. Créé seulement par `Order::addItem()` | En place (étapes 4 et 9) |
 | `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe, `isVerified` (confirmation de l'email) | En place (étapes 4 et 7) |
@@ -216,9 +223,9 @@ Machine à états `state_machine` nommée `order_process` (`config/packages/work
 |------------|----|------|------------|----------|
 | `checkout` | `cart` | `pending_payment` | étape 9 (validation du panier, `CheckoutService`) | Garde : refus d'une commande sans ligne (`OrderCheckoutGuardSubscriber`) |
 | `pay` | `pending_payment` | `paid` | étape 10 (paiement factice, « Simuler succès ») | Déclenche `completed.pay` : décrément du stock, email (§6.3) |
-| `cancel` | `pending_payment` | `cancelled` | étape 10 (« Simuler abandon », ou rupture de stock au `pay`) | Expiration automatique reportée à « Plus tard » |
-| `ship` | `paid` | `shipped` | « Plus tard » (expédition) | Transition configurée, non appelée |
-| `refund` | `paid`, `shipped` | `refunded` | « Plus tard » (remboursement) | Transition configurée, non appelée |
+| `cancel` | `pending_payment` | `cancelled` | étape 10 (« Simuler abandon », ou rupture de stock au `pay`) ; étape 11 (bouton « Annuler » du back-office) | Expiration automatique reportée à « Plus tard » |
+| `ship` | `paid` | `shipped` | étape 11 (bouton « Expédier » du back-office, §6.6) | Pas d'email à la cliente à cette étape (« Plus tard ») |
+| `refund` | `paid`, `shipped` | `refunded` | étape 11 (bouton « Rembourser », §6.6) | Remise en stock si la commande était `paid` (`OrderRefundedSubscriber`). Pas de mouvement d'argent (paiement factice) |
 
 Aucune garde de sécurité dans le workflow : le contrôle d'accès se fait aux points d'entrée (voter, `access_control`). Les noms de transitions sont en anglais ; `pay` est imposé par le nom de l'événement `workflow.order_process.completed.pay` de `CLAUDE.md`.
 
@@ -262,7 +269,7 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 | GET | `/compte/commandes` | `app_compte_commandes` | `AccountOrderController::liste` | `ROLE_USER` (`^/compte`), commandes de l'utilisatrice, plus récentes d'abord (`id` décroissant), 10 par page, `page` validé par `HistoriqueCommandesQuery` ; page hors bornes : 404 |
 | GET | `/compte/commandes/{id}` | `app_compte_commande` | `AccountOrderController::detail` | `#[MapEntity]` + `#[IsGranted(OrderVoter::VIEW, statusCode: 404)]` |
 
-- **Voter** `App\Security\Voter\OrderVoter`, attribut `ORDER_VIEW` : accordé seulement si `order.user.id` égale l'identifiant de l'utilisatrice connectée (`Uuid::equals()`). Refus traduit en **404** : une commande d'autrui n'est jamais révélée. L'administration consultera les commandes dans le back-office (étape 11).
+- **Voter** `App\Security\Voter\OrderVoter`, attribut `ORDER_VIEW` : accordé seulement si `order.user.id` égale l'identifiant de l'utilisatrice connectée (`Uuid::equals()`). Refus traduit en **404** : une commande d'autrui n'est jamais révélée. L'administration consulte les commandes dans le back-office (§6.6, étape 11), qui ne passe pas par ce voter.
 - **Historique** : `OrderRepository::findForUserPaginated()`. Le tri sur l'identifiant UUIDv7 suit l'ordre chronologique, sans index supplémentaire. « Mon compte » affiche les 5 dernières commandes (`findLatestForUser()`) et un lien vers la liste complète.
 - **Détail** : les lignes sont affichées **uniquement** à partir des colonnes snapshot (`productName`, `productImage`, `unitPriceInCents`), le catalogue ayant pu changer. Le statut s'affiche par `OrderStatus::label()` (libellés français, remplacés par la traduction plus tard).
 - **Bloc « Paiement » (étape 10)** : après validation, la cliente est redirigée vers le détail de sa commande. Si la cliente a le droit `ORDER_PAY`, ce détail affiche un bloc « Paiement » avec un lien « Payer » vers la page de paiement, dont l'URL vient de `PaymentGatewayInterface::startPayment()`.
@@ -359,6 +366,55 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 - **En-têtes HTTP** (`docker/nginx/security-headers.conf`) : `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. **Prévu avant la préproduction** : CSP complète et HSTS (absents du fichier).
 - **Emails** : expéditeur `no-reply@maison-clavier.example` (`config/packages/mailer.yaml`), sujets « Maison Clavier — … ». Routage Messenger `sync` en dev et en test (envoi immédiat) ; `async` ailleurs. L'email de confirmation de commande part dans la transaction du paiement (§6.3) : son passage en asynchrone est prévu en préproduction. `DEFAULT_URI=http://localhost:8000` sert aux URL hors requête HTTP. `default_locale: fr`.
 
+### 6.6 Back-office EasyAdmin (en place, étape 11)
+
+Décision : [ADR 0007](decisions/0007-back-office.md).
+
+**Accès** : `http://localhost:8000/admin` (dev). `access_control` exige `ROLE_ADMIN` **et** `IS_AUTHENTICATED_FULLY` : une session ouverte par le seul cookie « se souvenir de moi » ne suffit pas, la connexion par mot de passe est requise. Chaque contrôleur d'administration porte aussi `#[IsGranted('ROLE_ADMIN')]`, car l'attribut n'est pas hérité de la classe parente. Les routes se listent avec `docker compose exec php php bin/console debug:router admin`.
+
+**Écrans** :
+
+| Écran | Chemin | Préfixe de route | Contenu |
+|-------|--------|------------------|---------|
+| Tableau de bord | `/admin` | `admin` | Nombre de commandes par statut, pianos actifs en rupture de stock |
+| Pianos | `/admin/pianos` | `admin_piano_` | Index, détail, création, édition. Pas de suppression (retrait par `active`, ADR 0004). Action « Ajuster le stock » |
+| Catégories | `/admin/categories` | `admin_categorie_` | Création, édition. Suppression refusée tant qu'un piano la référence |
+| Commandes | `/admin/commandes` | `admin_commande_` | Index filtrable par statut, détail (lignes lues dans le snapshot). Pas de création, d'édition ni de suppression |
+| Comptes | `/admin/comptes` | `admin_compte_` | Index, détail. Pas de création, de mot de passe ni de suppression |
+
+**Actions sensibles** : expédier, rembourser, annuler, ajuster le stock, accorder ou retirer le rôle administrateur, marquer l'email comme vérifié. Chacune suit le même schéma :
+
+1. une page de confirmation (GET) rappelle l'objet et les conséquences ;
+2. le POST est protégé par un jeton CSRF **à état**, propre à l'action et à l'entité (`admin_commande_ship_<uuid>`, `admin_stock_<uuid>`, `admin_compte_<action>_<uuid>`) ;
+3. le contrôleur délègue au service, affiche un message flash et redirige en 303.
+
+Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` retire le `|raw` d'origine, car ils contiennent des noms saisis par l'administration.
+
+**Commandes** : « Expédier » (`paid` vers `shipped`), « Rembourser » (`paid` ou `shipped` vers `refunded`), « Annuler » (`pending_payment` vers `cancelled`). Les trois passent par `OrderTransitioner` (§6.3) ; une commande déjà traitée donne un message, sans erreur. Aucun email à la cliente à cette étape.
+
+**Stock** :
+
+- `Product::$stock` est mappé avec `updatable: false` : Doctrine n'écrit jamais la colonne dans un `UPDATE`. Après l'insertion, le stock ne change que par des requêtes atomiques (voir `database-schema.md`).
+- Création : champ « Stock initial » (valeur de départ seulement). Édition : le stock n'est pas dans le formulaire, il est affiché en lecture.
+- Ajustement : variation signée appliquée par `App\Service\Admin\StockAdjuster` (`UPDATE ... WHERE stock + :delta >= 0`). Un stock ne peut pas devenir négatif ; un refus ne modifie rien.
+- Remboursement depuis `paid` : `OrderRefundedSubscriber` remet le stock dans la transaction du remboursement. Un produit supprimé (lien `NULL`) est ignoré et journalisé. Un produit désactivé reçoit tout de même son stock. Depuis `shipped`, rien n'est remis en stock.
+
+**Prix** : saisis en euros (`16500` ou `16500,50`), convertis en centimes par `EurosEnCentimesTransformer` (arithmétique entière, plafond 9 999 999,99 €). `MoneyField` n'est pas utilisé : sa conversion passe par un `float`.
+
+**Comptes** (`App\Service\Admin\AdministrationComptes`) :
+
+- Rôle administrateur accordé seulement à un compte dont l'email est vérifié.
+- L'email vérifié ne peut être marqué que dans un sens (pas d'annulation).
+- Un administrateur ne peut pas retirer son propre rôle.
+- Le dernier administrateur ne peut pas être retiré, même par deux demandes simultanées : les comptes administrateurs sont verrouillés (`FOR UPDATE`) avant le recomptage.
+- Un compte rétrogradé est déconnecté à sa requête suivante (Symfony recharge l'utilisateur).
+
+**Images** : formats JPEG, PNG et WebP ; 4 Mo au plus ; 400×300 au minimum, 4000×4000 au plus, 16 Mpx au plus (`Assert\Image` sur `Product::$imageFile`). La chaîne d'envoi est alignée : `upload_max_filesize = 5M` et `post_max_size = 8M` (`docker/php/conf.d/dev.ini`), `client_max_body_size 8m` (nginx). Les fichiers ne sont pas supprimés (`delete_on_update` et `delete_on_remove` à `false`).
+
+**Journalisation** : chaque ajustement de stock, action sur un compte et refus est écrit dans les journaux applicatifs (`LoggerInterface`). Aucune table d'audit en base (ADR 0007).
+
+**Hors périmètre à ce stade** (« Plus tard ») : emails à la cliente lors de l'expédition, du remboursement ou de l'annulation par l'administration ; remboursement réel par une passerelle ; historique des mouvements de stock en base.
+
 ## 7. Règles et conventions transverses
 
 - **`declare(strict_types=1);`** en tête de chaque fichier PHP. Exception : les fichiers régénérés automatiquement par Symfony, comme `config/reference.php`, qui perdent toute modification manuelle.
@@ -404,7 +460,7 @@ Source : `PLAN.md`.
 | 8 | Panier (`CartService`, composants Live) | Fait |
 | 9 | Commande et workflow `order_process` (validation du panier par un compte) | Fait |
 | 10 | Paiement factice (`PaymentGatewayInterface`, `OrderTransitioner`, `OrderPaidSubscriber`, tests fonctionnels) | Fait |
-| 11 | Back-office EasyAdmin | Prévu |
+| 11 | Back-office EasyAdmin (tableau de bord, pianos, catégories, commandes, comptes ; ADR 0007) | En place |
 | 12 | Qualité, sécurité et documentation | Prévu (`docker-setup.md` et cette page déjà rédigés) |
 | 13 | CI GitHub Actions et préproduction VPS | Prévu |
 
@@ -419,4 +475,5 @@ Source : `PLAN.md`.
   - [0004 — Catégories et retrait des produits](decisions/0004-categories-et-retrait-des-produits.md)
   - [0005 — Propriétés `readonly` des entités et hydratation Doctrine](decisions/0005-readonly-et-hydratation-doctrine.md)
   - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md)
+  - [0007 — Back-office EasyAdmin](decisions/0007-back-office.md)
 - [Plan de travail](../../PLAN.md) et [README](../../README.md).

@@ -119,17 +119,17 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `dev-symfony` → `testeur` → `auditeur-securite`
 
-- [ ] `PaymentGatewayInterface` + implémentation factice.
-- [ ] `FakePaymentController` avec 3 boutons : Succès (`pay`), Échec (flash + retour checkout), Abandon (`cancelled`).
-- [ ] `EventSubscriber` sur `workflow.order_process.completed.pay` : décrémentation du stock + email de confirmation (visible dans Mailpit).
-- [ ] Tests fonctionnels des 3 scénarios.
+- [x] `PaymentGatewayInterface` + implémentation factice (`FakePaymentGateway`, routes conditionnées par `PAYMENT_GATEWAY`).
+- [x] `FakePaymentController` avec 3 boutons : Succès (`pay`), Échec (flash + retour à la page de paiement : la commande existe déjà en `pending_payment` et le panier est vidé), Abandon (`cancelled`) ; connexion complète exigée.
+- [x] `EventSubscriber` sur `workflow.order_process.completed.pay` : décrémentation atomique du stock + email de confirmation (visible dans Mailpit) ; produit retiré non payable.
+- [x] Tests fonctionnels des 3 scénarios (et stock insuffisant, CSRF, accès) — 282 tests, `verificateur` OK le 2026-12-03.
 
 ## Étape 11 — Back-office EasyAdmin
 
 **Agent :** `admin-crud` (Haiku), `dev-symfony` si logique métier
 
-- [ ] Dashboard + CRUD `Product` (upload d'image via Vich), `User`, `Order` (lecture seule + transitions de workflow).
-- [ ] Accès réservé à `ROLE_ADMIN`.
+- [x] Dashboard + CRUD `Product` (upload d'image via Vich), `User`, `Order` (lecture seule + transitions de workflow) — 2026-12-04, ADR 0007.
+- [x] Accès réservé à `ROLE_ADMIN` (et à une connexion complète) — audit `auditeur-securite` traité ; 502 tests, `verificateur` OK le 2026-12-04.
 
 ## Étape 12 — Qualité, sécurité et documentation
 
@@ -151,7 +151,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 - [ ] Traduction (Symfony Translation) en anglais et en japonais (choix de l'étape 0).
 - [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
-- [ ] Expédition simulée (transition `shipped`) et remboursements (`refunded`).
+- [ ] Expédition simulée et remboursement réel par la passerelle (`PaymentGatewayInterface::refund()`), avec emails à la cliente. Les transitions `ship`, `refund` et `cancel` sont déjà déclenchables depuis le back-office (étape 11).
 - [ ] Production.
 
 ---

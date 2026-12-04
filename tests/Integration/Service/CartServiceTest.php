@@ -11,6 +11,7 @@ use App\Service\CartService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -200,8 +201,10 @@ final class CartServiceTest extends KernelTestCase
         $produit = ProductFactory::createOne(['stock' => 5]);
         $this->panier()->add($produit, 4);
 
-        $produit->setStock(2);
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        // Le stock n'est plus modifiable par l'ORM (`updatable: false`) : UPDATE SQL puis relecture.
+        $em->getConnection()->executeStatement('UPDATE product SET stock = :stock WHERE id = :id', ['stock' => 2, 'id' => $produit->getId()], ['id' => UuidType::NAME]);
+        $em->refresh($produit);
 
         $panier = $this->panier();
         self::assertSame(2, $panier->getItemCount(), 'La quantité doit être ramenée au stock.');
@@ -214,8 +217,10 @@ final class CartServiceTest extends KernelTestCase
         $produit = ProductFactory::createOne(['stock' => 5]);
         $this->panier()->add($produit, 2);
 
-        $produit->setStock(0);
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        // Le stock n'est plus modifiable par l'ORM (`updatable: false`) : UPDATE SQL puis relecture.
+        $em->getConnection()->executeStatement('UPDATE product SET stock = :stock WHERE id = :id', ['stock' => 0, 'id' => $produit->getId()], ['id' => UuidType::NAME]);
+        $em->refresh($produit);
 
         self::assertSame([], $this->panier()->getLines());
     }

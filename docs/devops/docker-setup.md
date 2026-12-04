@@ -113,9 +113,10 @@ Le Dockerfile crée l'utilisateur `app` (UID/GID issus de `HOST_UID` / `HOST_GID
 
 ### Configuration PHP et Nginx
 
-- `docker/php/conf.d/dev.ini` est monté en `zz-dev.ini` : `memory_limit = 512M`, `date.timezone = Europe/Paris`, `display_errors = On`, `error_reporting = E_ALL`, OPcache avec `validate_timestamps = 1` et `revalidate_freq = 0` (modifications du code prises en compte sans redémarrage).
+- `docker/php/conf.d/dev.ini` est monté en `zz-dev.ini` : `memory_limit = 512M`, `upload_max_filesize = 5M`, `post_max_size = 8M`, `date.timezone = Europe/Paris`, `display_errors = On`, `error_reporting = E_ALL`, OPcache avec `validate_timestamps = 1` et `revalidate_freq = 0` (modifications du code prises en compte sans redémarrage).
 - Le Dockerfile installe les extensions `intl`, `pdo_mysql`, `zip`, `gd` (avec freetype, jpeg, webp), ainsi que `git`, `unzip` et Composer 2. Aucun Node.js : le front passe par AssetMapper.
-- `docker/nginx/default.conf` : racine `public/`, `client_max_body_size 20m`, bloc dédié `/uploads/products/`, front contrôleur `index.php` transmis à `php:9000`, tout autre fichier `.php` renvoie 404.
+- Limites d'envoi (alignées sur la contrainte d'image du back-office, ADR 0007) : PHP `upload_max_filesize = 5M` et `post_max_size = 8M` (`dev.ini`), nginx `client_max_body_size 8m`. Une image produit est refusée au-delà de 4 Mo par `Assert\Image`, avant d'atteindre ces limites.
+- `docker/nginx/default.conf` : racine `public/`, `client_max_body_size 8m`, bloc dédié `/uploads/products/`, front contrôleur `index.php` transmis à `php:9000`, tout autre fichier `.php` renvoie 404.
 
 ### Volume de données
 
@@ -242,6 +243,14 @@ Après modification de `dev.ini` (fichier monté) : `docker compose up -d --forc
 **Conflit de ports.** Si un port est déjà utilisé, Compose échoue au démarrage. Choisir un autre port dans `.env.local` (par exemple `NGINX_PORT=8001`) et démarrer avec `docker compose --env-file .env.local up -d`. Pour la base, 3306 et 3307 sont déjà pris sur le poste de référence : le port par défaut est 3316.
 
 **Fichiers appartenant à `root` ou erreurs de droits.** Vérifier `id -u` / `id -g` dans WSL et aligner `HOST_UID` / `HOST_GID` (section 4), puis reconstruire l'image.
+
+**Modifier `docker/nginx/default.conf` avec `sed -i` : piège du montage de fichier.** `default.conf` est monté seul (`./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro`). `sed -i` écrit un nouveau fichier, qui remplace l'inode : le conteneur garde l'ancien, et un simple `restart` ne voit pas la modification. Après toute modification de ce fichier (ou de `security-headers.conf`), recréer le conteneur :
+
+```bash
+docker compose up -d --force-recreate nginx
+```
+
+Vérifier ensuite que la configuration chargée est la bonne : `docker compose exec nginx nginx -T | grep client_max_body_size`.
 
 **`Access denied for user 'app'@'%' to database 'app_test'`.** L'utilisateur applicatif n'a pas de droits sur les bases de test (volume créé avant l'ajout de `docker/mariadb/init/01-test-database.sh`, qui ne s'exécute que sur un volume vierge). Appliquer le `GRANT` manuel décrit dans « Base de données de test » (section 4), puis créer la base avec `doctrine:database:create --env=test --if-not-exists`.
 

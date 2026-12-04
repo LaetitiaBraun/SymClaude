@@ -1,0 +1,30 @@
+{#
+    Lignes d'une commande : uniquement les colonnes snapshot de OrderItem (ADR 0003, 0007 § 5).
+    Aucune lecture du produit courant : une ligne reste fidèle même si le piano a changé ou été retiré.
+#}
+    <table>
+        <thead>
+            <tr>
+                <th>Image</th>
+                <th>Piano</th>
+                <th>Prix unitaire</th>
+                <th>Quantité</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ligne in field.value %}
+                <tr>
+                    <td>
+                        {% if ligne.productImage %}
+                            <img src="/uploads/products/{{ ligne.productImage }}" alt="" width="60">
+                        {% endif %}
+                    </td>
+                    <td>{{ ligne.productName }}</td>
+                    <td>{{ ligne.unitPriceInCents|prix }}</td>
+                    <td>{{ ligne.quantity }}</td>
+                    <td>{{ ligne.lineTotalInCents|prix }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
