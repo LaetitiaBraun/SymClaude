@@ -18,6 +18,7 @@ use App\Service\CheckoutService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -191,8 +192,9 @@ final class CheckoutServiceTest extends KernelTestCase
         $panier->add($produit, 3);
         $empreinteAffichee = $panier->getEmpreinte();
 
-        $produit->setStock(1);
-        $this->em->flush();
+        // Le stock n'est plus modifiable par l'ORM (`updatable: false`) : UPDATE SQL puis relecture.
+        $this->em->getConnection()->executeStatement('UPDATE product SET stock = :stock WHERE id = :id', ['stock' => 1, 'id' => $produit->getId()], ['id' => UuidType::NAME]);
+        $this->em->refresh($produit);
 
         $this->assertCommandeRefusee($this->service($this->panier()), $cliente, $empreinteAffichee, 'panier a changé');
         self::assertSame(1, $this->panier()->getItemCount(), 'La quantité du panier est ramenée au stock, sans commande.');

@@ -1,0 +1,17 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Tableau de bord{% endblock %}
+
+{% block main %}
+    <section class="admin-tableau-de-bord">
+        <h2>Commandes par statut</h2>
+        <ul>
+            {% for statut in statuts %}
+                <li>{{ statut.label() }} : {{ commandesParStatut[statut.value] }}</li>
+            {% endfor %}
+        </ul>
+
+        <h2>Catalogue</h2>
+        <p>Pianos actifs en rupture de stock : {{ pianosEnRupture }}</p>
+    </section>
+{% endblock %}

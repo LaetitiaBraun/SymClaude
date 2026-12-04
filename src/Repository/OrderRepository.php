@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Order;
 use App\Entity\User;
+use App\Enum\OrderStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -51,5 +52,41 @@ class OrderRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Nombre de commandes par statut (les statuts absents valent 0).
+     *
+     * @return array<string, int> clé : valeur de OrderStatus
+     */
+    public function countByStatus(): array
+    {
+        $comptes = array_fill_keys(array_map(static fn (OrderStatus $s): string => $s->value, OrderStatus::cases()), 0);
+
+        $lignes = $this->createQueryBuilder('o')
+            ->select('o.status AS statut, COUNT(o.id) AS nombre')
+            ->groupBy('o.status')
+            ->getQuery()
+            ->getArrayResult();
+
+        foreach ($lignes as $ligne) {
+            $statut = $ligne['statut'] instanceof OrderStatus ? $ligne['statut']->value : (string) $ligne['statut'];
+            $comptes[$statut] = (int) $ligne['nombre'];
+        }
+
+        return $comptes;
+    }
+
+    /**
+     * Nombre de commandes d'un compte, tous statuts confondus (détail d'un compte en administration).
+     */
+    public function countForUser(User $user): int
+    {
+        return (int) $this->createQueryBuilder('o')
+            ->select('COUNT(o.id)')
+            ->andWhere('o.user = :user')
+            ->setParameter('user', $user->getId(), UuidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

@@ -65,7 +65,7 @@ Piano du catalogue. Géré dans le back-office : constructeur sans argument obli
 | `name` | `name` | `string(255)` | `VARCHAR(255)` | non | `NotBlank`, `Length(max: 255)`. Non unique (deux modèles peuvent partager un nom commercial). |
 | `description` | `description` | `text` | `LONGTEXT` | oui | Texte de la page détail. |
 | `priceInCents` | `price_in_cents` | `integer` | `INT` | non | Centimes, `PositiveOrZero`. |
-| `stock` | `stock` | `integer` | `INT` | non | Défaut `0`, `PositiveOrZero`. Décrémenté à l'étape 10 (abonné à `workflow.order_process.completed.pay`). |
+| `stock` | `stock` | `integer` | `INT` | non | Défaut `0`, `PositiveOrZero`. Mappé avec `updatable: false` (ADR 0007) : voir la note ci-dessous. |
 | `active` | `active` | `boolean` | `TINYINT(1)` | non | Défaut `true`. Un produit retiré passe à `false` au lieu d'être supprimé (ADR 0004). Méthode `isActive()`. |
 | `imageFilename` | `image_filename` | `string(255)` | `VARCHAR(255)` | oui | Nom du fichier dans `public/uploads/products/`, renseigné par Vich (`fileNameProperty`). Jamais de BLOB. |
 | `imageFile` | — | non mappé | — | — | `?File`, `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]`. Contrainte `Image` (types et taille, à valider par `auditeur-securite`). |
@@ -74,6 +74,16 @@ Piano du catalogue. Géré dans le back-office : constructeur sans argument obli
 | `updatedAt` | `updated_at` | `datetime_immutable` | `DATETIME` | non | Mis à jour par `setImageFile()` (obligatoire pour Vich : sans changement d'une colonne mappée, Doctrine ne déclenche pas la mise à jour et l'upload n'est pas traité) et par le callback `#[ORM\PreUpdate]`. |
 
 Pas de marque, de modèle, de dimensions ni d'autres caractéristiques de piano : non décidés, à ne pas inventer (point ouvert).
+
+**Stock : colonne `updatable: false`** (`#[ORM\Column(updatable: false, options: ['default' => 0])]`, ADR 0007). Doctrine n'inclut jamais `stock` dans un `UPDATE` : un formulaire ou un `setStock()` sur une entité déjà gérée ne peut donc pas écraser un décrément concurrent. Conséquences :
+
+- **Valeur initiale seulement** : `setStock()` ne sert qu'à l'insertion (création dans le back-office, fabriques, fixtures). Après l'insertion, il est sans effet en base.
+- **Modifications par requête atomique uniquement**, toutes du type `UPDATE product SET stock = stock ± :q WHERE id = :id AND ...` :
+  - décrément au paiement (`pay`, étape 10) : `AND stock >= :q` ;
+  - remise en stock au remboursement depuis `paid` (étape 11, `OrderRefundedSubscriber`) : `+ :q` ;
+  - ajustement par le back-office (étape 11, `StockAdjuster`) : variation signée, `AND stock + :delta >= 0`.
+- **Aucune migration** : l'option agit sur l'ORM seul. `doctrine:schema:validate` et `make:migration` ne doivent rien signaler à ce sujet.
+- Un test d'architecture interdit `->setStock(` dans `src/`, hors `Product` lui-même.
 
 ### 2.4 `Order` — table `customer_order`
 
@@ -232,6 +242,6 @@ erDiagram
 
 ## 7. Points de vigilance pour les étapes suivantes
 
-- **Images des commandes passées** (étape 9 ou 11) : `config/packages/vich_uploader.yaml` a `delete_on_update: true` et `delete_on_remove: true`. Remplacer l'image d'un produit supprime le fichier physique, et `OrderItem.productImage` pointe alors vers un fichier absent. À trancher : passer ces deux options à `false` (fichiers orphelins acceptés dans un sandbox) ou prévoir une image de remplacement à l'affichage.
-- **Décrémentation du stock** (étape 10) : par une requête atomique (`UPDATE ... SET stock = stock - :q WHERE id = :id AND stock >= :q`) dans la transaction du paiement, plutôt qu'un `setStock()` en mémoire, pour éviter les ventes concurrentes au-delà du stock.
+- **Images des commandes passées** (résolu) : `config/packages/vich_uploader.yaml` a `delete_on_update: false` et `delete_on_remove: false` (ADR 0006) ; les fichiers orphelins sont acceptés, `OrderItem.productImage` garde donc un fichier existant.
+- **Décrémentation du stock** (étape 10, en place) : par une requête atomique (`UPDATE ... SET stock = stock - :q WHERE id = :id AND stock >= :q`) dans la transaction du paiement, plutôt qu'un `setStock()` en mémoire, pour éviter les ventes concurrentes au-delà du stock. Voir la note de `Product` (§2.3).
 - **Création de la commande** (étape 9) : voir ADR 0002 (état initial `cart`, passage à `pending_payment` dans la même transaction) et ADR 0006 (service `CheckoutService`, empreinte du panier, verrou pessimiste sur `customer_order` pour les transitions de l'étape 10). Avec l'option recommandée (pas de réservation de stock), **aucune colonne ni index nouveau** : l'historique d'une cliente (`WHERE user_id = ? ORDER BY id DESC`) est servi par l'index de clé étrangère `user_id`, qui contient implicitement la clé primaire. Si la réservation « douce » (option C de l'ADR 0006) est retenue, prévoir un index (`status`, `created_at`) pour l'expiration.

@@ -6,8 +6,11 @@
     <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; Retour au catalogue</a></p>
 
     <article class="detail">
+        <div class="detail__main">
         <div class="detail__media">
             {% include 'catalogue/_image.html.twig' with {filter: 'product_detail', width: 900, height: 675, loading: 'eager'} %}
+        </div>
+        {% include 'catalogue/_clavier.html.twig' %}
         </div>
         <div class="detail__info">
             <h1>{{ product.name }}</h1>

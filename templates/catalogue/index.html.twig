@@ -11,7 +11,7 @@
     {% if products|length > 0 %}
         <ul class="grid" role="list">
             {% for product in products %}
-                <li class="card">
+                <li class="card" data-controller="piano-son" data-action="mouseenter->piano-son#jouer focusin->piano-son#jouer" data-piano-son-longueur-value="{{ longueur_piano(product) }}">
                     <a class="card__link" href="{{ path('app_piano_detail', {id: product.id}) }}">
                         <div class="card__media">
                             {% include 'catalogue/_image.html.twig' with {filter: 'product_card', width: 400, height: 300} %}

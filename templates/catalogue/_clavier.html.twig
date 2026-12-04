@@ -1,0 +1,52 @@
+{# Clavier jouable : 4 octaves, de Do 2 à Do 6 inclus (49 touches : 29 blanches, 20 noires).
+   Chaque touche porte son numéro MIDI (`data-note`, La 4 = 69 = 440 Hz) et un libellé fixe.
+   Toutes les touches sont reliées au clavier d'ordinateur par position physique : les 29 blanches
+   suivent `codes` (`data-code`) ; chaque noire est jouée par Maj + la blanche à sa gauche
+   (`data-code-maj`) ; Maj + Mi, Si ou Do 6 joue la blanche elle-même. Les chiffres du pavé
+   numérique valent ceux de la rangée du haut. Le contrôleur Stimulus affiche les lettres (AZERTY par défaut). Variable : product. #}
+{% set noms = ['Do', 'Do dièse', 'Ré', 'Ré dièse', 'Mi', 'Fa', 'Fa dièse', 'Sol', 'Sol dièse', 'La', 'La dièse', 'Si'] %}
+{% set blanchesDuDemiTon = [true, false, true, false, true, true, false, true, false, true, false, true] %}
+{# Nombre de touches blanches situées à gauche de chaque demi-ton d'une octave (sert à placer les noires) #}
+{% set blanchesAvant = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6] %}
+{# Positions physiques (KeyboardEvent.code) des 29 touches blanches, de Do 2 à Do 6 #}
+{% set codes = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0',
+    'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP',
+    'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL'] %}
+
+<section class="clavier" aria-labelledby="clavier-titre" data-controller="clavier" data-clavier-longueur-value="{{ longueur_piano(product) }}">
+    <div class="clavier__entete">
+        <h2 id="clavier-titre" class="clavier__titre">Jouer de ce piano</h2>
+        <button type="button" class="clavier__bascule" aria-pressed="false" data-clavier-target="bouton" data-action="click->clavier#basculer">
+            <span data-clavier-target="libelle">Activer le clavier</span>
+        </button>
+    </div>
+
+    <p class="clavier__aide">
+        Touches <kbd>1</kbd> à <kbd>0</kbd> (rangée du haut ou pavé numérique),
+        <kbd data-clavier-target="lettre" data-code="KeyQ">A</kbd> à <kbd data-clavier-target="lettre" data-code="KeyP">P</kbd>
+        et <kbd data-clavier-target="lettre" data-code="KeyA">Q</kbd> à <kbd data-clavier-target="lettre" data-code="KeyL">L</kbd>
+        (selon votre clavier) : touches blanches ; <kbd>Maj</kbd> + touche : la note noire au-dessus, s'il y en a une ;
+        <kbd>Espace</kbd> : pédale ; <kbd>Échap</kbd> : arrêter. À la souris ou au doigt, toute l'étendue est jouable (faire défiler si besoin).
+    </p>
+
+    <div class="clavier__defilement" data-clavier-target="defilement">
+        <div class="clavier__touches" role="group" aria-label="Clavier du piano {{ product.name }}">
+            {% for i in 0..48 %}
+                {% set demiTon = i % 12 %}
+                {% set blanche = blanchesDuDemiTon[demiTon] %}
+                {% set position = 7 * (i // 12) + blanchesAvant[demiTon] %}
+                <button type="button" class="clavier__touche {{ blanche ? 'clavier__touche--blanche' : 'clavier__touche--noire' }}"
+                        {% if blanche %}data-code="{{ codes[position] }}"{% else %}style="--pos: {{ position }}" data-code-maj="{{ codes[position - 1] }}"{% endif %}
+                        data-clavier-target="touche" data-note="{{ 36 + i }}"
+                        aria-label="{{ noms[demiTon] }} {{ 2 + i // 12 }}"
+                        data-action="pointerdown->clavier#pointerBas pointerenter->clavier#pointerEntre pointerup->clavier#pointerHaut pointerleave->clavier#pointerHaut pointercancel->clavier#pointerHaut">
+                    <span class="clavier__lettre" aria-hidden="true" data-clavier-target="etiquette"></span>
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <p class="clavier__etat">
+        <span class="clavier__pedale" aria-hidden="true" data-clavier-target="pedale">Pédale</span>
+    </p>
+</section>

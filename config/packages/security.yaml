@@ -51,7 +51,9 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        - { path: ^/admin, roles: ROLE_ADMIN }
+        # Back-office : connexion complète exigée (le cookie « se souvenir de moi » seul ne suffit pas).
+        # allow_if et non `roles: [ROLE_ADMIN, IS_AUTHENTICATED_FULLY]`, qui serait un OU logique.
+        - { path: ^/admin, allow_if: "is_granted('ROLE_ADMIN') and is_granted('IS_AUTHENTICATED_FULLY')" }
         - { path: ^/compte, roles: ROLE_USER }
         # Valider une commande et payer exigent une connexion récente : le cookie « se souvenir de moi »
         # ne suffit pas. Règle posée aussi sur les pages GET, car Symfony ne mémorise la page cible

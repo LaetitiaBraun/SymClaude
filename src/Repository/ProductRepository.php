@@ -85,4 +85,40 @@ class ProductRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Pianos actifs en rupture de stock.
+     */
+    public function countActiveOutOfStock(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->andWhere('p.active = true')
+            ->andWhere('p.stock = 0')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Nombre de pianos (actifs ou non) par catégorie.
+     *
+     * @return array<string, int> clé : identifiant RFC 4122 de la catégorie
+     */
+    public function countByCategory(): array
+    {
+        $lignes = $this->createQueryBuilder('p')
+            ->select('IDENTITY(p.category) AS categorie, COUNT(p.id) AS nombre')
+            ->groupBy('p.category')
+            ->getQuery()
+            ->getArrayResult();
+
+        $comptes = [];
+        foreach ($lignes as $ligne) {
+            $id = $ligne['categorie'];
+            $cle = $id instanceof Uuid ? $id->toRfc4122() : (16 === \strlen((string) $id) ? Uuid::fromBinary((string) $id)->toRfc4122() : Uuid::fromString((string) $id)->toRfc4122());
+            $comptes[$cle] = (int) $ligne['nombre'];
+        }
+
+        return $comptes;
+    }
 }

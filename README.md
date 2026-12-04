@@ -49,3 +49,12 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 
 **Environnements** : dev (Docker local) → préproduction (GitHub CI) | La production se fera dans un second temps.
 
+**Accès de développement** (données de démo, `docker compose exec php php bin/console doctrine:fixtures:load -n`) :
+
+- Site : `http://localhost:8000`
+- Back-office : `http://localhost:8000/admin`, réservé à `ROLE_ADMIN`. Connexion par mot de passe requise (le cookie « se souvenir de moi » ne suffit pas). Compte : `admin@example.com` / `password`.
+- Comptes clientes de démo : `client1@example.com` et `client2@example.com` / `password`.
+- Mot de passe `password` réservé au développement local, jamais en préproduction.
+
+Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office) et [Docker](docs/devops/docker-setup.md).
+
