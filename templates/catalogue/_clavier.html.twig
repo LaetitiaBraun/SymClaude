@@ -36,7 +36,7 @@
                 {% set blanche = blanchesDuDemiTon[demiTon] %}
                 {% set position = 7 * (i // 12) + blanchesAvant[demiTon] %}
                 <button type="button" class="clavier__touche {{ blanche ? 'clavier__touche--blanche' : 'clavier__touche--noire' }}"
-                        {% if blanche %}data-code="{{ codes[position] }}"{% else %}style="--pos: {{ position }}" data-code-maj="{{ codes[position - 1] }}"{% endif %}
+                        {% if blanche %}data-code="{{ codes[position] }}"{% else %}data-pos="{{ position }}" data-code-maj="{{ codes[position - 1] }}"{% endif %}
                         data-clavier-target="touche" data-note="{{ 36 + i }}"
                         aria-label="{{ noms[demiTon] }} {{ 2 + i // 12 }}"
                         data-action="pointerdown->clavier#pointerBas pointerenter->clavier#pointerEntre pointerup->clavier#pointerHaut pointerleave->clavier#pointerHaut pointercancel->clavier#pointerHaut">

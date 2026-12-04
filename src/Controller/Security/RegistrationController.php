@@ -6,12 +6,11 @@ namespace App\Controller\Security;
 
 use App\Dto\RegistrationData;
 use App\Form\RegistrationFormType;
-use App\Exception\EmailDejaUtiliseException;
 use App\Service\EmailVerifier;
 use App\Service\RegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -26,6 +25,8 @@ final class RegistrationController extends AbstractController
         private readonly EmailVerifier $emailVerifier,
         #[Autowire(service: 'limiter.inscription')]
         private readonly RateLimiterFactory $inscriptionLimiter,
+        #[Autowire(service: 'limiter.inscription_tentatives')]
+        private readonly RateLimiterFactory $tentativesLimiter,
     ) {
     }
 
@@ -39,27 +40,36 @@ final class RegistrationController extends AbstractController
         $form = $this->createForm(RegistrationFormType::class, new RegistrationData());
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            if (!$this->inscriptionLimiter->create($request->getClientIp() ?? 'inconnue')->consume(1)->isAccepted()) {
-                $this->addFlash('error', 'Trop de tentatives d’inscription. Réessayez plus tard.');
+        if ($form->isSubmitted()) {
+            $ip = $request->getClientIp() ?? 'inconnue';
 
-                return $this->render('registration/inscription.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
+            // Chaque soumission compte, valide ou non : sans cela, le formulaire servirait à tester des adresses sans limite.
+            if (!$this->tentativesLimiter->create($ip)->consume(1)->isAccepted()) {
+                return $this->tropDeTentatives($form);
             }
 
-            try {
-                $this->registration->register($form->getData());
-            } catch (EmailDejaUtiliseException $exception) {
-                $form->get('email')->addError(new FormError($exception->getMessage()));
+            if ($form->isValid()) {
+                if (!$this->inscriptionLimiter->create($ip)->consume(1)->isAccepted()) {
+                    return $this->tropDeTentatives($form);
+                }
 
-                return $this->render('registration/inscription.html.twig', ['form' => $form], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+                $this->registration->inscrire($form->getData());
+
+                // Réponse strictement identique que l'adresse soit libre ou déjà prise.
+                $this->addFlash('success', 'Si cette adresse peut être utilisée, vous allez recevoir un email : suivez le lien qu’il contient pour confirmer votre adresse, puis connectez-vous.');
+
+                return $this->redirectToRoute('app_connexion');
             }
-
-            $this->addFlash('success', 'Votre compte est créé. Un email de confirmation vient de vous être envoyé : cliquez sur le lien qu\'il contient pour valider votre adresse, puis connectez-vous.');
-
-            return $this->redirectToRoute('app_connexion');
         }
 
         return $this->render('registration/inscription.html.twig', ['form' => $form]);
+    }
+
+    private function tropDeTentatives(FormInterface $form): Response
+    {
+        $this->addFlash('error', 'Trop de tentatives d’inscription. Réessayez plus tard.');
+
+        return $this->render('registration/inscription.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
     }
 
     /**

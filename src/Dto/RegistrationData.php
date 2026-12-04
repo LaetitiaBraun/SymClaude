@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
-use App\Entity\User;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -13,8 +11,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  * la remplit champ par champ ; elle ne quitte jamais la couche présentation.
  *
  * `NotCompromisedPassword` est volontairement absent : il interroge une API externe (haveibeenpwned).
+ * L'unicité de l'email n'est volontairement pas validée ici : elle révélerait quelles adresses ont un compte
+ * (énumération) ; `RegistrationService::inscrire()` traite le cas sans le divulguer.
  */
-#[UniqueEntity(fields: ['email'], entityClass: User::class, errorPath: 'email', message: 'Cette adresse email est déjà utilisée.')]
 final class RegistrationData
 {
     #[Assert\NotBlank(message: 'Veuillez saisir votre adresse email.')]

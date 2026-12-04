@@ -94,7 +94,33 @@ final class InscriptionTest extends WebTestCase
     }
 
     #[Test]
-    public function unEmailDejaPrisEstRefuse(): void
+    public function uneAdressePriseDonneLaMemeReponseQuUneAdresseLibreSansCreerDeCompte(): void
+    {
+        $client = static::createClient();
+        $libre = self::emailUnique();
+        $prise = self::emailUnique();
+        UserFactory::createOne(['email' => $prise]);
+
+        $this->soumettreInscription($client, $libre, self::MOT_DE_PASSE_SOLIDE);
+        $statutLibre = $client->getResponse()->getStatusCode();
+        $redirectionLibre = $client->getResponse()->headers->get('Location');
+        $flashLibre = $client->getRequest()->getSession()->getFlashBag()->peekAll();
+        self::assertEmailCount(1);
+        self::getMailerMessage();
+
+        $this->soumettreInscription($client, strtoupper($prise), self::MOT_DE_PASSE_SOLIDE);
+        $flashPris = $client->getRequest()->getSession()->getFlashBag()->peekAll();
+
+        self::assertSame($statutLibre, $client->getResponse()->getStatusCode());
+        self::assertSame($redirectionLibre, $client->getResponse()->headers->get('Location'));
+        self::assertResponseRedirects('/connexion');
+        self::assertSame($flashLibre, $flashPris, 'Le message flash doit être identique.');
+        self::assertStringContainsString('Si cette adresse peut être utilisée', $flashPris['success'][0]);
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->count(['email' => $prise]));
+    }
+
+    #[Test]
+    public function uneAdressePriseEnvoieUnEmailInformatifAuTitulaire(): void
     {
         $client = static::createClient();
         $email = self::emailUnique();
@@ -102,9 +128,13 @@ final class InscriptionTest extends WebTestCase
 
         $this->soumettreInscription($client, $email, self::MOT_DE_PASSE_SOLIDE);
 
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'Cette adresse email est déjà utilisée.');
-        self::assertEmailCount(0);
+        self::assertEmailCount(1);
+        $message = $this->emailEnvoye();
+        self::assertSame($email, $message->getTo()[0]->getAddress());
+        self::assertSame('no-reply@maison-clavier.example', $message->getFrom()[0]->getAddress());
+        self::assertStringContainsString('Quelqu\'un a tenté de créer un compte Maison Clavier', (string) $message->getTextBody());
+        self::assertStringContainsString('http://localhost/mot-de-passe-oublie', (string) $message->getTextBody());
+        self::assertStringNotContainsString('/inscription/verifier', (string) $message->getTextBody(), 'Aucun lien de confirmation pour une adresse prise.');
     }
 
     #[Test]

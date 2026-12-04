@@ -7,8 +7,17 @@ framework:
     # surcharger SYMFONY_TRUSTED_HOSTS.
     trusted_hosts: ['%env(SYMFONY_TRUSTED_HOSTS)%']
 
+    # Proxies de confiance : vide = aucun (dev). En préproduction, IP/réseau du proxy inverse
+    # (voir TRUSTED_PROXIES dans .env) pour que l'IP cliente (limiteurs) et le schéma viennent des en-têtes X-Forwarded-*.
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port']
+
     # Note that the session will be started ONLY if you read or write from it.
     session: true
+
+    # Pas de polyfill d'importmap tiers (es-module-shims chargé depuis ga.jspm.io) : ADR 0008.
+    asset_mapper:
+        importmap_polyfill: false
 
     #esi: true
     #fragments: true

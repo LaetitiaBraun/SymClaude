@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Story;
 
 use App\DataFixtures\IdentifiantDeDemo;
+use App\DataFixtures\GardeEnvironnement;
 use App\DataFixtures\ProductImageGenerator;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
@@ -66,6 +67,8 @@ final class AppStory extends Story
 
     public function build(): void
     {
+        GardeEnvironnement::verifier($this->environment);
+
         // En test, on ne touche pas aux images de dev : ni purge, ni génération.
         $withImages = 'test' !== $this->environment;
         if ($withImages) {

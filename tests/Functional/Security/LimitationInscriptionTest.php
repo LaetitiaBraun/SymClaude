@@ -76,4 +76,19 @@ final class LimitationInscriptionTest extends WebTestCase
         $this->inscrire($client, self::emailUnique());
         self::assertResponseStatusCodeSame(429, 'Seules les 5 inscriptions valides comptent : la 6e est refusée.');
     }
+
+    #[Test]
+    public function lesTentativesInvalidesSontLimiteesAVingtParHeureEtParIp(): void
+    {
+        $client = static::createClient();
+
+        for ($i = 1; $i <= 20; ++$i) {
+            $this->inscrire($client, self::emailUnique(), 'Confirmation-differente-1!');
+            self::assertResponseStatusCodeSame(422, sprintf('La tentative invalide n°%d est encore validée normalement.', $i));
+        }
+
+        $this->inscrire($client, self::emailUnique(), 'Confirmation-differente-1!');
+        self::assertResponseStatusCodeSame(429, 'La 21e soumission, même invalide, doit être refusée.');
+        self::assertSelectorTextContains('.flash--error', 'Trop de tentatives d’inscription.');
+    }
 }

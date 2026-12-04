@@ -60,7 +60,9 @@ flowchart LR
 | Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails vers Mailpit | En place (`MAILER_DSN`) |
 | Sécurité | `symfony/security-bundle` v7.4.24 | Connexion par formulaire, déconnexion, « se souvenir de moi », rôles, limitation des essais, voters `ORDER_VIEW` et `ORDER_PAY` | En place (étapes 7, 9 et 10) |
 | Formulaires et validation | `symfony/form` v7.4.25, `symfony/validator` v7.4.25 | Inscription, mot de passe oublié, nouveau mot de passe | En place (étape 7) |
-| Limiteur de débit | `symfony/rate-limiter` v7.4.24 | Inscription, mot de passe oublié, renvoi de l'email de vérification | En place (étape 7) |
+| Limiteur de débit | `symfony/rate-limiter` v7.4.24 | Inscription (tentatives et créations), mot de passe oublié, renvoi de l'email de vérification, rapports CSP | En place (étapes 7 et 12) |
+| Politique de sécurité du contenu | `nelmio/security-bundle` v3.9.0 | En-tête CSP par nonce (fonction Twig `csp_nonce()`), en `Report-Only` (ADR 0008). Les autres options du bundle sont désactivées : nginx pose les autres en-têtes | En place (étape 12) ; passage bloquant prévu à l'étape 13 |
+| Son des pianos | Web Audio (API du navigateur), aucune dépendance | Synthèse d'un accord égrené et d'une note tenue, sans fichier audio (`assets/audio/piano.js`) | En place |
 | Vérification d'email | `symfonycasts/verify-email-bundle` v1.18.0 | Lien signé de confirmation de l'adresse | En place (étape 7) |
 | Mot de passe oublié | `symfonycasts/reset-password-bundle` v1.26.1 | Demande et réinitialisation (entité `ResetPasswordRequest`) | En place (étape 7) |
 | Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 6 entités) |
@@ -135,14 +137,25 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `src/Dto/Admin/` | `ActionAdminData` (jeton CSRF des actions) et `AjustementStockData` (variation signée) | En place (étape 11) |
 | `src/Enum/ResultatAdministrationCompte.php` | Issue d'une action sur un compte (effectuée, déjà dans cet état, email non vérifié, auto-rétrogradation, dernier administrateur) | En place (étape 11) |
 | `templates/admin/` (`dashboard`, `confirmation`, `field/`), `templates/bundles/EasyAdminBundle/flash_messages.html.twig` | Tableau de bord, page de confirmation des actions sensibles, surcharge des messages flash (texte échappé) | En place (étape 11) |
-| `tests/` | `Architecture/` (règles de commande), `Unit/Entity/`, `Unit/Enum/`, `Unit/Security/`, `Unit/Service/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente, `CartService`, `CheckoutService`, workflow `order_process` : `Integration/Workflow/`), `Functional/` (catalogue, panier, sécurité, commandes : `Functional/Commande/`) ; base de test `app_test` | En place |
+| `src/Catalogue/VoixDePiano.php`, `src/Twig/VoixDePianoExtension.php` | Longueur du piano (cm) pour la synthèse sonore : première mention « NNN cm » de la description, bornée à 140-310 ; à défaut, valeur stable de 150 à 280 dérivée de l'identifiant. Fonction Twig `longueur_piano(product)` | En place (étape 12) |
+| `assets/audio/piano.js` | Synthèse Web Audio : accord égrené au survol, note tenue du clavier, réverbération générée. État « son » mémorisé (`localStorage`, clé `son`, coupé par défaut) et un seul `AudioContext` par page | En place (étape 12) |
+| `assets/controllers/son_controller.js`, `piano_son_controller.js` | Bouton « son » de l'en-tête (`son`) ; arpège au survol ou au focus des cartes du catalogue (`piano-son`, rien si le son est coupé ou si le clavier de la page est actif) | En place (étape 12) |
+| `assets/controllers/clavier_controller.js`, `templates/catalogue/_clavier.html.twig` | Clavier jouable de la page détail : 49 touches (Do 2 à Do 6), relié au clavier d'ordinateur par position physique (Maj = dièse, espace = pédale, Échap = arrêt), à la souris et au toucher | En place (étape 12) |
+| `src/DataFixtures/PianoCamera.php`, `PianoCanvas.php` | Scène 3D de démo : caméra en perspective (plongée légère, trois quarts) et surface de dessin GD qui projette polygones, segments et boîtes en cm | En place (étape 12) |
+| `src/DataFixtures/GardeEnvironnement.php` | Refuse le chargement des données de démo hors `dev` et `test` (comptes aux mots de passe connus). Appelée par `AppFixtures` et `AppStory` | En place (étape 12) |
+| `src/Controller/RapportCspController.php`, `src/Csp/AssainisseurRapportCsp.php` | Route `POST /csp-rapport` (`app_rapport_csp`) : 204, 413 au-delà de 8 Kio, limite de 30 rapports par minute et par IP. Journal du canal `csp` (`var/log/csp.log` en dev), champs assainis (sans chaîne de requête, sans IP) | En place (étape 12) |
+| `config/packages/nelmio_security.yaml` | Politique CSP de la section `report` (`Content-Security-Policy-Report-Only`), voir ADR 0008 | En place (étape 12) |
+| `public/js/theme-init.js` | Script anti-flash du mode clair ou sombre, classique et synchrone, servi par nginx (remplace l'ancien script en ligne) | En place (étape 12) |
+| `templates/emails/inscription_adresse_existante.*` | Email envoyé au titulaire d'une adresse quand quelqu'un tente de s'inscrire avec elle (§6.5) | En place (étape 12) |
+| `tests/` | `Architecture/` (règles de commande, règle CSP : aucun `style=` hors emails, aucune feuille importée depuis JavaScript), `Unit/Entity/`, `Unit/Enum/`, `Unit/Security/`, `Unit/Service/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente, `CartService`, `CheckoutService`, workflow `order_process` : `Integration/Workflow/`), `Functional/` (catalogue, panier, sécurité, commandes : `Functional/Commande/`) ; base de test `app_test` | En place |
 | `tests/Unit/Entity/` | Tests unitaires des entités (`CategoryTest`, `OrderTest`, `OrderItemTest`, `ProductTest`, `UserTest`) | En place (étapes 4 et 9) |
 
-### Identité visuelle « univers piano » (en place, étapes 6 et 8)
+### Identité visuelle (en place, étapes 6 et 8, design épuré du 2026-12-03)
 
-- **En-tête** (`templates/base.html.twig`, `assets/styles/app.css`) : le haut de la page évoque le piano vu depuis la banquette, avec un cylindre laqué portant le nom de la maison, une bande de feutre et un clavier en CSS (classes `.fallboard`, `.keyboard`).
-- **Palette** (variables `:root` de `assets/styles/app.css`) : épicéa (fond), ivoire (surfaces), laque (texte, en-tête, boutons), feutre (accent, focus), cadre en bronze (`--cadre`). Police Palatino, en pile de polices système.
-- **Images de démo** : silhouettes de piano à queue vu de dessus, dessinées avec GD par `ProductImageGenerator` (`src/DataFixtures/`), sans téléchargement.
+- **En-tête** (`templates/base.html.twig`, `assets/styles/app.css`) : barre fine (`.fallboard`) avec le nom de la maison, la navigation, le bouton « son » et le bouton de mode, puis une fine bande de clavier décorative.
+- **Modes clair et sombre** : le mode du système s'applique par défaut ; le bouton lune/soleil pose `data-theme` sur `<html>` et mémorise le choix (`localStorage`, clé `theme`, `assets/controllers/theme_controller.js`). `public/js/theme-init.js` applique ce choix avant l'affichage. Les couleurs passent par `light-dark()`.
+- **Style** : coins arrondis (variables `--radius-*`), boutons en pilule. Palatino pour les titres et les prix, police système pour le texte. Pas de police distante.
+- **Images de démo** : piano à queue en perspective (trois quarts, couvercle relevé), dessiné avec GD par `ProductImageGenerator` (`src/DataFixtures/`), sans texte ni téléchargement.
 
 ### Dossiers : statut des propositions
 
@@ -351,19 +364,28 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 - **« Se souvenir de moi »** : cookie de 30 jours, signé avec le mot de passe (invalide si le mot de passe change). Case à cocher, jamais forcée.
 - **Limitation des essais** : `login_throttling`, 5 essais par 15 minutes (couple IP et identifiant).
 - **Rôles** : `ROLE_ADMIN` hérite de `ROLE_USER`. Contrôle d'accès (`config/packages/security.yaml`, première règle qui correspond) : `^/admin` réservé à `ROLE_ADMIN` (back-office, étape 11), `^/compte` à `ROLE_USER`, `^/commande` et `^/paiement` à `IS_AUTHENTICATED_FULLY` (un cookie « se souvenir de moi » ne suffit pas pour commander ou payer). Le pare-feu `dev` ne couvre que le profiler et les assets.
-- **Inscription** : `/inscription`. Un lien de confirmation signé est envoyé (`EmailVerifier`, `symfonycasts/verify-email-bundle`) ; le compte reste à `isVerified = false` jusqu'à la confirmation. Renvoi possible depuis `/compte`. Inscription concurrente sur un même email : `EmailDejaUtiliseException`, affichée en erreur de formulaire (422).
+- **Inscription** : `/inscription`. Un lien de confirmation signé est envoyé (`EmailVerifier`, `symfonycasts/verify-email-bundle`) ; le compte reste à `isVerified = false` jusqu'à la confirmation. Renvoi possible depuis `/compte`.
+  - **Réponse neutre** : le message de succès est le même que l'adresse soit libre ou déjà prise. Si elle est prise, `RegistrationService` ne crée pas de compte et envoie à son titulaire l'email `inscription_adresse_existante` (tentative signalée, liens de connexion et de mot de passe oublié). Le temps de réponse est égalisé par un hachage factice.
+  - Le DTO `RegistrationData` ne porte plus de `UniqueEntity` : la vérification d'unicité ne se fait pas dans le formulaire. Une inscription concurrente sur le même email (`EmailDejaUtiliseException`) reçoit le même traitement que l'adresse prise.
+  - Chaque soumission valide ou non consomme le limiteur `inscription_tentatives` avant la validation ; seule une création valide consomme `inscription`.
 - **Mot de passe oublié** : `/mot-de-passe-oublie` (`symfonycasts/reset-password-bundle`, entité `ResetPasswordRequest`). `PasswordResetService` réinitialise le mot de passe dans une transaction. La réponse est identique que l'email existe ou non (anti-énumération).
 - **Accès aux commandes et au paiement** : voters `ORDER_VIEW` (§6.2) et `ORDER_PAY` (§6.3), refus en 404. Les formulaires d'action du paiement sont protégés par CSRF par action et par commande.
-- **Limiteurs** (`config/packages/rate_limiter.yaml`), réponse HTTP 429 :
+- **Limiteurs** (`config/packages/rate_limiter.yaml`), réponse HTTP 429 (sauf `rapport_csp` : 204) :
 
 | Limiteur | Limite | Clé |
 |----------|--------|-----|
-| `inscription` | 5 par heure | IP |
+| `inscription_tentatives` | 20 par heure | IP (chaque soumission, avant validation) |
+| `inscription` | 5 par heure | IP (créations valides seulement) |
 | `mot_de_passe_oublie` | 5 par 15 minutes | IP (quel que soit l'email) |
 | `verification_email` | 3 par heure | Utilisateur |
+| `rapport_csp` | 30 par minute | IP (au-delà : 204 sans journaliser) |
 
 - **Hôtes approuvés** : `framework.trusted_hosts` lit `SYMFONY_TRUSTED_HOSTS` (`.env` ; en dev `^(localhost|127\.0\.0\.1)$`). Côté nginx, un `default_server` renvoie 444 (connexion fermée) hors hôtes attendus, `server_tokens off`, et `expose_php = Off` dans `docker/php/conf.d/dev.ini`.
-- **En-têtes HTTP** (`docker/nginx/security-headers.conf`) : `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. **Prévu avant la préproduction** : CSP complète et HSTS (absents du fichier).
+- **Proxys de confiance** : `framework.trusted_proxies` lit `TRUSTED_PROXIES` (`.env`, vide en dev : l'IP cliente est `REMOTE_ADDR`). Ce paramètre dit à Symfony quels proxys peuvent fournir les en-têtes `X-Forwarded-*` (IP cliente des limiteurs, schéma). **À renseigner en préproduction** (étape 13), selon l'architecture du VPS.
+- **En-têtes HTTP** : nginx (`docker/nginx/security-headers.conf`) pose `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` et `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Politique de contenu (CSP)** : Symfony (`nelmio/security-bundle`) pose `Content-Security-Policy-Report-Only` (ADR 0008). Le nonce change à chaque requête, d'où la pose par Symfony et non par nginx. La politique est `default-src 'none'`, `script-src 'self'` plus le nonce, `style-src 'self'` plus le nonce, `img-src 'self' data:`, `report-uri /csp-rapport`, sans `'unsafe-inline'` ni `data:` dans `script-src`. Un `<script>` en ligne ou une feuille importée depuis JavaScript serait donc bloqué au passage en bloquant (étape 13). Le mode Report-Only ne bloque rien : les violations sont journalisées par `RapportCspController` (canal `csp`). En dev, la barre de débogage ajoute `'unsafe-inline'` à l'en-tête réel : ce détail ne reflète pas la politique de production.
+- **Rapports CSP** : `POST /csp-rapport` (route publique, sans session ni CSRF) ; le corps est assaini par `AssainisseurRapportCsp` (chemin sans chaîne de requête, directive, ressource réduite à son origine, ligne) avant journalisation.
+- **Prévu à l'étape 13** : passage de la politique en bloquant (section `enforce`), `upgrade-insecure-requests`, HSTS, `Permissions-Policy` et `Cross-Origin-Opener-Policy` en TLS, et la réponse à la question de `style-src-attr` (ADR 0008 §6).
 - **Emails** : expéditeur `no-reply@maison-clavier.example` (`config/packages/mailer.yaml`), sujets « Maison Clavier — … ». Routage Messenger `sync` en dev et en test (envoi immédiat) ; `async` ailleurs. L'email de confirmation de commande part dans la transaction du paiement (§6.3) : son passage en asynchrone est prévu en préproduction. `DEFAULT_URI=http://localhost:8000` sert aux URL hors requête HTTP. `default_locale: fr`.
 
 ### 6.6 Back-office EasyAdmin (en place, étape 11)
@@ -426,6 +448,7 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 - **Entités et `readonly`** : jamais de `readonly` sur une propriété Doctrine de type objet (identifiant, date, association) ; l'immuabilité passe par l'encapsulation (écriture dans le constructeur, aucun setter). `readonly` reste permis sur les scalaires immuables, comme le snapshot de `OrderItem`. Garde-fou : test d'architecture (ADR 0005).
 - **Langue** : français pour le code (commentaires, messages), la documentation et les commits.
 - **Montants** : `int` en centimes, jamais `float`.
+- **CSS et JavaScript (ADR 0008)** : ne jamais importer de CSS depuis un module JavaScript (`import './styles/...css'`) : la feuille doit rester un `<link>` dans `base.html.twig`. Pas d'attribut `style=` dans les gabarits (hors `templates/emails/` et surcharges du bundle) ; pour une valeur variable, passer par une donnée (`data-*`) lue par un contrôleur Stimulus, qui pose la propriété avec `style.setProperty()`. Pas de script en ligne : le JavaScript passe par `importmap` (avec nonce) ou par un fichier statique. Garde-fou : `tests/Architecture/RegleCspTest.php`.
 
 Commandes de contrôle (à lancer dans le conteneur `php`) :
 
@@ -461,7 +484,7 @@ Source : `PLAN.md`.
 | 9 | Commande et workflow `order_process` (validation du panier par un compte) | Fait |
 | 10 | Paiement factice (`PaymentGatewayInterface`, `OrderTransitioner`, `OrderPaidSubscriber`, tests fonctionnels) | Fait |
 | 11 | Back-office EasyAdmin (tableau de bord, pianos, catégories, commandes, comptes ; ADR 0007) | En place |
-| 12 | Qualité, sécurité et documentation | Prévu (`docker-setup.md` et cette page déjà rédigés) |
+| 12 | Qualité, sécurité et documentation (CSP en Report-Only par nonce, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En cours (branche `feature/12/qualité-sécurité`) |
 | 13 | CI GitHub Actions et préproduction VPS | Prévu |
 
 ## 9. Documents liés
@@ -476,4 +499,5 @@ Source : `PLAN.md`.
   - [0005 — Propriétés `readonly` des entités et hydratation Doctrine](decisions/0005-readonly-et-hydratation-doctrine.md)
   - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md)
   - [0007 — Back-office EasyAdmin](decisions/0007-back-office.md)
+  - [0008 — Politique de sécurité du contenu (CSP) par nonce](decisions/0008-politique-securite-contenu-csp.md)
 - [Plan de travail](../../PLAN.md) et [README](../../README.md).

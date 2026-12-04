@@ -7,7 +7,7 @@
 {% if _file %}
     <img src="{{ _file|imagine_filter(filter) }}" alt="Piano à queue {{ _name }}" width="{{ width }}" height="{{ height }}" loading="{{ loading|default('lazy') }}">
 {% else %}
-    <div class="placeholder" role="img" aria-label="Pas de photo pour {{ _name }}" style="aspect-ratio: {{ width }} / {{ height }}">
+    <div class="placeholder {{ width == height ? 'placeholder--carre' : 'placeholder--paysage' }}" role="img" aria-label="Pas de photo pour {{ _name }}">
         <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 40h48v6H8zM12 46v10M52 46v10M14 40V22c0-4 4-8 10-8h28c4 0 6 3 6 6v20" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
     </div>
 {% endif %}

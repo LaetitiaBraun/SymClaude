@@ -69,6 +69,10 @@ export default class extends Controller {
         this.blanches = new Map(); // code -> touche blanche
         this.noires = new Map(); // code (de la blanche à gauche) -> touche noire, avec Maj
         this.toucheTargets.forEach((touche) => {
+            // Position de la touche noire posée par le CSSOM (un attribut style serait refusé par la CSP).
+            if (touche.dataset.pos) {
+                touche.style.setProperty('--pos', touche.dataset.pos);
+            }
             if (touche.dataset.code) {
                 this.blanches.set(touche.dataset.code, touche);
             }

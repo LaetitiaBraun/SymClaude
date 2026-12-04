@@ -5,14 +5,20 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
         {# Mode clair ou sombre choisi par la visiteuse : appliqué avant l'affichage pour éviter un flash.
+           Script classique et synchrone (public/js/theme-init.js, couvert par 'self'), placé avant les feuilles de style.
            Sans choix mémorisé, le mode du système s'applique (CSS). Voir assets/controllers/theme_controller.js. #}
-        <script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t}}catch(e){}</script>
+        <script src="/js/theme-init.js"></script>
+        {# Nonce de la politique de sécurité du contenu : lu par Turbo (barre de progression, scripts réactivés). #}
+        <meta name="csp-nonce" content="{{ csp_nonce('script') }}">
         <title>{% block title %}Maison Clavier — Pianos à queue{% endblock %}</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        {# Feuilles de style en <link> (jamais importées depuis JavaScript : voir ADR 0008). #}
+        <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        <link rel="stylesheet" href="{{ asset('@symfony/ux-live-component/live.min.css') }}">
         {% block stylesheets %}{% endblock %}
 
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', {'nonce': csp_nonce('script')}) }}{% endblock %}
         {% endblock %}
     </head>
     <body>

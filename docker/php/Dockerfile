@@ -11,6 +11,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip gd \
     && rm -rf /var/lib/apt/lists/*
 
+# pcov : mesure de couverture de tests. RESERVE AU DEV : cette image n'a pas d'étape `prod`;
+# si une étape `prod` est créée un jour, ne pas y installer pcov.
+RUN pecl install pcov && docker-php-ext-enable pcov
+
 # Composer depuis l'image officielle
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
