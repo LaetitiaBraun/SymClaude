@@ -4,11 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-04 14:04** — Branche `feature/12/qualité-sécurité`. Étapes 0 à 11 terminées ; son, clavier et images 3D committés (`8e2f8bb`). Étape 12 : couverture du paiement, audit de sécurité, corrections (inscription neutre, garde des fixtures, proxies, ports 127.0.0.1), pcov, CSP Report-Only (ADR 0008) et documentation committés (`d72d7f6`). PHPStan (niveau 6, 0 erreur sans baseline) et PHP-CS-Fixer **vérifiés (554/554) mais non committés** : message proposé dans `documentation-dev/2026-12-04_14-18_Etape-12-PHPStan-et-PHP-CS-Fixer.md`. Reste à l'étape 12 : contrôle de la CSP dans le navigateur par l'utilisatrice.
+- **2026-12-04 18:37** — Branche `feature/12/qualité-sécurité` (branche `feature/13/ci-preprod` proposée). Étape 12 terminée et committée (`d72d7f6`, `e5fb709`). Étape 13 : CI GitHub Actions écrite, auditée et corrigée, **vérifiée mais non committée** (avec `PLAN.md` coché pour l'étape 12) : messages dans `documentation-dev/2026-12-04_18-37_Etape-13-CI-GitHub-Actions.md`. Au premier push : surveiller la CI, créer les libellés Dependabot, puis réglages GitHub (`docs/devops/github-actions.md`). Ensuite : préparation de la préproduction sans VPS (image et compose de prod, `php.ini`, nginx TLS/HSTS, création du premier admin, `docs/devops/vps-preprod.md`). Contrôle de la CSP dans le navigateur toujours attendu.
   - **Deux copies du dépôt :** la copie de travail est `~/SymClaude` (WSL, montée dans le conteneur `php`) ; la copie Windows `C:\Users\Laetitia\Desktop\Projet Vente d'instruments de musique\SymClaude` est restée à `ca715ca` (périmée) : ne pas y travailler.
   - **La suite dure de 3 min 40 à 6 min 30 (554 tests le 2026-12-04)** : `timeout 540` pour la commande, `timeout: 600000` pour l'outil Bash, et ne jamais lancer deux suites en parallèle sur `app_test` (recréée automatiquement par `ResetDatabase` si elle manque). Si elle approche 9 min, regrouper les tests d'accès du back-office.
   - Recharger la démo : `docker compose exec php php bin/console doctrine:fixtures:load -n` (vide aussi `public/uploads/products/`). `APP_SECRET` dans `.env.local` (non versionné : à régénérer sur un autre poste avec `openssl rand -hex 32`). Stack : Docker Desktop lancé, puis `docker compose up -d` depuis `~/SymClaude` ; arrêt propre : `docker compose stop` (procédure : `docs/devops/docker-setup.md`). Back-office : `http://localhost:8000/admin` (`admin@example.com` / `password`, connexion par mot de passe exigée).
-  - **Prochaine étape :** fin de l'étape 12 (PHPStan, PHP-CS-Fixer), puis étape 13 (CI et préproduction).
+  - **Prochaine étape :** étape 13 (CI GitHub Actions et préproduction), avec les reports de l'audit listés dans `PLAN.md`.
 
 ## À faire
 
@@ -27,6 +27,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Commande et workflow (étape 9) — `architecte` (ADR 0006) → `dev-symfony` → `testeur` → `verificateur` (2026-12-02)
 - [x] Paiement factice (étape 10) — `dev-symfony` → `testeur` → `auditeur-securite` → `dev-symfony` → `verificateur` (2026-12-03)
 - [x] Back-office EasyAdmin (étape 11) — `architecte` (ADR 0007) → `devops` → `dev-symfony` → `admin-crud` → `dev-symfony` → `testeur` → `auditeur-securite` → `dev-symfony` → `redacteur-docs` + `verificateur` (2026-12-04)
+- [x] Qualité, sécurité et documentation (étape 12) — `testeur` + `auditeur-securite` → `dev-symfony` + `architecte` (ADR 0008) → `devops` (×2) → `dev-symfony` → `redacteur-docs` + `verificateur` → `dev-symfony` (PHPStan, PHP-CS-Fixer) → `verificateur` (2026-12-04)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -95,6 +96,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - Étape 12, outils de qualité (2026-12-04, choix de l'utilisatrice) : **PHPStan** (niveau 6, extensions Symfony et Doctrine) et **PHP-CS-Fixer** (règles Symfony), en dépendances `--dev` ; **en place** (2026-12-04) : `composer phpstan` / `cs` / `cs-fix`, lancés par `verificateur` ; règles `phpdoc_annotation_without_dot` et `php_unit_method_casing` désactivées (PHPDoc français, noms de tests) ; PHPStan exige `var/cache/dev/App_KernelDevDebugContainer.xml` (`cache:warmup` en CI).
 - CSP par nonce (2026-12-04, ADR 0008 **acceptée** le 2026-12-04 telle que proposée) : `nelmio/security-bundle` (CSP seule, nonce par requête, `csp_nonce` reconnu par EasyAdmin, `cache:clear` après installation) ; `default-src 'none'`, `script-src`/`style-src` `'self'` + nonce, jamais `data:` ni `unsafe-*` dans `script-src`, `style-src-attr` absent (repli `'unsafe-inline'` global à l'étape 13 seulement si les rapports l'exigent) ; `importmap_polyfill: false` ; script anti-flash dans `public/js/theme-init.js` synchrone ; CSS en `<link>` (plus d'import CSS en JS) ; clavier en `data-pos` + `style.setProperty` ; rapports `report-uri /csp-rapport` (contrôleur maison, limiteur 30/min/IP, 8 Kio, canal Monolog `csp`, sans chaîne de requête) ; Report-Only à l'étape 12, bloquant à l'étape 13 ; nginx garde `frame-ancestors` et les autres en-têtes, ajoute HSTS (300 s puis 1 an, sans `preload`), `Permissions-Policy`, COOP à l'étape 13.
+
+- Étape 13 (2026-12-04, choix de l'utilisatrice) : CI GitHub Actions **à chaque push et à chaque pull request vers `main`** ; **pas encore de VPS ni de domaine** : préparer tout ce qui ne dépend pas du serveur (image et compose de production, `php.ini`, nginx TLS/HSTS, création du premier admin, `docs/devops/vps-preprod.md`) ; Claude ne se connecte jamais au serveur, l'utilisatrice lance les commandes.
 
 ## Points ouverts
 

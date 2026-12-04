@@ -1,0 +1,41 @@
+# Mises à jour automatiques sous forme de pull requests (documentation : docs/devops/github-actions.md).
+# Écosystème « docker » volontairement absent : les images du Dockerfile ne sont pas encore épinglées (plus tard).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Délai de carence : évite d'adopter une version publiée depuis moins de 3 jours.
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: ["dépendances", "github-actions"]
+    commit-message:
+      prefix: "chore(ci)"
+
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    # extra.symfony.require = 7.4.* : pas de montée majeure de symfony/* (la 8.x sort du cadre LTS).
+    ignore:
+      - dependency-name: "symfony/*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      symfony:
+        patterns: ["symfony/*"]
+      outils-dev:
+        patterns:
+          - "phpstan/*"
+          - "friendsofphp/*"
+          - "zenstruck/*"
+          - "doctrine/doctrine-fixtures-bundle"
+          - "phpunit/*"
+    labels: ["dépendances", "php"]
+    commit-message:
+      prefix: "chore(deps)"
