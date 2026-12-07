@@ -9,7 +9,6 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Uid\Uuid;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\InvalidSignatureException;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
@@ -25,7 +24,7 @@ final class EmailVerifier
 
     public function __construct(
         private readonly VerifyEmailHelperInterface $verifyEmailHelper,
-        private readonly MailerInterface $mailer,
+        private readonly EnvoyeurEmail $envoyeur,
         private readonly UserRepository $users,
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -46,7 +45,7 @@ final class EmailVerifier
                 'expiresAt' => $signature->getExpiresAt(),
             ]);
 
-        $this->mailer->send($email);
+        $this->envoyeur->envoyer($email);
     }
 
     /**

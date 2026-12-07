@@ -56,6 +56,10 @@ final class RegleBackOfficeTest extends TestCase
             if ('Product.php' === $fichier->getFilename() && str_ends_with($fichier->getPath(), 'Entity')) {
                 continue;
             }
+            // Exception : l'installateur de démo fixe le stock initial d'un piano qu'il crée (jamais d'un piano existant).
+            if ('Demo/InstallateurDeDemo.php' === $fichier->getRelativePathname()) {
+                continue;
+            }
             if (str_contains($fichier->getContents(), '->setStock(')) {
                 $fautifs[] = $fichier->getRelativePathname();
             }

@@ -19,6 +19,13 @@ framework:
     asset_mapper:
         importmap_polyfill: false
 
+    # Client HTTP : seul NotCompromisedPassword (haveibeenpwned) l'utilise. Délais courts : une API lente ne doit pas
+    # bloquer l'inscription (skipOnError ignore l'échec). `timeout` = inactivité, `max_duration` = durée totale.
+    http_client:
+        default_options:
+            timeout: 5
+            max_duration: 5
+
     #esi: true
     #fragments: true
 
@@ -27,3 +34,11 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+
+# Sessions de production : fichiers dans le répertoire partagé (`var/share`, volume persistant en préproduction,
+# ADR 0009) plutôt que le /tmp du conteneur : elles survivent aux déploiements.
+when@prod:
+    framework:
+        session:
+            handler_id: session.handler.native_file
+            save_path: '%kernel.share_dir%/sessions'

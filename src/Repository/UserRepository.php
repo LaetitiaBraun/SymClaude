@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Order;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -34,4 +35,28 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->getEntityManager()->persist($user);
         $this->getEntityManager()->flush();
     }
+
+    /**
+     * Comptes « purgeables » : email jamais confirmé, créés avant `$avant`, sans aucune commande,
+     * et qui ne sont pas administrateurs (ADR 0009 § 8). Même condition pour compter et supprimer.
+     */
+    public function countNonConfirmesPurgeables(\DateTimeImmutable $avant): int
+    {
+        return (int) $this->getEntityManager()->createQuery(
+            'SELECT COUNT(u.id) FROM '.User::class.' u WHERE '.self::CONDITION_PURGE
+        )->setParameter('avant', $avant)->setParameter('admin', '%ROLE_ADMIN%')->getSingleScalarResult();
+    }
+
+    /**
+     * @return int nombre de comptes supprimés (les demandes de réinitialisation partent en cascade)
+     */
+    public function supprimerNonConfirmesPurgeables(\DateTimeImmutable $avant): int
+    {
+        return (int) $this->getEntityManager()->createQuery(
+            'DELETE FROM '.User::class.' u WHERE '.self::CONDITION_PURGE
+        )->setParameter('avant', $avant)->setParameter('admin', '%ROLE_ADMIN%')->execute();
+    }
+
+    private const CONDITION_PURGE = 'u.isVerified = false AND u.createdAt < :avant AND u.roles NOT LIKE :admin'
+        .' AND NOT EXISTS (SELECT o.id FROM '.Order::class.' o WHERE o.user = u)';
 }

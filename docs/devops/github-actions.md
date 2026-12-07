@@ -41,6 +41,17 @@ Durée attendue : environ 10 à 15 minutes (la suite PHPUnit seule dure de 4 à 
 - Extension `pcov` : fournie par `coverage: pcov` (plus répétée dans `extensions:`).
 - Limiteurs de débit : cache sur disque, vidé par les tests, rien à configurer.
 
+## Jobs d'image (ADR 0009)
+
+- **`image-pr`** (pull request seulement) : construit les cibles `prod` et `nginx-prod` du `Dockerfile` **sans rien publier** (`push: false`, `load: true`), puis contrôle l'image php : pas de pcov, pas de `bin/phpunit` ni de paquets de dev, code non inscriptible par l'utilisateur d'exécution, `bin/console about` en `prod` avec debug désactivé, et refus de démarrer sans secrets ou avec le mot de passe de base de dev (garde-fou de `docker/php/entrypoint-prod.sh`).
+- **`image`** (push sur `main`, après `ci`) : construit et publie `php-<sha>` et `nginx-<sha>` sur GHCR, avec attestation de provenance (vérifiable sur le serveur : `DEPLOYER_VERIFIER_ATTESTATION=1 scripts/deployer.sh <sha>`).
+  - Un seul paquet GHCR (`ghcr.io/<propriétaire>/<dépôt>`, en minuscules) porte les deux étiquettes. Le serveur déploie par digest (`scripts/deployer.sh`).
+  - Droits d'écriture (`packages: write`, `attestations: write`, `id-token: write`) accordés **à ce job seulement**, et seulement sur `main`.
+  - Le paquet doit être **public** pour que le serveur le télécharge sans jeton (paramètres du paquet sur GitHub, voir [vps-preprod.md](vps-preprod.md) § 6.1). Aucun secret de production n'entre dans GitHub.
+  - Les actions de `docker/*` et `actions/attest-build-provenance` sont épinglées par SHA comme les autres (tableau ci-dessous, à mettre à jour avec Dependabot).
+- Déploiement : aucune étape de la CI ne se connecte au serveur (ADR 0009 § 4) ; le déploiement est lancé à la main par l'exploitante.
+- **BuildKit épinglé** : `setup-buildx` reçoit `driver-opts: image=moby/buildkit:v0.35.1@sha256:…` (sinon il utilise `latest`). Mise à jour : `docker buildx imagetools inspect moby/buildkit:<version>` puis remplacer la version et le digest dans les deux jobs.
+
 ## Lire la couverture
 
 - Résumé : onglet de l'exécution, section « Summary », bloc « Couverture de code (pcov) ».
@@ -85,13 +96,16 @@ Fichier : `.github/dependabot.yml`, exécution hebdomadaire, messages de commit 
 - `github-actions` (répertoire `/`) : toutes les actions regroupées dans une seule pull request (`chore(ci)`).
 - `composer` (`chore(deps)`) : groupes `symfony` (`symfony/*`) et `outils-dev` (`phpstan/*`, `friendsofphp/*`, `zenstruck/*`, `doctrine/doctrine-fixtures-bundle`, `phpunit/*`). Les **montées majeures de `symfony/*` sont ignorées** (`extra.symfony.require: 7.4.*`, LTS).
 - `cooldown.default-days: 3` : une version n'est proposée qu'après trois jours de publication (syntaxe prise en charge par Dependabot ; à retirer si la validation du fichier la refuse).
-- Libellés `dépendances`, `github-actions`, `php` : à créer dans le dépôt s'ils n'existent pas (Issues > Labels).
-- Écosystème `docker` : **plus tard**, quand les images du Dockerfile et de `compose.yaml` seront épinglées.
+- Libellés `dépendances`, `github-actions`, `php`, `docker` : à créer dans le dépôt s'ils n'existent pas (Issues > Labels).
+- `docker` (répertoire `/`) : met à jour les images épinglées par digest du `Dockerfile` (`php:8.5-fpm`, `composer:2`, `nginx:1.30-alpine`) et de `compose.yaml` ; Dependabot propose le tag **et** le digest. Préfixe `chore(docker)`.
+- `docker-compose` (répertoire `/`) : lit les fichiers Compose de la racine. Dependabot reconnaît les noms `compose.yaml` et `compose.yml` ; pour `compose.prod.yaml` et `compose.prod-local.yaml`, la prise en charge n'est pas garantie : vérifier, dans l'onglet *Insights > Dependency graph > Dependabot* (ou la liste des mises à jour), que les images de ces fichiers sont bien suivies. À défaut, relever les digests à la main (voir ci-dessous).
+- Images de `ci.yml` non suivies par Dependabot : le service `database` (`mariadb:11.4@sha256:…`) et l'image BuildKit (`driver-opts` de `setup-buildx-action`, `moby/buildkit:v0.35.1@sha256:…`). À relever à la main, puis à reporter dans `ci.yml` : `docker buildx imagetools inspect <image:tag>` ; un commentaire daté indique le relevé.
 
-## Points ouverts (préproduction)
+## Points ouverts
 
-- **Intégrité des assets d'importmap** : les paquets JavaScript déclarés dans `importmap.php` ne sont pas vérifiés par somme de contrôle (SRI) ; `importmap:audit` ne signale que les failles connues. À traiter pour la préproduction (paquets téléchargés dans `assets/vendor/` et versionnés, ou attributs d'intégrité).
-- Épinglage des images du Dockerfile et de `compose.yaml` (puis Dependabot `docker`).
+- **Intégrité des assets d'importmap** : **résolu** par ADR 0009 § 3. `assets/vendor/` est versionné (le contenu exact des paquets JavaScript est figé dans git) et la construction ne télécharge plus rien. `importmap:audit` reste exécuté en CI pour les failles connues.
+- **Épinglage des images** : **fait** pour le `Dockerfile`, `compose.yaml` et `compose.prod.yaml` (digests). Mailpit est épinglé en `v1.34.1` ; l'étiquette `latest` n'est plus utilisée nulle part.
+- **Réglages GitHub** : le ruleset de `main` (statut requis « Qualité, migrations et tests ») reste à activer après le premier passage vert ; voir la section suivante.
 
 ## Réglages GitHub à faire (par l'utilisatrice)
 

@@ -147,13 +147,16 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 **Agents :** `auditeur-securite` → `devops` → `verificateur`
 
 - [ ] GitHub Actions : installation, lints, PHPStan (après `cache:warmup`), PHP-CS-Fixer (`--dry-run`), `importmap:audit` et `composer audit`, migrations sur une base de test, PHPUnit (couverture pcov) à chaque push / pull request — workflow écrit, audité et corrigé (`8f8083c`, `docs/devops/github-actions.md`) ; **à cocher après le premier passage vert sur GitHub**, puis réglages GitHub (protection de `main`, Dependabot).
-- [ ] Déploiement sur VPS de préproduction (`docs/devops/vps-preprod.md`), avec les reports de l'audit de l'étape 12 :
-  - [ ] IP réelle et schéma derrière le proxy inverse (`TRUSTED_PROXIES`, `X-Forwarded-*` par nginx, limiteurs partagés) ;
-  - [ ] environnement verrouillé : `APP_ENV=prod`, `APP_DEBUG=0`, `composer install --no-dev`, premier administrateur créé par commande console, liste de contrôle ;
-  - [ ] `php.ini` de production (étape `prod` du Dockerfile, sans pcov) ;
-  - [ ] CSP bloquante (décision sur `style-src-attr` d'après les rapports), HSTS, `Permissions-Policy`, COOP (ADR 0008) ;
-  - [ ] droits des fichiers (umask 0022), jetons hors des journaux, envoi asynchrone des emails (worker Messenger), images Docker épinglées ;
-  - [ ] limites de la démo publique (paiement simulé) — décision de l'utilisatrice.
+- [x] Préparation de la préproduction sans VPS (ADR 0009, amendée le 2026-12-07 ; `docs/devops/vps-preprod.md`), avec les reports de l'audit de l'étape 12 — `verificateur` OK le 2026-12-07 (613 tests) :
+  - [x] IP réelle et schéma : nginx termine TLS et parle FastCGI directement, `TRUSTED_PROXIES` vide, limiteurs et sessions partagés dans `var/share` ;
+  - [x] environnement verrouillé : `APP_ENV=prod`, `APP_DEBUG=0` imposés par `compose.prod.yaml` et l'entrypoint, `composer install --no-dev`, premier administrateur par `app:admin:creer`, liste de contrôle ;
+  - [x] `php.ini` de production (étape `prod` du `Dockerfile` à la racine, sans pcov) ;
+  - [x] CSP bloquante (pas de `style-src-attr`, nonce de style pour Turbo), HSTS, `Permissions-Policy`, COOP ;
+  - [x] umask 0022, jetons hors des journaux, emails asynchrones (worker Messenger), images épinglées par digest ;
+  - [x] limites de la démo : 10 commandes et 20 paiements par heure et par compte, 2 exemplaires par ligne, quota de 3 exemplaires payés par compte et par 24 h, stock remis toutes les heures, bandeau et `noindex`, purge des comptes non confirmés à 7 jours ;
+  - [x] image publiée sur GHCR par la CI (job `image`, après fusion dans `main`), construite et contrôlée sur chaque pull request (job `image-pr`) ; scripts de déploiement, sauvegarde (restic) et restauration ; audit de sécurité A8 corrigé.
+- [ ] Mentions légales et page d'information sur les données personnelles (nom de l'éditrice à fournir par l'utilisatrice).
+- [ ] Mise en service sur le VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md`.
 
 ## Plus tard
 

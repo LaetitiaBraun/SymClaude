@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Story;
 
 use App\DataFixtures\GardeEnvironnement;
-use App\DataFixtures\IdentifiantDeDemo;
-use App\DataFixtures\ProductImageGenerator;
+use App\Demo\CatalogueDeDemo;
+use App\Demo\IdentifiantDeDemo;
+use App\Demo\ProductImageGenerator;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
@@ -37,25 +38,6 @@ use function Zenstruck\Foundry\force;
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
 {
-    /**
-     * Catalogue : [nom, type, longueur en cm, finition, prix en centimes, stock, actif].
-     * Marques fictives uniquement.
-     */
-    private const PIANOS = [
-        ['Maison Valdorne Petit Crapaud', 'Crapaud', 148, 'noir laqué brillant', 1_650_000, 4, true],
-        ['Atelier Kerlouan K155', 'Crapaud', 155, 'noyer satiné', 1_890_000, 3, true],
-        ['Montclair M175', 'Quart de queue', 175, 'noir laqué brillant', 2_790_000, 2, true],
-        ['Harmonia Bellevue HB185', 'Quart de queue', 185, 'acajou verni', 3_250_000, 5, true],
-        ['Orfèvre & Fils Opale 188', 'Quart de queue', 188, 'blanc laqué', 3_890_000, 0, true],
-        ['Maison Valdorne Cadence 200', 'Demi-queue', 200, 'noir laqué brillant', 5_490_000, 2, true],
-        ['Atelier Kerlouan K212', 'Demi-queue', 212, 'palissandre poli', 6_950_000, 1, true],
-        ['Montclair M226', 'Trois-quarts de queue', 226, 'acajou de Cuba verni', 8_900_000, 1, true],
-        ['Harmonia Bellevue HB235', 'Trois-quarts de queue', 235, 'noyer ancien satiné', 10_400_000, 3, true],
-        ['Orfèvre & Fils Prestige 275', 'Grand queue de concert', 275, 'noir laqué brillant', 14_800_000, 1, true],
-        ['Maison Valdorne Concerto 280', 'Grand queue de concert', 280, 'ébène poli', 18_000_000, 1, true],
-        ['Montclair M170 Héritage (série épuisée)', 'Quart de queue', 170, 'acajou ciré', 2_450_000, 0, false],
-    ];
-
     public function __construct(
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
@@ -76,31 +58,26 @@ final class AppStory extends Story
         }
 
         // Une seule catégorie.
-        $category = CategoryFactory::createOne(['name' => 'Pianos à queue']);
+        $category = CategoryFactory::createOne(['name' => CatalogueDeDemo::CATEGORIE]);
 
         /** @var array<string, \App\Entity\Product> $produits indexés par nom */
         $produits = [];
-        foreach (self::PIANOS as $rang => [$name, $type, $length, $finish, $price, $stock, $active]) {
+        foreach (CatalogueDeDemo::pianos() as $piano) {
             $attributes = [
                 // Identifiant stable d'un rechargement à l'autre (force() : affectation par réflexion).
-                'id' => force(IdentifiantDeDemo::uuidV7($name, $rang)),
-                'name' => $name,
-                'description' => \sprintf(
-                    '%s de %d cm, finition %s. Instrument de facture soignée, mécanique réglée en atelier et livré accordé. Garantie 5 ans.',
-                    $type,
-                    $length,
-                    $finish,
-                ),
-                'priceInCents' => $price,
-                'stock' => $stock,
-                'active' => $active,
+                'id' => force($piano->id()),
+                'name' => $piano->nom,
+                'description' => $piano->description(),
+                'priceInCents' => $piano->prixEnCentimes,
+                'stock' => $piano->stock,
+                'active' => $piano->actif,
                 'category' => $category,
             ];
             if ($withImages) {
                 // Vich copie ce fichier temporaire dans public/uploads/products/ au flush.
-                $attributes['imageFile'] = $this->imageGenerator->generate($length, $finish);
+                $attributes['imageFile'] = $this->imageGenerator->generate($piano->longueurCm, $piano->finition);
             }
-            $produits[$name] = ProductFactory::createOne($attributes);
+            $produits[$piano->nom] = ProductFactory::createOne($attributes);
         }
 
         UserFactory::new()->admin()->create(['email' => 'admin@example.com']);

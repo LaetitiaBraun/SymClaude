@@ -1,0 +1,40 @@
+# Essai LOCAL de la pile de production (ADR 0009 § 10, A6) : surcharge de compose.prod.yaml.
+# Utilisation : scripts/prod-local.sh (préparer / demarrer / arreter). Ne touche JAMAIS à la stack de dev :
+# nom de projet distinct (donc réseaux, conteneurs et volumes distincts), ports 8088/8443/8026 sur 127.0.0.1.
+#
+# Contenu généré par scripts/prod-local.sh dans var/prod-local/ (ignoré par git) : certificat auto-signé,
+# secrets aléatoires propres à cet essai, deploiement.env.
+name: maison-clavier-prod-local
+
+services:
+  nginx:
+    # Remplace (et non complète) les ports 80 et 443 du fichier de production.
+    ports: !override
+      - "127.0.0.1:8088:80"
+      - "127.0.0.1:8443:443"
+
+  # PROD_LOCAL=1 : exception EXPLICITE au garde-fou de docker/php/entrypoint-prod.sh, qui refuse sinon « localhost » et
+  # Mailpit (valeurs de développement). Posée ici et nulle part ailleurs : jamais dans compose.prod.yaml ni secrets.env.
+  php:
+    environment:
+      PROD_LOCAL: "1"
+    env_file: !override
+      - ./var/prod-local/secrets.env
+
+  worker:
+    environment:
+      PROD_LOCAL: "1"
+    env_file: !override
+      - ./var/prod-local/secrets.env
+
+  database:
+    env_file: !override
+      - ./var/prod-local/secrets-db.env
+
+  # Remplace le SMTP d'un fournisseur : tous les emails de l'essai arrivent dans Mailpit (http://127.0.0.1:8026).
+  mailer:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    networks: [web]
+    ports:
+      - "127.0.0.1:8026:8025"
+    restart: unless-stopped

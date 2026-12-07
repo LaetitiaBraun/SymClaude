@@ -20,6 +20,8 @@ Plateforme e-commerce factice (sandbox et démonstrateur technique) qui présent
 
 ## 2. Vue d'ensemble technique
 
+Schéma de la stack de développement (`compose.yaml`) ; la préproduction suit le tableau ci-dessous.
+
 ```mermaid
 flowchart LR
     Nav["Navigateur"] -->|HTTP :8000| Nginx["nginx<br/>(sert public/, fichiers statiques)"]
@@ -35,8 +37,18 @@ flowchart LR
 - Nginx ne contient pas de PHP : il transmet les scripts à PHP-FPM. Le code est monté dans les deux conteneurs.
 - Les images produits sont stockées sur le disque (`public/uploads/products/`), seul leur nom est en base.
 - Les détails d'infrastructure (services, ports, variables, volumes, commandes) sont dans [docker-setup.md](../devops/docker-setup.md) : ce document ne les répète pas.
-- Déploiement de préproduction sur VPS : prévu (étape 13), [vps-preprod.md](../devops/vps-preprod.md) à rédiger.
-- CI GitHub Actions : prévue (étape 13), [github-actions.md](../devops/github-actions.md) à rédiger.
+- CI GitHub Actions : **en place** (étape 13), [github-actions.md](../devops/github-actions.md) : lints, PHPStan, PHP-CS-Fixer, audits, migrations sur base vierge, tests avec couverture, et image de production publiée sur GHCR à chaque `main`.
+- Préproduction sur VPS : **fichiers et procédure en place** (étape 13), [vps-preprod.md](../devops/vps-preprod.md) ; **serveur et domaine : prévus** (pas encore commandés).
+
+### Préproduction (ADR 0009)
+
+| Élément | Rôle | État |
+|---------|------|------|
+| `compose.prod.yaml` | Stack autonome : `nginx` (TLS, seuls ports publiés : 80 et 443), `php` (php-fpm), `worker` (`messenger:consume async`), `database` (MariaDB, réseau interne `donnees`) | En place (fichier) |
+| `Dockerfile`, cibles `prod` et `nginx-prod` | Images construites par GitHub Actions (job `image`, sur `main`) et publiées sur GHCR par SHA ; aucun code source sur le serveur | En place |
+| `scripts/` | `deployer.sh` (sauvegarde, migrations, bascule, contrôles), `sauvegarder.sh` et `restaurer.sh` (base et images, envoi chiffré restic), `test-fumee.sh`, `prod-local.sh` (essai local) | En place |
+| Sessions, limiteurs et cache | Dans `var/share`, volume partagé par `php` et `worker` : pas de Redis (un seul conteneur `php`) | En place |
+| Serveur VPS et nom de domaine | Pas encore commandés : l'exploitante lance les commandes, Claude ne se connecte jamais au serveur | Prévu |
 
 ## 3. Stack applicative
 
@@ -45,7 +57,7 @@ flowchart LR
 | PHP | `>= 8.5` (`composer.json`), image `php:8.5-fpm` | Langage. `declare(strict_types=1);` dans chaque fichier PHP | En place |
 | Symfony (framework, console, etc.) | 7.4 LTS, `symfony/framework-bundle` v7.4.24 (lock) | Squelette `--webapp` | En place |
 | Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (6 entités) |
-| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (2 migrations : `Version20261202093723`, `Version20261202105655` pour l'authentification ; aucune migration à l'étape 9) |
+| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (3 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13)) |
 | AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
 | Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
 | UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
@@ -56,19 +68,20 @@ flowchart LR
 | EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office : tableau de bord et CRUD (§6.6) | En place (étape 11) |
 | Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` (`config/packages/workflow.yaml`) | En place (étape 9) |
 | Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
-| Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` configuré (`MESSENGER_TRANSPORT_DSN`), table `messenger_messages` | En place (aucun message) |
-| Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails vers Mailpit | En place (`MAILER_DSN`) |
+| Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` (table `messenger_messages`, `MESSENGER_TRANSPORT_DSN`). Emails asynchrones en production et préproduction : service `worker` (`messenger:consume async`). Envoi immédiat (`sync`) en dev et en test | En place (étape 13) |
+| Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails : Mailpit en dev, fournisseur SMTP en préproduction (`MAILER_DSN` dans `secrets.env`) | En place |
+| Commandes console d'exploitation | `src/Command/` | `app:demo:installer`, `app:demo:reinitialiser-stock`, `app:admin:creer`, `app:comptes:purger-non-confirmes` (ADR 0009 § 7 à 9) | En place (étape 13) |
 | Sécurité | `symfony/security-bundle` v7.4.24 | Connexion par formulaire, déconnexion, « se souvenir de moi », rôles, limitation des essais, voters `ORDER_VIEW` et `ORDER_PAY` | En place (étapes 7, 9 et 10) |
 | Formulaires et validation | `symfony/form` v7.4.25, `symfony/validator` v7.4.25 | Inscription, mot de passe oublié, nouveau mot de passe | En place (étape 7) |
-| Limiteur de débit | `symfony/rate-limiter` v7.4.24 | Inscription (tentatives et créations), mot de passe oublié, renvoi de l'email de vérification, rapports CSP | En place (étapes 7 et 12) |
-| Politique de sécurité du contenu | `nelmio/security-bundle` v3.9.0 | En-tête CSP par nonce (fonction Twig `csp_nonce()`), en `Report-Only` (ADR 0008). Les autres options du bundle sont désactivées : nginx pose les autres en-têtes | En place (étape 12) ; passage bloquant prévu à l'étape 13 |
+| Limiteur de débit | `symfony/rate-limiter` v7.4.24 | Inscription (tentatives et créations), mot de passe oublié, renvoi de l'email de vérification, rapports CSP ; limites de la démo par compte (commande, paiement simulé) | En place (étapes 7, 12 et 13) |
+| Politique de sécurité du contenu | `nelmio/security-bundle` v3.9.0 | En-tête CSP par nonce (fonction Twig `csp_nonce()`), **bloquante** (`enforce`) dans tous les environnements (ADR 0008, 0009 § 2). Les autres options du bundle sont désactivées : nginx pose les autres en-têtes | En place (étapes 12 et 13) |
 | Son des pianos | Web Audio (API du navigateur), aucune dépendance | Synthèse d'un accord égrené et d'une note tenue, sans fichier audio (`assets/audio/piano.js`) | En place |
 | Vérification d'email | `symfonycasts/verify-email-bundle` v1.18.0 | Lien signé de confirmation de l'adresse | En place (étape 7) |
 | Mot de passe oublié | `symfonycasts/reset-password-bundle` v1.26.1 | Demande et réinitialisation (entité `ResetPasswordRequest`) | En place (étape 7) |
 | Symfony UID | `symfony/uid` v7.4.21 | Identifiants `UuidV7` | En place (dans les 6 entités) |
 | Fixtures | `doctrine/doctrine-fixtures-bundle` 4.3.1 (dev/test) | Chargement des données de démo | En place (`AppFixtures` charge `AppStory`) |
 | Foundry | `zenstruck/foundry` v2.17.1 (dev/test) | Factories et stories de démo | En place (4 factories : `CategoryFactory`, `ProductFactory`, `UserFactory`, `OrderFactory` ; `AppStory`) |
-| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (282 tests, 1124 assertions au 2026-12-03 : unitaires, intégration, architecture, fonctionnels du catalogue, du panier, de la sécurité, des commandes et du paiement ; base `app_test`) |
+| PHPUnit | `phpunit/phpunit` ^13.4 (dev) | Tests | En place (554 tests au 2026-12-04, selon `.claude/MEMORY.md` : unitaires, intégration, architecture, fonctionnels ; base `app_test`) |
 
 L'authentification (étape 7) est configurée dans `config/packages/security.yaml` : fournisseur Doctrine sur `User` par email, `form_login`, déconnexion, « se souvenir de moi », contrôle d'accès par rôle (détail en §6.5).
 
@@ -121,14 +134,25 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `src/Entity/` | 6 entités : `Category`, `Order`, `OrderItem`, `Product`, `ResetPasswordRequest`, `User` | En place (étapes 4, 7 et 9) |
 | `src/Repository/` | 5 repositories Doctrine : `CategoryRepository`, `OrderRepository` (`findForUserPaginated()` pour l'historique, `findLatestForUser()` pour « Mon compte », étape 9), `ProductRepository` (dont `findActiveByIds`, étape 8), `ResetPasswordRequestRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étapes 4, 7, 8 et 9) |
 | `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande (`cart` à `refunded`), méthode `label()` en français pour l'affichage | En place (étapes 4 et 9) |
-| `src/DataFixtures/AppFixtures.php` | Fixtures Doctrine, charge `AppStory` ; `ProductImageGenerator` (images GD de démo) à côté | En place |
-| `src/Story/AppStory.php` | Story Foundry de démo (catégorie « Pianos à queue », 12 produits, admin + 2 clients, 4 commandes de démo pour un client, purge des images) | En place (étapes 5 et 9) |
+| `src/DataFixtures/AppFixtures.php`, `GardeEnvironnement.php` | Fixtures Doctrine (dev et test seulement) : `AppFixtures` charge `AppStory` ; `GardeEnvironnement` refuse tout autre environnement | En place |
+| `src/Story/AppStory.php` | Story Foundry de démo (catégorie « Pianos à queue », 12 pianos du catalogue `App\Demo\CatalogueDeDemo`, admin + 2 clients, 4 commandes de démo pour un client) | En place (étapes 5, 9 et 13) |
+| `src/Demo/` | Démonstration, hors `DataFixtures` (dépendances GD et Vich seulement, donc présentes en production) : `CatalogueDeDemo` (12 pianos, prix en centimes `int`), `InstallateurDeDemo` (`app:demo:installer`, idempotent, sans compte), `ReinitialisationStockDeDemo` (remise à niveau des seuls pianos de démo), `ProductImageGenerator`, `PianoCamera`, `PianoCanvas` (images GD), `IdentifiantDeDemo` (UUIDv7 déterministes) | En place (étape 13, ADR 0009 § 7) |
+| `src/Command/` | `app:demo:installer`, `app:demo:reinitialiser-stock` (cron horaire), `app:admin:creer <email> [--aleatoire]` (mot de passe saisi masqué, ou généré et affiché une fois), `app:comptes:purger-non-confirmes [--jours=7] [--dry-run]` (cron 4 h 30) | En place (étape 13) |
+| `src/Service/QuotaDemoService.php`, `src/Exception/QuotaDemoDepasseException.php` | Quota de la démo : 3 exemplaires payés par compte sur 24 h glissantes (`customer_order.paid_at`), vérifié à la commande (`CheckoutService`) et au paiement (`OrderPaidSubscriber`, sous verrou du compte) | En place (étape 13) |
+| `src/EventSubscriber/LimitesDeDemoSubscriber.php`, `NonIndexationDemoSubscriber.php` | Limites par compte (validation de commande et actions de paiement, réponse 429) ; en-tête `X-Robots-Tag: noindex, nofollow` | En place (étape 13) |
+| `src/Service/EnvoyeurEmail.php` | Rend le corps d'un `TemplatedEmail` avant envoi : contexte vidé, aucune entité dans le message Messenger. Utilisé par tous les services d'email | En place (étape 13) |
+| `src/Service/PurgeComptesNonConfirmes.php` | Suppression des comptes non confirmés depuis plus de N jours, hors comptes avec commande et hors administrateurs | En place (étape 13) |
+| `src/Service/Admin/CreationAdministrateur.php`, `src/Exception/CreationAdministrateurException.php` | Création d'un compte administrateur (email vérifié, règles de mot de passe de l'inscription) pour `app:admin:creer` | En place (étape 13) |
+| `src/Validator/MotDePasseRobuste.php` | Règles communes à tout mot de passe choisi (inscription, réinitialisation, création d'administrateur par `CreationAdministrateur`) | En place (étape 13) |
+| `src/Log/MasqueJetonsProcessor.php` | Processeur Monolog (production) : masque les jetons dans les journaux (chaîne de requête, `token`, `signature`, segment `/reinitialiser/{token}`) | En place (étape 13) |
+| `Dockerfile`, `.dockerignore`, `compose.prod.yaml`, `compose.prod-local.yaml`, `docker/php/entrypoint-prod.sh`, `docker/php/fpm/zz-prod.conf`, `docker/php/conf.d/prod.ini`, `docker/nginx/prod/` | Images et stack de préproduction (§ 2 et [vps-preprod.md](../devops/vps-preprod.md)) | En place (étape 13) |
+| `scripts/` | Exploitation : `deployer.sh`, `sauvegarder.sh`, `restaurer.sh`, `test-fumee.sh`, `prod-local.sh`, `lib.sh`, `crontab.exemple`. ADR 0009 prévoyait `docker/prod/` : le dossier retenu est `scripts/` | En place (étape 13) |
 | `templates/base.html.twig`, `templates/catalogue/`, `templates/bundles/TwigBundle/Exception/error404.html.twig` | Layout « Maison Clavier » (fr, messages flash, aucun CDN), pages liste et détail, page 404 | En place (étape 6) |
 | `templates/commande/recapitulatif.html.twig` | Récapitulatif avant validation : lignes, total, formulaire POST (CSRF, empreinte) ; avis de confirmation d'adresse si elle manque | En place (étape 9) |
 | `templates/account/commande.html.twig`, `commandes.html.twig`, `_orders_table.html.twig` | Détail d'une commande (lignes issues du snapshot, bloc « Paiement » si `pay` possible), historique paginé, tableau partagé avec « Mon compte » | En place (étape 9) |
 | `assets/styles/app.css` | CSS maison : variables, mode sombre, grille responsive, focus visible | En place (étape 6) |
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
-| `migrations/` | 2 migrations : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4 et 7) |
+| `migrations/` | 3 migrations (la troisième, `Version20261207091341`, ajoute `customer_order.paid_at`, étape 13) : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4 et 7) |
 | `public/uploads/products/` | Dossier des images produits | En place |
 | `src/Controller/Admin/` | Back-office EasyAdmin : `DashboardController` (`/admin`, compteurs), `ProductCrudController` (`/admin/pianos`), `CategoryCrudController` (`/admin/categories`), `OrderCrudController` (`/admin/commandes`), `UserCrudController` (`/admin/comptes`), trait `ActionAdminTrait` (jeton CSRF, délégation au service, redirection 303). Chaque classe porte `#[IsGranted('ROLE_ADMIN')]` | En place (étape 11) |
 | `src/Service/Admin/` | `StockAdjuster` (ajustement atomique du stock), `AdministrationComptes` (rôles et email vérifié, dernier administrateur protégé), `ApercuRemboursement` (lignes remises en stock ou ignorées, affiché avant confirmation) | En place (étape 11) |
@@ -141,10 +165,9 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `assets/audio/piano.js` | Synthèse Web Audio : accord égrené au survol, note tenue du clavier, réverbération générée. État « son » mémorisé (`localStorage`, clé `son`, coupé par défaut) et un seul `AudioContext` par page | En place (étape 12) |
 | `assets/controllers/son_controller.js`, `piano_son_controller.js` | Bouton « son » de l'en-tête (`son`) ; arpège au survol ou au focus des cartes du catalogue (`piano-son`, rien si le son est coupé ou si le clavier de la page est actif) | En place (étape 12) |
 | `assets/controllers/clavier_controller.js`, `templates/catalogue/_clavier.html.twig` | Clavier jouable de la page détail : 49 touches (Do 2 à Do 6), relié au clavier d'ordinateur par position physique (Maj = dièse, espace = pédale, Échap = arrêt), à la souris et au toucher | En place (étape 12) |
-| `src/DataFixtures/PianoCamera.php`, `PianoCanvas.php` | Scène 3D de démo : caméra en perspective (plongée légère, trois quarts) et surface de dessin GD qui projette polygones, segments et boîtes en cm | En place (étape 12) |
-| `src/DataFixtures/GardeEnvironnement.php` | Refuse le chargement des données de démo hors `dev` et `test` (comptes aux mots de passe connus). Appelée par `AppFixtures` et `AppStory` | En place (étape 12) |
+| `src/Demo/PianoCamera.php`, `PianoCanvas.php` | Scène 3D de démo : caméra en perspective (plongée légère, trois quarts) et surface de dessin GD qui projette polygones, segments et boîtes en cm. Déplacées de `DataFixtures` vers `Demo` à l'étape 13 | En place (étapes 12 et 13) |
 | `src/Controller/RapportCspController.php`, `src/Csp/AssainisseurRapportCsp.php` | Route `POST /csp-rapport` (`app_rapport_csp`) : 204, 413 au-delà de 8 Kio, limite de 30 rapports par minute et par IP. Journal du canal `csp` (`var/log/csp.log` en dev), champs assainis (sans chaîne de requête, sans IP) | En place (étape 12) |
-| `config/packages/nelmio_security.yaml` | Politique CSP de la section `report` (`Content-Security-Policy-Report-Only`), voir ADR 0008 | En place (étape 12) |
+| `config/packages/nelmio_security.yaml` | Politique CSP de la section `enforce` (`Content-Security-Policy`, bloquante), voir ADR 0008 et 0009 § 2 ; `upgrade-insecure-requests` en `when@prod` seulement | En place (étapes 12 et 13) |
 | `public/js/theme-init.js` | Script anti-flash du mode clair ou sombre, classique et synchrone, servi par nginx (remplace l'ancien script en ligne) | En place (étape 12) |
 | `templates/emails/inscription_adresse_existante.*` | Email envoyé au titulaire d'une adresse quand quelqu'un tente de s'inscrire avec elle (§6.5) | En place (étape 12) |
 | `tests/` | `Architecture/` (règles de commande, règle CSP : aucun `style=` hors emails, aucune feuille importée depuis JavaScript), `Unit/Entity/`, `Unit/Enum/`, `Unit/Security/`, `Unit/Service/`, `Unit/Twig/`, `Integration/` (story, chargement différé, `refresh()`, inscription concurrente, `CartService`, `CheckoutService`, workflow `order_process` : `Integration/Workflow/`), `Functional/` (catalogue, panier, sécurité, commandes : `Functional/Commande/`) ; base de test `app_test` | En place |
@@ -155,7 +178,7 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 - **En-tête** (`templates/base.html.twig`, `assets/styles/app.css`) : barre fine (`.fallboard`) avec le nom de la maison, la navigation, le bouton « son » et le bouton de mode, puis une fine bande de clavier décorative.
 - **Modes clair et sombre** : le mode du système s'applique par défaut ; le bouton lune/soleil pose `data-theme` sur `<html>` et mémorise le choix (`localStorage`, clé `theme`, `assets/controllers/theme_controller.js`). `public/js/theme-init.js` applique ce choix avant l'affichage. Les couleurs passent par `light-dark()`.
 - **Style** : coins arrondis (variables `--radius-*`), boutons en pilule. Palatino pour les titres et les prix, police système pour le texte. Pas de police distante.
-- **Images de démo** : piano à queue en perspective (trois quarts, couvercle relevé), dessiné avec GD par `ProductImageGenerator` (`src/DataFixtures/`), sans texte ni téléchargement.
+- **Images de démo** : piano à queue en perspective (trois quarts, couvercle relevé), dessiné avec GD par `ProductImageGenerator` (`src/Demo/`), sans texte ni téléchargement.
 
 ### Dossiers : statut des propositions
 
@@ -179,7 +202,7 @@ Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelet
 | Entité (table) | Identifiant | Points clés | État |
 |----------------|-------------|-------------|------|
 | `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté au paiement, étape 10 ; remis en stock au remboursement et ajusté par le back-office, étape 11 ; colonne `updatable: false`, voir `database-schema.md`), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étape 4) |
-| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006) | En place (étapes 4 et 9) |
+| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006). Date de paiement `paid_at`, posée au passage à `paid` (quota de la démo) | En place (étapes 4, 9 et 13) |
 | `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat. Créé seulement par `Order::addItem()` | En place (étapes 4 et 9) |
 | `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe, `isVerified` (confirmation de l'email) | En place (étapes 4 et 7) |
 | `ResetPasswordRequest` (`reset_password_request`) | UUIDv7 | Demande de réinitialisation : sélecteur et jeton haché, expiration, compte lié (`CASCADE`) | En place (étape 7) |
@@ -289,7 +312,7 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 
 **Concurrence (en place pour le checkout et le paiement)** :
 
-- Double soumission de « Valider » : le verrou de session natif de PHP sérialise les deux requêtes ; la seconde lit un panier déjà vidé et est redirigée vers l'historique avec le message « Votre commande a déjà été enregistrée ». Risque résiduel avec un gestionnaire de session sans verrou (Redis, préproduction) : une seconde commande `pending_payment` peut apparaître, sans conséquence faute de réservation (ADR 0006, à revoir à l'étape 13).
+- Double soumission de « Valider » : le verrou de session natif de PHP sérialise les deux requêtes ; la seconde lit un panier déjà vidé et est redirigée vers l'historique avec le message « Votre commande a déjà été enregistrée ». La préproduction garde les sessions en fichiers (`var/share/sessions`, verrou natif de PHP) : même protection, sans Redis. Sans verrou de session, une seconde commande `pending_payment` pourrait apparaître, sans conséquence faute de réservation (ADR 0006).
 - Stock au paiement (étape 10, en place) : décrément atomique `UPDATE product SET stock = stock - :q WHERE id = :id AND active = 1 AND stock >= :q`, sans réservation au checkout. Une cliente peut donc voir sa commande annulée au paiement si quelqu'un a payé avant elle (§6.3).
 - Transitions concurrentes sur une même commande (étape 10, en place) : verrou pessimiste (`refresh(..., PESSIMISTIC_WRITE)`) dans `OrderTransitioner` (§6.3).
 
@@ -332,8 +355,10 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 
 **Effets de `workflow.order_process.completed.pay`** (`App\EventSubscriber\OrderPaidSubscriber`, dans la transaction) :
 
-1. **Décrément du stock** (priorité 10) : une requête par ligne, `UPDATE product SET stock = stock - :q WHERE id = :id AND active = 1 AND stock >= :q`, lignes triées par produit pour éviter les interblocages. Un produit retiré du catalogue pendant l'attente n'est pas vendu. Si une ligne ne passe pas, `StockInsuffisantException` annule tout le paiement.
-2. **Email de confirmation** (priorité -10) : `OrderConfirmationMailer`, lignes issues du snapshot, lien construit sur `DEFAULT_URI`. Un échec d'envoi est journalisé sans annuler le paiement. Dans Mailpit en dev ; l'envoi reste synchrone dans la transaction (ADR 0006 §5, choix de l'utilisatrice).
+1. **Quota de la démo** (`verifierLeQuota`, priorité la plus haute) : 3 exemplaires payés par compte sur 24 h glissantes, revérifié sous verrou du compte (`FOR UPDATE`) ; dépassement : `QuotaDemoDepasseException`, aucun décrément (§ 6.7).
+2. **Décrément du stock** (priorité 10) : une requête par ligne, `UPDATE product SET stock = stock - :q WHERE id = :id AND active = 1 AND stock >= :q`, lignes triées par produit pour éviter les interblocages. Un produit retiré du catalogue pendant l'attente n'est pas vendu. Si une ligne ne passe pas, `StockInsuffisantException` annule tout le paiement.
+3. **Email de confirmation** (priorité -10) : `OrderConfirmationMailer`, lignes issues du snapshot, lien construit sur `DEFAULT_URI`. Un échec d'envoi est journalisé sans annuler le paiement. Le message est **inséré dans la file Messenger** dans la transaction du paiement : il n'est envoyé que si la transaction est validée, et le worker l'envoie ensuite (ADR 0009 § 6). En dev et en test, l'envoi est immédiat (`sync`).
+4. `paid_at` : posé une fois au passage à `paid` (`Order::setMarking()`), sauf contexte `sans_effets` (commandes de démo) ; il sert au quota.
 - Contexte `sans_effets` (`OrderContext::SANS_EFFETS`) : les fabriques de démo et de test passent cette clé, et l'abonné ne fait alors ni décrément ni envoi.
 
 **Service** (`App\Service\OrderPaymentService::payer()`, renvoie `App\Enum\PaymentOutcome`) :
@@ -350,7 +375,7 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 **Évolution prévue** (« Plus tard », non implémenté) :
 
 - Passerelle Stripe en mode test via le composant `Webhook` de Symfony : une implémentation de `PaymentGatewayInterface` appellerait la transition `pay` depuis un webhook, en passant par `OrderTransitioner`, sans modifier les contrôleurs. Toute URL de redirection renvoyée par une passerelle externe devra être validée contre une liste blanche (docblock de `PaymentGatewayInterface`).
-- Envoi d'email asynchrone (Messenger), prévu en préproduction.
+- Envoi d'email asynchrone : **en place** pour la préproduction (étape 13, § 6.5).
 
 ### 6.4 Images et médias
 
@@ -379,14 +404,15 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 | `mot_de_passe_oublie` | 5 par 15 minutes | IP (quel que soit l'email) |
 | `verification_email` | 3 par heure | Utilisateur |
 | `rapport_csp` | 30 par minute | IP (au-delà : 204 sans journaliser) |
+| `commande_validation` | 10 par heure (limite de la démo) | Compte (UUID de l'utilisateur) : `POST /commande/valider`, réponse 429 |
+| `paiement_simule` | 20 par heure (limite de la démo) | Compte : succès, échec et abandon du paiement simulé, réponse 429 |
 
 - **Hôtes approuvés** : `framework.trusted_hosts` lit `SYMFONY_TRUSTED_HOSTS` (`.env` ; en dev `^(localhost|127\.0\.0\.1)$`). Côté nginx, un `default_server` renvoie 444 (connexion fermée) hors hôtes attendus, `server_tokens off`, et `expose_php = Off` dans `docker/php/conf.d/dev.ini`.
-- **Proxys de confiance** : `framework.trusted_proxies` lit `TRUSTED_PROXIES` (`.env`, vide en dev : l'IP cliente est `REMOTE_ADDR`). Ce paramètre dit à Symfony quels proxys peuvent fournir les en-têtes `X-Forwarded-*` (IP cliente des limiteurs, schéma). **À renseigner en préproduction** (étape 13), selon l'architecture du VPS.
-- **En-têtes HTTP** : nginx (`docker/nginx/security-headers.conf`) pose `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` et `Referrer-Policy: strict-origin-when-cross-origin`.
-- **Politique de contenu (CSP)** : Symfony (`nelmio/security-bundle`) pose `Content-Security-Policy-Report-Only` (ADR 0008). Le nonce change à chaque requête, d'où la pose par Symfony et non par nginx. La politique est `default-src 'none'`, `script-src 'self'` plus le nonce, `style-src 'self'` plus le nonce, `img-src 'self' data:`, `report-uri /csp-rapport`, sans `'unsafe-inline'` ni `data:` dans `script-src`. Un `<script>` en ligne ou une feuille importée depuis JavaScript serait donc bloqué au passage en bloquant (étape 13). Le mode Report-Only ne bloque rien : les violations sont journalisées par `RapportCspController` (canal `csp`). En dev, la barre de débogage ajoute `'unsafe-inline'` à l'en-tête réel : ce détail ne reflète pas la politique de production.
-- **Rapports CSP** : `POST /csp-rapport` (route publique, sans session ni CSRF) ; le corps est assaini par `AssainisseurRapportCsp` (chemin sans chaîne de requête, directive, ressource réduite à son origine, ligne) avant journalisation.
-- **Prévu à l'étape 13** : passage de la politique en bloquant (section `enforce`), `upgrade-insecure-requests`, HSTS, `Permissions-Policy` et `Cross-Origin-Opener-Policy` en TLS, et la réponse à la question de `style-src-attr` (ADR 0008 §6).
-- **Emails** : expéditeur `no-reply@maison-clavier.example` (`config/packages/mailer.yaml`), sujets « Maison Clavier — … ». Routage Messenger `sync` en dev et en test (envoi immédiat) ; `async` ailleurs. L'email de confirmation de commande part dans la transaction du paiement (§6.3) : son passage en asynchrone est prévu en préproduction. `DEFAULT_URI=http://localhost:8000` sert aux URL hors requête HTTP. `default_locale: fr`.
+- **Proxys de confiance** : `framework.trusted_proxies` lit `TRUSTED_PROXIES` (`.env`, vide en dev : l'IP cliente est `REMOTE_ADDR`). Ce paramètre dit à Symfony quels proxys peuvent fournir les en-têtes `X-Forwarded-*` (IP cliente des limiteurs, schéma). **Vide en préproduction aussi** : nginx parle FastCGI au client, aucun proxy HTTP ne se trouve devant Symfony (ADR 0009 § 2). À renseigner seulement si un proxy est ajouté, avec ses seules adresses.
+- **En-têtes HTTP** : nginx (`docker/nginx/security-headers.conf`) pose `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` et `Referrer-Policy: strict-origin-when-cross-origin`. En préproduction, `docker/nginx/prod/en-tetes.inc.template` ajoute `Strict-Transport-Security` (valeur de `NGINX_HSTS`), `Permissions-Policy`, `Cross-Origin-Opener-Policy` et `X-Robots-Tag: noindex, nofollow`.
+- **Politique de contenu (CSP)** : Symfony (`nelmio/security-bundle`) pose `Content-Security-Policy` **bloquante** (ADR 0008, 0009 § 2). Le nonce change à chaque requête, d'où la pose par Symfony et non par nginx. La politique est `default-src 'none'`, `script-src 'self'` plus le nonce, `style-src 'self'` plus le nonce, `img-src 'self' data:`, `report-uri /csp-rapport`, sans `'unsafe-inline'` ni `data:` dans `script-src`. Un `<script>` en ligne ou un attribut `style=` non prévu est donc bloqué, dans tous les environnements. Les violations sont signalées à `POST /csp-rapport` (`RapportCspController`, canal `csp`, taille limitée à 8 Kio).- **Rapports CSP** : `POST /csp-rapport` (route publique, sans session ni CSRF) ; le corps est assaini par `AssainisseurRapportCsp` (chemin sans chaîne de requête, directive, ressource réduite à son origine, ligne) avant journalisation.
+- **Étape 13 (en place)** : politique bloquante, `upgrade-insecure-requests` en production seulement, HSTS, `Permissions-Policy` et `Cross-Origin-Opener-Policy` en TLS (nginx). Pas de `style-src-attr` ni de repli `'unsafe-inline'` : aucune violation n'a été rapportée (ADR 0008 § 6).
+- **Emails** : expéditeur `no-reply@maison-clavier.example` (`config/packages/mailer.yaml`), sujets « Maison Clavier — … ». Routage Messenger `sync` en dev et en test (envoi immédiat) ; `async` en production et préproduction, où le service `worker` consomme la file (`messenger:consume async`, arrêt propre sur `SIGTERM`). Le corps est rendu avant envoi (`EnvoyeurEmail`) : aucune entité dans le message. `DEFAULT_URI` (`http://localhost:8000` en dev, `https://<domaine>` en préproduction) sert aux URL hors requête HTTP. Messages en échec : table `failed` (`messenger:failed:show`). `default_locale: fr`.
 
 ### 6.6 Back-office EasyAdmin (en place, étape 11)
 
@@ -437,6 +463,15 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 
 **Hors périmètre à ce stade** (« Plus tard ») : emails à la cliente lors de l'expédition, du remboursement ou de l'annulation par l'administration ; remboursement réel par une passerelle ; historique des mouvements de stock en base.
 
+### 6.7 Démonstration publique et exploitation (étape 13, ADR 0009 § 7 à 10)
+
+- **Paiement simulé, stock réel** : le paiement factice décrémente le stock réel. Pour que quelques visiteurs ne vident pas le catalogue : 10 validations de commande et 20 actions de paiement par heure et par compte (§ 6.5) ; 2 exemplaires au plus par ligne de panier (`CartService::QUANTITE_MAX_PAR_LIGNE`) ; quota de 3 exemplaires payés par compte sur 24 h glissantes (`DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR`, administrateurs compris). Un remboursement ne rend pas le quota.
+- **Remise à niveau du stock** : `app:demo:reinitialiser-stock` remet les seuls pianos de démo à leur stock du catalogue, chaque heure (cron de l'hôte). Les pianos créés dans le back-office ne sont pas touchés.
+- **Comptes** : `app:demo:installer` ne crée aucun compte. Le premier administrateur se crée par `app:admin:creer` (mot de passe masqué ou généré). Les comptes non confirmés depuis 7 jours sont purgés chaque nuit (hors comptes avec commande et hors administrateurs).
+- **Bandeau et indexation** : bandeau « Site de démonstration » sur chaque page (`DEMO_BANDEAU=1`), `noindex, nofollow` (en-tête, balise `meta`, `robots.txt`).
+- **Journaux** : en production, `MasqueJetonsProcessor` retire les jetons des messages et contextes ; nginx journalise `$uri` sans chaîne de requête et masque le segment de réinitialisation ; FPM ne journalise pas les accès.
+- **Procédures** : déploiement, sauvegardes, planification et liste de contrôle dans [vps-preprod.md](../devops/vps-preprod.md). Mentions légales : **à compléter** (aucune page dans le code).
+
 ## 7. Règles et conventions transverses
 
 - **`declare(strict_types=1);`** en tête de chaque fichier PHP. Exception : les fichiers régénérés automatiquement par Symfony, comme `config/reference.php`, qui perdent toute modification manuelle.
@@ -445,6 +480,7 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 - **Validation des entrées** : DTOs `readonly` avec les attributs `#[MapRequestPayload]`, `#[MapQueryString]`, `#[MapEntity]`, contraintes du composant Validator.
 - **Injection** : promotion de propriétés dans le constructeur (`private readonly ...`). `#[Autowire]` ou `#[AutowireIterator]` si nécessaire. `#[Target('order_process')]` pour injecter le workflow.
 - **Statut de commande** : uniquement via le workflow, jamais de `setStatus()` direct.
+- **Emails** : passer par `EnvoyeurEmail` (rendu avant envoi) ; aucune entité dans le contexte d'un `TemplatedEmail`.
 - **Entités et `readonly`** : jamais de `readonly` sur une propriété Doctrine de type objet (identifiant, date, association) ; l'immuabilité passe par l'encapsulation (écriture dans le constructeur, aucun setter). `readonly` reste permis sur les scalaires immuables, comme le snapshot de `OrderItem`. Garde-fou : test d'architecture (ADR 0005).
 - **Langue** : français pour le code (commentaires, messages), la documentation et les commits.
 - **Montants** : `int` en centimes, jamais `float`.
@@ -484,8 +520,8 @@ Source : `PLAN.md`.
 | 9 | Commande et workflow `order_process` (validation du panier par un compte) | Fait |
 | 10 | Paiement factice (`PaymentGatewayInterface`, `OrderTransitioner`, `OrderPaidSubscriber`, tests fonctionnels) | Fait |
 | 11 | Back-office EasyAdmin (tableau de bord, pianos, catégories, commandes, comptes ; ADR 0007) | En place |
-| 12 | Qualité, sécurité et documentation (CSP en Report-Only par nonce, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En place (2026-12-04 ; PHPStan niveau 6, PHP-CS-Fixer, pcov) |
-| 13 | CI GitHub Actions et préproduction VPS | En cours : CI écrite (`.github/workflows/ci.yml`, `docs/devops/github-actions.md`), préproduction prévue |
+| 12 | Qualité, sécurité et documentation (CSP par nonce, en Report-Only à cette étape puis bloquante à l'étape 13, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En place (2026-12-04 ; PHPStan niveau 6, PHP-CS-Fixer, pcov) |
+| 13 | CI GitHub Actions et préproduction VPS (ADR 0009) | CI et image GHCR en place ; stack de préproduction, scripts et procédure prêts (`docs/devops/vps-preprod.md`) ; **VPS et domaine : à venir** |
 
 ## 9. Documents liés
 
@@ -500,4 +536,6 @@ Source : `PLAN.md`.
   - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md)
   - [0007 — Back-office EasyAdmin](decisions/0007-back-office.md)
   - [0008 — Politique de sécurité du contenu (CSP) par nonce](decisions/0008-politique-securite-contenu-csp.md)
+  - [0009 — Préproduction sur VPS](decisions/0009-preproduction-sur-vps.md)
+- [Préproduction sur VPS](../devops/vps-preprod.md) et [CI GitHub Actions](../devops/github-actions.md).
 - [Plan de travail](../../PLAN.md) et [README](../../README.md).

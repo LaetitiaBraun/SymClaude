@@ -8,6 +8,7 @@ use App\Entity\Order;
 use App\Entity\User;
 use App\EventSubscriber\OrderPaidSubscriber;
 use App\Service\OrderConfirmationMailer;
+use App\Service\QuotaDemoService;
 use App\Workflow\OrderContext;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -37,7 +38,7 @@ final class OrderPaidSubscriberTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error');
 
-        $abonne = new OrderPaidSubscriber($this->createStub(Connection::class), $mailer, $logger);
+        $abonne = new OrderPaidSubscriber($this->createStub(Connection::class), $this->createStub(QuotaDemoService::class), $mailer, $logger);
         $abonne->envoyerLEmail($this->evenement());
 
         $this->addToAssertionCount(1); // aucune exception ne doit remonter
@@ -51,7 +52,7 @@ final class OrderPaidSubscriberTest extends TestCase
         $connexion = $this->createMock(Connection::class);
         $connexion->expects(self::never())->method('executeStatement');
 
-        $abonne = new OrderPaidSubscriber($connexion, $mailer, $this->createStub(LoggerInterface::class));
+        $abonne = new OrderPaidSubscriber($connexion, $this->createStub(QuotaDemoService::class), $mailer, $this->createStub(LoggerInterface::class));
         $evenement = $this->evenement([OrderContext::SANS_EFFETS => true]);
         $abonne->decrementerLeStock($evenement);
         $abonne->envoyerLEmail($evenement);

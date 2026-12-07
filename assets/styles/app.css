@@ -213,6 +213,18 @@ img { max-width: 100%; height: auto; display: block; }
 }
 
 /* ---------------------------------------------------------------
+ * Bandeau du mode démonstration (variable d'environnement DEMO_BANDEAU)
+ * ------------------------------------------------------------- */
+.demo-banner {
+    background: var(--info-bg);
+    color: var(--info-text);
+    border-bottom: 1px solid var(--border);
+    padding: var(--space-2) var(--space-4);
+    text-align: center;
+    font-size: .85rem;
+}
+
+/* ---------------------------------------------------------------
  * Pied de page
  * ------------------------------------------------------------- */
 .site-footer {

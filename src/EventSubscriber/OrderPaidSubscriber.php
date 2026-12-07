@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Entity\Order;
+use App\Exception\QuotaDemoDepasseException;
 use App\Exception\StockInsuffisantException;
 use App\Service\OrderConfirmationMailer;
+use App\Service\QuotaDemoService;
 use App\Workflow\OrderContext;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -26,9 +28,28 @@ final class OrderPaidSubscriber
 
     public function __construct(
         private readonly Connection $connection,
+        private readonly QuotaDemoService $quota,
         private readonly OrderConfirmationMailer $confirmationMailer,
         private readonly LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * Quota de la démo (ADR 0009 § 8), avant tout décrément : plusieurs commandes en attente créées avant
+     * le premier paiement ne doivent pas contourner la limite. Le refus annule la transaction de `pay`.
+     *
+     * @throws QuotaDemoDepasseException
+     */
+    #[AsEventListener(event: self::EVENT, priority: 20)]
+    public function verifierLeQuota(CompletedEvent $event): void
+    {
+        $order = $event->getSubject();
+        if (!$order instanceof Order || $this->sansEffets($event)) {
+            return;
+        }
+
+        $exemplaires = array_sum(array_map(static fn ($item): int => $item->getQuantity(), $order->getItems()->toArray()));
+        $this->quota->verifierPaiement($order->getUser(), $order->getId(), $exemplaires);
     }
 
     /**

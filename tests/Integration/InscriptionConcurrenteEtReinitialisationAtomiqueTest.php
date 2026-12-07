@@ -8,6 +8,7 @@ use App\Dto\RegistrationData;
 use App\Exception\EmailDejaUtiliseException;
 use App\Factory\UserFactory;
 use App\Repository\UserRepository;
+use App\Service\EnvoyeurEmail;
 use App\Service\PasswordResetService;
 use App\Service\RegistrationService;
 use Doctrine\DBAL\Connection;
@@ -17,7 +18,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
@@ -144,7 +144,7 @@ final class InscriptionConcurrenteEtReinitialisationAtomiqueTest extends KernelT
         return new PasswordResetService(
             $helper,
             $c->get(UserRepository::class),
-            $c->get(MailerInterface::class),
+            $c->get(EnvoyeurEmail::class),
             $c->get(UserPasswordHasherInterface::class),
             $em,
             $c->get(LoggerInterface::class),

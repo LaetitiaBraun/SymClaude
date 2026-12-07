@@ -11,7 +11,6 @@ use App\Repository\UserRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -24,7 +23,7 @@ final class RegistrationService
         private readonly EntityManagerInterface $entityManager,
         private readonly EmailVerifier $emailVerifier,
         private readonly UserRepository $users,
-        private readonly MailerInterface $mailer,
+        private readonly EnvoyeurEmail $envoyeur,
     ) {
     }
 
@@ -62,7 +61,7 @@ final class RegistrationService
             ->htmlTemplate('emails/inscription_adresse_existante.html.twig')
             ->textTemplate('emails/inscription_adresse_existante.txt.twig');
 
-        $this->mailer->send($message);
+        $this->envoyeur->envoyer($message);
     }
 
     /**

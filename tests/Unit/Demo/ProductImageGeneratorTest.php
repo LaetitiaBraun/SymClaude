@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\DataFixtures;
+namespace App\Tests\Unit\Demo;
 
-use App\DataFixtures\ProductImageGenerator;
+use App\Demo\ProductImageGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

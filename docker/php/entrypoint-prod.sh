@@ -1,0 +1,56 @@
+#!/bin/sh
+# Point d'entrée de l'image de production : masque de création de fichiers restrictif, refus de démarrer avec une
+# configuration de développement ou incomplète, puis commande.
+#
+# Masque : Vich et Liip créent les images en 0666 et les dossiers en 0777 « moins le masque » : avec 0022 on obtient
+# 0644 et 0755 (audit B6). Le masque est hérité par FPM et par le worker Messenger.
+#
+# Garde-fou (audit B1) : une préproduction qui démarrerait avec les valeurs de .env figées dans l'image (APP_SECRET vide,
+# mot de passe de base de dev, hôte « localhost ») serait pire qu'une panne. Sont refusés : variable vide ou, pour
+# DATABASE_URL, MAILER_DSN, DEFAULT_URI et SYMFONY_TRUSTED_HOSTS, valeur de développement. APP_SECRET doit avoir au
+# moins 32 caractères ; APP_ENV doit être « prod » et APP_DEBUG « 0 ».
+# Exception explicite : PROD_LOCAL=1, posée UNIQUEMENT par compose.prod-local.yaml (essai local de la pile de
+# production, qui utilise légitimement « localhost » et Mailpit). Elle désactive seulement les refus de « localhost »
+# et de « mailer:1025 » ; le mot de passe de dev de la base reste refusé dans tous les cas.
+set -eu
+umask 0022
+
+refuser() {
+    echo "entrypoint-prod : $* Démarrage refusé." >&2
+    exit 1
+}
+
+verifier_non_vide() {
+    eval "valeur=\${$1:-}"
+    [ -n "$valeur" ] || refuser "$1 est vide ou absente (secrets.env incomplet)."
+}
+
+# $1 = variable, $2 = fragment interdit (valeur de développement)
+verifier_absent() {
+    eval "valeur=\${$1:-}"
+    case "$valeur" in
+        *"$2"*) refuser "$1 contient une valeur de développement (« $2 »)." ;;
+    esac
+}
+
+# Ne s'applique qu'aux commandes de l'application ; « sh », « tar »... lancés par les scripts d'exploitation
+# (sauvegarde) passent aussi par ici et ont droit au même contrôle : un secrets.env invalide bloque tout.
+[ "${APP_ENV:-}" = "prod" ] || refuser "APP_ENV vaut « ${APP_ENV:-} » (attendu : prod)."
+[ "${APP_DEBUG:-}" = "0" ] || refuser "APP_DEBUG vaut « ${APP_DEBUG:-} » (attendu : 0)."
+
+for v in APP_SECRET DATABASE_URL MAILER_DSN DEFAULT_URI SYMFONY_TRUSTED_HOSTS; do
+    verifier_non_vide "$v"
+done
+[ "${#APP_SECRET}" -ge 32 ] || refuser "APP_SECRET est trop court (32 caractères au moins : openssl rand -hex 32)."
+
+verifier_absent DATABASE_URL app_dev_password
+if [ "${PROD_LOCAL:-}" = "1" ]; then
+    echo "entrypoint-prod : PROD_LOCAL=1, essai local : localhost et Mailpit autorisés." >&2
+else
+    verifier_absent MAILER_DSN "mailer:1025"
+    verifier_absent MAILER_DSN "localhost"
+    verifier_absent DEFAULT_URI "localhost"
+    verifier_absent SYMFONY_TRUSTED_HOSTS "localhost"
+fi
+
+exec docker-php-entrypoint "$@"

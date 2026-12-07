@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Service;
 use App\Entity\Order;
 use App\Entity\User;
 use App\Enum\PaymentOutcome;
+use App\Exception\QuotaDemoDepasseException;
 use App\Exception\StockInsuffisantException;
 use App\Repository\OrderRepository;
 use App\Service\OrderPaymentService;
@@ -48,6 +49,16 @@ final class OrderPaymentServiceTest extends TestCase
     public function uneRuptureDeStockAnnuleeRenvoieOutOfStock(): void
     {
         self::assertSame(PaymentOutcome::OutOfStock, $this->service(true)->payer(new Order(new User())));
+    }
+
+    #[Test]
+    public function unQuotaDeDemoDepasseRenvoieQuotaExceededSansAnnulerLaCommande(): void
+    {
+        $transitioner = $this->createMock(OrderTransitioner::class);
+        $transitioner->expects(self::once())->method('appliquer')->willThrowException(new QuotaDemoDepasseException(3));
+        $service = new OrderPaymentService($transitioner, $this->createStub(OrderRepository::class), $this->createStub(ManagerRegistry::class));
+
+        self::assertSame(PaymentOutcome::QuotaExceeded, $service->payer(new Order(new User())));
     }
 
     #[Test]

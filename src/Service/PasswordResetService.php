@@ -9,7 +9,6 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\TooManyPasswordRequestsException;
@@ -23,7 +22,7 @@ final class PasswordResetService
     public function __construct(
         private readonly ResetPasswordHelperInterface $resetPasswordHelper,
         private readonly UserRepository $users,
-        private readonly MailerInterface $mailer,
+        private readonly EnvoyeurEmail $envoyeur,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
@@ -55,7 +54,7 @@ final class PasswordResetService
             return;
         }
 
-        $this->mailer->send(
+        $this->envoyeur->envoyer(
             (new TemplatedEmail())
                 ->to((string) $user->getEmail())
                 ->subject('Maison Clavier — réinitialisation de votre mot de passe')

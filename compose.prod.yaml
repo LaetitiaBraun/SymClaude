@@ -1,0 +1,162 @@
+# Stack de PRÉPRODUCTION (ADR 0009) : fichier autonome, distinct de compose.yaml (dev).
+# Aucun code monté : tout est dans les images construites par la CI et publiées sur GHCR.
+#
+# Sur le serveur (/srv/maison-clavier), à côté de ce fichier :
+#   deploiement.env   non secret : IMAGE, IMAGE_TAG, DIGEST_PHP, DIGEST_NGINX, DOMAINE, NGINX_HSTS (modèle : deploiement.env.exemple)
+#                     DIGEST_* (« @sha256:... ») sont écrits par scripts/deployer.sh : l'image lancée est celle du digest, jamais
+#                     une étiquette qui aurait pu être déplacée après la récupération (audit B2).
+#   secrets.env       secrets de l'application, droits 0600 (modèle : secrets.env.exemple)
+#   secrets-db.env    secrets de MariaDB, droits 0600 (modèle : secrets-db.env.exemple)
+# Utilisation : toujours par scripts/deployer.sh (qui fixe IMAGE_TAG) ; vérification de la syntaxe :
+#   COMPOSE_ENV_FILES=deploiement.env docker compose -f compose.prod.yaml config -q
+name: maison-clavier
+
+x-journaux: &journaux
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Durcissement commun aux conteneurs PHP (FPM et worker).
+x-php: &php
+  image: ${IMAGE:?IMAGE manquante (deploiement.env)}:php-${IMAGE_TAG:?IMAGE_TAG manquante (deploiement.env)}${DIGEST_PHP:-}
+  env_file:
+    - secrets.env
+  environment:
+    # Valeurs non sensibles ; les secrets viennent de secrets.env. « environment » l'emporte sur « env_file » :
+    # un secrets.env mal rempli ne peut donc pas faire passer la préproduction en mode dev ou debug (audit M1).
+    # TRUSTED_PROXIES reste vide : nginx parle FastCGI directement au client, aucun proxy HTTP n'est devant Symfony.
+    APP_ENV: prod
+    APP_DEBUG: "0"
+    PAYMENT_GATEWAY: fake
+    DEMO_BANDEAU: "1"
+    TRUSTED_PROXIES: ""
+  networks: [web, donnees]
+  restart: unless-stopped
+  logging: *journaux
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  pids_limit: 256
+  # Système de fichiers de l'image en lecture seule (B6) : seuls les volumes (var/share, uploads, media_cache) et
+  # des tmpfs sont inscriptibles. Le cache de production est réchauffé dans l'image ; seul le cache de métadonnées de
+  # VichUploader (bibliothèque jms/metadata, non réchauffé) s'écrit à l'exécution : tmpfs dédié, perdu à chaque
+  # redémarrage et reconstruit à la première requête. Si une future dépendance écrit ailleurs, l'erreur
+  # « Read-only file system » / « is not writable » apparaît dans les journaux : ajouter alors un tmpfs ciblé.
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777,noexec,nosuid
+    - /var/www/html/var/cache/prod/vich_uploader:size=16m,uid=1000,gid=1000,mode=0755,noexec,nosuid
+  depends_on:
+    database:
+      condition: service_healthy
+
+services:
+  nginx:
+    image: ${IMAGE:?IMAGE manquante (deploiement.env)}:nginx-${IMAGE_TAG:?IMAGE_TAG manquante (deploiement.env)}${DIGEST_NGINX:-}
+    environment:
+      DOMAINE: ${DOMAINE:?DOMAINE manquant (deploiement.env)}
+      NGINX_HSTS: ${NGINX_HSTS:-}
+      NGINX_HTTPS_PORT: ${NGINX_HTTPS_PORT:-}
+      # Seules ces variables sont substituées dans les gabarits (les $uri, $host... de nginx restent intacts).
+      NGINX_ENVSUBST_FILTER: ^(DOMAINE|NGINX_HSTS|NGINX_HTTPS_PORT)$$
+    # Les SEULS ports publiés de toute la pile.
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Certificat du seul domaine servi (B4), en lecture seule : ni les autres certificats de l'hôte, ni le
+      # compte ACME (/etc/letsencrypt/accounts), ni les clés des autres domaines ne sont visibles du conteneur.
+      # « live/<domaine>/*.pem » sont des liens relatifs vers « ../../archive/<domaine>/ » : les deux dossiers sont
+      # donc montés aux mêmes chemins absolus pour que les liens restent résolubles dans le conteneur.
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}/live/${DOMAINE}:/etc/letsencrypt/live/${DOMAINE}:ro
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}/archive/${DOMAINE}:/etc/letsencrypt/archive/${DOMAINE}:ro
+      # Répertoire du défi ACME (certbot, méthode webroot), en lecture seule.
+      - ${ACME_DIR:-/srv/maison-clavier/acme}:/var/www/acme:ro
+      # Fichiers écrits par php, servis directement par nginx.
+      - uploads:/var/www/html/public/uploads/products:ro
+      - media_cache:/var/www/html/public/media/cache:ro
+    networks: [web]
+    depends_on:
+      php:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/fpm-ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging: *journaux
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
+
+  # Dimensionnement pour un VPS de 2 à 4 Go (B10) : php-fpm a au plus 8 enfants (docker/php/fpm/zz-prod.conf), soit
+  # en usage courant 8 x 40 à 60 Mo = 320 à 480 Mo, plus OPcache (256 Mo partagés, alloués à l'usage). Le pire cas
+  # théorique (8 x memory_limit 256 Mo) n'est atteint par aucune page du site. Plafond du conteneur : 768 Mo, au-delà
+  # le noyau tue le conteneur plutôt que de laisser le VPS swapper. Total des plafonds : 768 + 256 + 640 + 128 = 1,8 Go.
+  php:
+    <<: *php
+    mem_limit: 768m
+    volumes:
+      - uploads:/var/www/html/public/uploads/products
+      - media_cache:/var/www/html/public/media/cache
+      - share:/var/www/html/var/share
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Envoi des emails (SendEmailMessage routé en « async » en production).
+  worker:
+    <<: *php
+    # -v (et non -vv) : un message en échec journalise son erreur sans l'ensemble de ses détails (B7). Les messages
+    # en échec restent dans la table failed (consulter : messenger:failed:show ; après correction,
+    # messenger:failed:retry ; abandon : messenger:failed:remove, qui supprime définitivement le message).
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M", "-v"]
+    stop_grace_period: 30s
+    # Mémoire : 128 Mo pour Messenger (--memory-limit, redémarré par « restart ») + marge de l'interpréteur.
+    mem_limit: 256m
+    volumes:
+      - share:/var/www/html/var/share
+
+  database:
+    image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+    env_file:
+      - secrets-db.env
+    # Aucun port publié, réseau interne seulement.
+    networks: [donnees]
+    volumes:
+      - database_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+    logging: *journaux
+    # InnoDB : tampon par défaut de 128 Mo, quelques dizaines de connexions : 640 Mo suffisent pour cette démo.
+    mem_limit: 640m
+    security_opt:
+      - no-new-privileges:true
+    # L'entrypoint de l'image démarre en root, corrige les droits du volume puis passe à l'utilisateur mysql.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID, DAC_OVERRIDE, FOWNER]
+
+networks:
+  web: {}
+  # Interne : aucune sortie vers Internet, inaccessible à nginx.
+  donnees:
+    internal: true
+
+volumes:
+  database_data:
+  uploads:
+  media_cache:
+  share:

@@ -1,13 +1,15 @@
 # Politique de sécurité du contenu (ADR 0008). Seule la CSP est activée : les autres en-têtes
 # (clickjacking, nosniff, referrer) sont posés par nginx (docker/nginx/security-headers.conf).
-# Étape 12 : section `report` (Content-Security-Policy-Report-Only). L'étape 13 la déplacera dans `enforce`.
+# Politique bloquante (section `enforce`, en-tête Content-Security-Policy) depuis l'étape 13 (ADR 0008, 0009 § A4).
+# Les violations restent signalées à /csp-rapport. Pas de directive pour les attributs style : aucune violation
+# n'a été rapportée, donc pas de repli `'unsafe-inline'`.
 nelmio_security:
     csp:
         enabled: true
         compat_headers: false
         hosts: []
         content_types: []
-        report:
+        enforce:
             level1_fallback: false
             browser_adaptive:
                 enabled: false
@@ -24,3 +26,10 @@ nelmio_security:
             base-uri: ["'none'"]
             object-src: ["'none'"]
             report-uri: ['/csp-rapport']
+
+when@prod:
+    nelmio_security:
+        csp:
+            enforce:
+                # Réécrit les requêtes http: en https: (derrière nginx TLS) ; inutile, voire gênant, en dev (http://localhost).
+                upgrade-insecure-requests: true

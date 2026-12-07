@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\DataFixtures;
+namespace App\Demo;
 
 use Vich\UploaderBundle\FileAbstraction\ReplacingFile;
 
 /**
- * Aide DEV / TEST uniquement : dessine avec GD un piano à queue vu de trois quarts, couvercle relevé,
+ * Dessine avec GD un piano à queue vu de trois quarts, couvercle relevé,
  * posé sur une scène sombre, et l'enregistre en JPEG.
  *
  * Le dessin est une petite scène 3D (cm) projetée par {@see PianoCamera} et tracée polygone par

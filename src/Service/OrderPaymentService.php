@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\Order;
 use App\Enum\PaymentOutcome;
+use App\Exception\QuotaDemoDepasseException;
 use App\Exception\StockInsuffisantException;
 use App\Repository\OrderRepository;
 use App\Workflow\OrderTransition;
@@ -32,6 +33,12 @@ class OrderPaymentService
             return $this->transitioner->appliquer($order, OrderTransition::PAY)
                 ? PaymentOutcome::Paid
                 : PaymentOutcome::AlreadyProcessed;
+        } catch (QuotaDemoDepasseException) {
+            // Transaction annulée : rien n'est décrémenté et la commande reste payable une fois la fenêtre écoulée.
+            // L'EntityManager a été fermé par wrapInTransaction() : on le réinitialise pour la suite.
+            $this->registry->resetManager();
+
+            return PaymentOutcome::QuotaExceeded;
         } catch (StockInsuffisantException) {
             // La transaction de `pay` est annulée et wrapInTransaction() a fermé l'EntityManager :
             // on repart d'un EntityManager neuf pour annuler la commande dans une nouvelle transaction.

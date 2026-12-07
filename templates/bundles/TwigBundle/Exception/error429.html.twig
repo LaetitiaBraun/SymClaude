@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Trop de requêtes — Maison Clavier{% endblock %}
+
+{% block body %}
+    <h1>Trop de requêtes</h1>
+    <p>Vous avez atteint la limite de la démonstration (commandes et paiements simulés par heure). Réessayez un peu plus tard.</p>
+    <p><a href="{{ path('app_catalogue') }}">Retour au catalogue</a></p>
+{% endblock %}

@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Order;
 use App\Entity\User;
 use App\Exception\CommandeException;
+use App\Exception\QuotaDemoDepasseException;
 use App\Workflow\OrderTransition;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -22,6 +23,7 @@ class CheckoutService
 
     public function __construct(
         private readonly CartService $cart,
+        private readonly QuotaDemoService $quota,
         private readonly EntityManagerInterface $entityManager,
         #[Target('order_process')]
         private readonly WorkflowInterface $orderProcess,
@@ -41,6 +43,20 @@ class CheckoutService
         $lines = $this->cart->getLines();
         if ([] === $lines) {
             throw new CommandeException('Votre panier est vide.');
+        }
+
+        // Limite de la démo, revérifiée ici même si le panier la applique déjà à la lecture (défense en profondeur).
+        foreach ($lines as $line) {
+            if ($line->quantity > $this->cart->getQuantiteMaxParLigne()) {
+                throw new CommandeException(\sprintf('Vous ne pouvez commander que %d exemplaire(s) de chaque piano.', $this->cart->getQuantiteMaxParLigne()));
+            }
+        }
+
+        // Quota de la démo : exemplaires déjà payés sur 24 h + ceux de cette commande (revérifié au paiement).
+        try {
+            $this->quota->verifierCommande($user, $this->cart->getItemCount());
+        } catch (QuotaDemoDepasseException $e) {
+            throw new CommandeException($e->getMessage(), 0, $e);
         }
 
         if (!hash_equals($this->cart->getEmpreinte(), $empreinte)) {

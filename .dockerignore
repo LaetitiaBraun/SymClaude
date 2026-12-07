@@ -1,6 +1,60 @@
+# Contexte de construction de l'image (Dockerfile à la racine). Tout ce qui n'a pas à entrer dans l'image
+# (secrets, historique, tests, documentation, fichiers générés) est exclu : le contexte reste petit et
+# aucun secret local ne peut être copié par erreur.
+
+# Dépôt et outillage
 .git
+.github
+.gitignore
 .idea
-var
-vendor
 node_modules
-documentation-dev
+.claude
+.phpunit.cache
+.php-cs-fixer.cache
+.php-cs-fixer.php
+.php-cs-fixer.dist.php
+phpstan.dist.neon
+phpunit.dist.xml
+phpunit.xml
+
+# Secrets et environnement local (jamais dans une image)
+.env.local
+.env.local.php
+.env.*.local
+.env.test
+secrets.env
+secrets-db.env
+deploiement.env
+restic.env
+
+# Générés dans l'image ou propres à l'hôte
+vendor/
+var/
+public/uploads/*
+public/media/
+public/assets/
+public/bundles/
+sauvegardes/
+
+# Tests, documentation, journaux de travail
+CLAUDE.md
+.editorconfig
+.gitattributes
+*.env.exemple
+tests/
+docs/
+documentation-dev/
+CONVERSATION.md
+Cahier des charges*
+PLAN.md
+PREREQUIS.md
+README.md
+RESUME.md
+LICENSE
+
+# Orchestration et scripts d'exploitation (versionnés ailleurs, jamais utiles dans l'image)
+compose*.yaml
+Dockerfile
+.dockerignore
+scripts/
+docker/mariadb/

@@ -8,6 +8,7 @@ use App\Cart\CartLine;
 use App\Entity\Product;
 use App\Exception\PanierException;
 use App\Repository\ProductRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Uid\Uuid;
@@ -16,11 +17,15 @@ use Symfony\Component\Uid\Uuid;
  * Panier du visiteur, stocké en session sous la forme [uuid RFC 4122 => quantité].
  *
  * La lecture ne démarre jamais de session pour un visiteur qui n'en a pas : pas de cookie inutile.
- * À chaque lecture, les produits inconnus ou inactifs sont retirés et les quantités ramenées au stock.
+ * À chaque lecture, les produits inconnus ou inactifs sont retirés et les quantités ramenées au stock
+ * et au plafond par ligne (limite de la démo : paramètre `app.panier.quantite_max_par_ligne`, ADR 0009 § 8).
  */
 class CartService
 {
     private const SESSION_KEY = 'panier';
+
+    /** Plafond par défaut d'exemplaires d'un même piano dans une ligne (démo : le paiement simulé décrémente le vrai stock). */
+    public const QUANTITE_MAX_PAR_LIGNE = 2;
 
     /** @var array<string, CartLine>|null */
     private ?array $lines = null;
@@ -28,11 +33,18 @@ class CartService
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly ProductRepository $products,
+        #[Autowire('%app.panier.quantite_max_par_ligne%')]
+        private readonly int $quantiteMaxParLigne = self::QUANTITE_MAX_PAR_LIGNE,
     ) {
     }
 
+    public function getQuantiteMaxParLigne(): int
+    {
+        return $this->quantiteMaxParLigne;
+    }
+
     /**
-     * Ajoute des exemplaires (plafonnés au stock) et renvoie la quantité réellement ajoutée (0 si le plafond était déjà atteint).
+     * Ajoute des exemplaires (plafonnés au stock et au plafond par ligne) et renvoie la quantité réellement ajoutée (0 si le plafond était déjà atteint).
      *
      * @throws PanierException produit inactif, en rupture de stock ou quantité invalide
      */
@@ -48,7 +60,7 @@ class CartService
         $id = $product->getId()->toRfc4122();
         $cart = $this->rawCart();
         $current = $cart[$id] ?? 0;
-        $target = min($current + $quantity, $product->getStock());
+        $target = min($current + $quantity, $product->getStock(), $this->quantiteMaxParLigne);
 
         if ($target > $current) {
             $cart[$id] = $target;
@@ -80,7 +92,7 @@ class CartService
         }
 
         $cart = $this->rawCart();
-        $cart[$id] = min($quantity, $line->product->getStock());
+        $cart[$id] = min($quantity, $line->product->getStock(), $this->quantiteMaxParLigne);
         $this->save($cart);
     }
 
@@ -127,7 +139,7 @@ class CartService
             if (null === $product || $product->getStock() < 1) {
                 continue;
             }
-            $quantity = min($quantity, $product->getStock());
+            $quantity = min($quantity, $product->getStock(), $this->quantiteMaxParLigne);
             $lines[$id] = new CartLine($product, $quantity);
             $clean[$id] = $quantity;
         }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\DataFixtures;
+namespace App\Demo;
 
 /**
  * Caméra de la scène de démo : projection d'un point 3D (en cm) vers l'écran.
