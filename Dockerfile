@@ -17,7 +17,7 @@
 FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer-bin
 
 # ---------------------------------------------------------------------------------------------------------
-FROM php:8.5-fpm@sha256:d553ecd923f2c205b416b0823015d9dc1553ac6f45cc9eda534eccb5fa7fd1d9 AS php-base
+FROM php:8.6-fpm@sha256:df9ead21fc3a43c80587a5461db3b859b0f6e3effe5da33a22fc762d5d8a4364 AS php-base
 
 # Compilation des extensions avec les paquets -dev, puis retrait de ces paquets en gardant les bibliothèques
 # d'exécution réellement liées (schéma des images officielles) : l'image reste petite. OPcache est intégré à PHP 8.5.
