@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\DataFixtures;
+namespace App\Demo;
 
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Identifiants UUIDv7 déterministes pour les données de démo (dev et test uniquement).
+ * Identifiants UUIDv7 déterministes pour les données de démo.
  *
  * Objectif : qu'un même piano ou une même commande de démo garde la même adresse après chaque
  * `doctrine:fixtures:load`. Les entités ne changent pas (ADR 0001 et 0005) : la story force l'identifiant
- * par réflexion (`Zenstruck\Foundry\force()`), cette classe ne fait que calculer la valeur.
+ * par réflexion (`force()` de Foundry, côté fixtures), cette classe ne fait que calculer la valeur.
  *
  * Structure (RFC 9562, version 7) : 48 bits d'horodatage en millisecondes (date de base fixe + 1 seconde
  * par rang, donc l'ordre de création = l'ordre des identifiants), version 7, variante RFC 4122, puis

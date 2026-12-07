@@ -50,7 +50,7 @@ final class AddToCartButtonComponent
 
         if (0 === $added) {
             $this->success = false;
-            $this->message = 'Vous avez déjà tout le stock disponible dans votre panier.';
+            $this->message = 'Vous avez déjà la quantité maximale de ce piano dans votre panier (stock disponible ou limite de la démonstration).';
 
             return;
         }

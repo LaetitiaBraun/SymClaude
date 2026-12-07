@@ -5,7 +5,8 @@ name: ecommerce-sandbox
 
 services:
   nginx:
-    image: nginx:1.27-alpine
+    # Images épinglées par digest (relevés le 2026-12-04) ; mise à jour : docker buildx imagetools inspect <image:tag>
+    image: nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     ports:
       - "127.0.0.1:${NGINX_PORT:-8000}:80"
     volumes:
@@ -17,7 +18,9 @@ services:
 
   php:
     build:
-      context: ./docker/php
+      context: .
+      dockerfile: Dockerfile
+      target: dev
       args:
         UID: ${HOST_UID:-1000}
         GID: ${HOST_GID:-1000}
@@ -35,7 +38,7 @@ services:
         condition: service_healthy
 
   database:
-    image: mariadb:11.4
+    image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
     environment:
       MARIADB_DATABASE: ${DB_NAME:-app}
       MARIADB_USER: ${DB_USER:-app}
@@ -55,7 +58,7 @@ services:
       start_period: 20s
 
   phpmyadmin:
-    image: phpmyadmin:5
+    image: phpmyadmin:5@sha256:fdc649bd0f1aeef696807e6fe26fb727ccb82aea8505cf2740719b0132ab4fcd
     environment:
       PMA_HOST: database
       PMA_USER: ${DB_USER:-app}
@@ -67,7 +70,7 @@ services:
         condition: service_healthy
 
   mailer:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     # Le SMTP (1025) n'est joignable que depuis le réseau Docker (mailer:1025).

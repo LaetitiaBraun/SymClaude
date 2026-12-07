@@ -7,6 +7,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Limite de la démo (ADR 0009 § 8) : exemplaires d'un même piano par ligne de panier et de commande.
+    app.panier.quantite_max_par_ligne: 2
+    # Quota de la démo (ADR 0009 § 8) : exemplaires payés par compte sur 24 heures glissantes 
+    # (variable d'environnement DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR, voir .env) ; 0 désactive le quota.
+    app.demo.quota_exemplaires_par_jour: '%env(int:DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR)%'
+    # Bandeau de démonstration et non-indexation (variable d'environnement DEMO_BANDEAU, voir .env).
+    app.demo.bandeau: '%env(bool:DEMO_BANDEAU)%'
 
 services:
     # default configuration for services in *this* file
@@ -21,3 +28,19 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@prod:
+    services:
+        # `_defaults` n'est pas hérité d'un bloc `when@` : à répéter pour que l'autowiring reste actif.
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        # Fixtures, fabriques et stories dépendent de paquets `--dev` (Foundry, doctrine-fixtures-bundle),
+        # absents en production : on les exclut de l'enregistrement automatique (ADR 0009).
+        App\:
+            resource: '../src/'
+            exclude:
+                - '../src/DataFixtures/'
+                - '../src/Factory/'
+                - '../src/Story/'

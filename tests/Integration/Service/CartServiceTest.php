@@ -58,7 +58,13 @@ final class CartServiceTest extends KernelTestCase
 
     private function panier(?ProductRepository $depot = null): CartService
     {
-        return new CartService($this->requestStack, $depot ?? self::getContainer()->get(ProductRepository::class));
+        // Plafond par ligne relevé : les tests historiques portent sur le stock ; le plafond de la démo a ses tests dédiés.
+        return new CartService($this->requestStack, $depot ?? self::getContainer()->get(ProductRepository::class), 50);
+    }
+
+    private function panierDeLaDemo(): CartService
+    {
+        return new CartService($this->requestStack, self::getContainer()->get(ProductRepository::class));
     }
 
     private function enSession(): mixed
@@ -322,5 +328,38 @@ final class CartServiceTest extends KernelTestCase
 
         self::assertTrue($this->session->isStarted(), 'add() doit démarrer la session.');
         self::assertSame([$produit->getId()->toRfc4122() => 1], $this->enSession());
+    }
+
+    #[Test]
+    public function lePlafondParDefautEstDeDeuxExemplairesParLigne(): void
+    {
+        self::assertSame(2, self::getContainer()->getParameter('app.panier.quantite_max_par_ligne'));
+        self::assertSame(2, self::getContainer()->get(CartService::class)->getQuantiteMaxParLigne());
+    }
+
+    #[Test]
+    public function addEtSetQuantityPlafonnentLaLigneAuMaximeDeLaDemoMemeAvecUnGrosStock(): void
+    {
+        $produit = ProductFactory::createOne(['active' => true, 'stock' => 10]);
+        $id = $produit->getId()->toRfc4122();
+        $panier = $this->panierDeLaDemo();
+
+        self::assertSame(2, $panier->add($produit, 5), 'Seuls 2 exemplaires sont ajoutés.');
+        self::assertSame(0, $panier->add($produit), 'Plafond atteint : rien n\'est ajouté.');
+        self::assertSame(2, $panier->getLines()[$id]->quantity);
+
+        $panier->setQuantity($id, 9);
+        self::assertSame(2, $panier->getLines()[$id]->quantity);
+    }
+
+    #[Test]
+    public function uneSessionDepassantLePlafondEstRamenee(): void
+    {
+        $produit = ProductFactory::createOne(['active' => true, 'stock' => 10]);
+        $id = $produit->getId()->toRfc4122();
+        $this->session->set('panier', [$id => 7]);
+
+        self::assertSame(2, $this->panierDeLaDemo()->getLines()[$id]->quantity);
+        self::assertSame([$id => 2], $this->enSession());
     }
 }

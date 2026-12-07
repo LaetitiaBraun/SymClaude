@@ -7,7 +7,6 @@ namespace App\Service;
 use App\Entity\Order;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -18,7 +17,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 class OrderConfirmationMailer
 {
     public function __construct(
-        private readonly MailerInterface $mailer,
+        private readonly EnvoyeurEmail $envoyeur,
         private readonly UrlGeneratorInterface $urlGenerator,
         #[Autowire('%env(DEFAULT_URI)%')]
         private readonly string $defaultUri,
@@ -39,6 +38,6 @@ class OrderConfirmationMailer
                 'orderUrl' => rtrim($this->defaultUri, '/').$path,
             ]);
 
-        $this->mailer->send($email);
+        $this->envoyeur->envoyer($email);
     }
 }

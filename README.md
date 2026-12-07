@@ -49,7 +49,7 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 - **Gestion des Images :** `VichUploaderBundle` + `LiipImagineBundle` pour la génération de miniatures, stockées dans `public/uploads/products/`.
 - **Back-office :** `EasyAdminBundle` 5.
 
-**Environnements** : dev (Docker local) → préproduction (GitHub CI) | La production se fera dans un second temps.
+**Environnements** : dev (Docker local) ; préproduction publique sur VPS, préparée mais pas encore déployée (serveur et domaine à venir, [ADR 0009](docs/architecture/decisions/0009-preproduction-sur-vps.md)) ; la production se fera dans un second temps. La CI GitHub Actions contrôle chaque push et chaque pull request vers `main`, et publie l'image de production sur `main`.
 
 **Accès de développement** (données de démo, `docker compose exec php php bin/console doctrine:fixtures:load -n`) :
 
@@ -68,5 +68,7 @@ Ports de développement publiés sur `127.0.0.1` uniquement : site `8000`, phpMy
 - son des pianos : accord égrené au survol des cartes du catalogue (bouton « son » coupé par défaut) ; clavier jouable de 4 octaves sur la fiche d'un piano, au clavier d'ordinateur, à la souris ou au toucher ;
 - modes clair et sombre.
 
-Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office) et [Docker](docs/devops/docker-setup.md).
+Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office, §6.7 démonstration) et [Docker](docs/devops/docker-setup.md).
+
+**Déploiement** (préproduction, [guide pas à pas](docs/devops/vps-preprod.md)) : image de production construite et publiée par GitHub Actions, déploiement manuel par `scripts/deployer.sh <sha>`, sauvegardes chiffrées (`scripts/sauvegarder.sh`), limites de la démonstration (bandeau, quota de 3 exemplaires par 24 h, non-indexation). Intégration continue : [github-actions.md](docs/devops/github-actions.md).
 

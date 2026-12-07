@@ -101,7 +101,7 @@ final class ComposantsPanierTest extends WebTestCase
         $bouton->call('add');
         $bouton->call('add');
 
-        self::assertStringContainsString('tout le stock disponible', $bouton->render()->toString(), 'Le plafond atteint doit être signalé.');
+        self::assertStringContainsString('quantité maximale de ce piano', $bouton->render()->toString(), 'Le plafond atteint doit être signalé.');
         self::assertStringNotContainsString('Ajouté au panier', $bouton->render()->toString());
         $this->assertComponentNotEmitEvent($bouton, 'panier:modifie');
     }

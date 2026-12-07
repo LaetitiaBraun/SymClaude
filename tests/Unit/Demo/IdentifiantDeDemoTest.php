@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\DataFixtures;
+namespace App\Tests\Unit\Demo;
 
-use App\DataFixtures\IdentifiantDeDemo;
+use App\Demo\IdentifiantDeDemo;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\UuidV7;

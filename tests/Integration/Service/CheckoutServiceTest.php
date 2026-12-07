@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Service;
 
+use App\Cart\CartLine;
 use App\Entity\Order;
 use App\Entity\OrderItem;
 use App\Entity\Product;
@@ -15,6 +16,7 @@ use App\Factory\UserFactory;
 use App\Repository\ProductRepository;
 use App\Service\CartService;
 use App\Service\CheckoutService;
+use App\Service\QuotaDemoService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -62,7 +64,7 @@ final class CheckoutServiceTest extends KernelTestCase
 
     private function service(CartService $panier): CheckoutService
     {
-        return new CheckoutService($panier, $this->em, self::getContainer()->get('state_machine.order_process'));
+        return new CheckoutService($panier, self::getContainer()->get(QuotaDemoService::class), $this->em, self::getContainer()->get('state_machine.order_process'));
     }
 
     private function nombreDeCommandes(): int
@@ -235,5 +237,19 @@ final class CheckoutServiceTest extends KernelTestCase
         self::assertSame('Piano Montclair M175', $ligne->getProductName(), 'Le nom du snapshot ne doit pas changer.');
         self::assertSame(2_790_000, $ligne->getUnitPriceInCents(), 'Le prix du snapshot ne doit pas changer.');
         self::assertSame(2_790_000, $relue->getTotalInCents(), 'Le total ne doit pas changer.');
+    }
+
+    #[Test]
+    public function uneLigneAuDessusDuPlafondDeLaDemoEstRefuseeParLaReverification(): void
+    {
+        $cliente = UserFactory::createOne();
+        $produit = ProductFactory::createOne(['stock' => 10]);
+
+        // Panier (simulé) qui laisserait passer 3 exemplaires alors que le plafond est de 2.
+        $panier = $this->createMock(CartService::class);
+        $panier->method('getLines')->willReturn([$produit->getId()->toRfc4122() => new CartLine($produit, 3)]);
+        $panier->method('getQuantiteMaxParLigne')->willReturn(2);
+
+        $this->assertCommandeRefusee($this->service($panier), $cliente, 'peu importe', 'que 2 exemplaire(s)');
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
-use App\DataFixtures\IdentifiantDeDemo;
+use App\Demo\IdentifiantDeDemo;
 use App\Entity\Category;
 use App\Entity\Order;
 use App\Entity\Product;

@@ -1,0 +1,20 @@
+# Tâches planifiées de la préproduction : exemple de crontab de l'utilisateur de déploiement (crontab -e).
+# Adapter DOSSIER si l'installation n'est pas dans /srv/maison-clavier. Les heures sont celles de Paris
+# (CRON_TZ est reconnu par le cron de Debian et d'Ubuntu ; vérifier avec `timedatectl` sinon).
+# Chaque ligne se place dans le dossier du projet ; les sorties vont au journal du système (logger).
+CRON_TZ=Europe/Paris
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+DOSSIER=/srv/maison-clavier
+# Compose lit ici IMAGE, IMAGE_TAG, DOMAINE... (le déploiement les écrit dans deploiement.env).
+COMPOSE_ENV_FILES=/srv/maison-clavier/deploiement.env
+
+# 3 h : sauvegarde (dump + images produits, copie locale 7 jours, envoi chiffré restic).
+0 3 * * * cd $DOSSIER && scripts/sauvegarder.sh 2>&1 | logger -t maison-clavier-sauvegarde
+
+# Toutes les heures (à la 5e minute) : remise à niveau du stock des pianos de démonstration
+# (ADR 0009 § 8 ; horaire plutôt que nocturne, décision de l'utilisatrice après l'audit A8, avec le
+# quota de 3 exemplaires payés par compte et par 24 heures).
+5 * * * * cd $DOSSIER && docker compose -f compose.prod.yaml exec -T php php bin/console app:demo:reinitialiser-stock 2>&1 | logger -t maison-clavier-stock
+
+# 4 h 30 : suppression des comptes dont l'email n'a jamais été confirmé depuis plus de 7 jours.
+30 4 * * * cd $DOSSIER && docker compose -f compose.prod.yaml exec -T php php bin/console app:comptes:purger-non-confirmes --jours=7 2>&1 | logger -t maison-clavier-purge

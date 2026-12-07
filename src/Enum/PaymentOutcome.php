@@ -15,4 +15,6 @@ enum PaymentOutcome
     case AlreadyProcessed;
     /** Stock insuffisant : paiement annulé, commande annulée. */
     case OutOfStock;
+    /** Quota d'exemplaires de la démo dépassé : paiement refusé, la commande reste en attente de paiement. */
+    case QuotaExceeded;
 }

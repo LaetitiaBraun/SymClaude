@@ -20,7 +20,7 @@
                         <span class="cart-line__count">{{ line.quantity }}</span>
                         <button type="button" class="qty-button" aria-label="Ajouter un exemplaire de {{ line.product.name }}"
                                 data-action="live#action" data-live-action-param="increment" data-live-id-param="{{ id }}"
-                                {{ line.quantity >= line.product.stock ? 'disabled' }}>+</button>
+                                {{ line.quantity >= line.product.stock or line.quantity >= this.quantiteMax ? 'disabled' }}>+</button>
                     </div>
                     <p class="cart-line__total price">{{ line.lineTotalInCents|prix }}</p>
                     <button type="button" class="link-button cart-line__remove" aria-label="Retirer {{ line.product.name }} du panier"

@@ -50,4 +50,48 @@ final class RegleCspTest extends TestCase
             }
         }
     }
+
+    #[Test]
+    public function laPolitiqueEstBloquanteEtSansRepliDangereux(): void
+    {
+        // Commentaires retirés : seules les directives actives comptent.
+        $config = (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents(\dirname(__DIR__, 2).'/config/packages/nelmio_security.yaml'));
+
+        self::assertMatchesRegularExpression('/^        enforce:/m', $config, 'La politique doit être dans la section `enforce`.');
+        self::assertDoesNotMatchRegularExpression('/^        report:/m', $config, 'Plus de section `report` (Report-Only) : la politique est bloquante.');
+        self::assertStringContainsString('report-uri', $config, 'Les violations restent signalées.');
+        self::assertStringNotContainsString('style-src-attr', $config);
+        self::assertStringNotContainsString('unsafe-inline', $config);
+        self::assertStringNotContainsString('unsafe-eval', $config);
+        self::assertStringNotContainsString('strict-dynamic', $config);
+        // upgrade-insecure-requests casserait http://localhost : seulement en `when@prod`.
+        self::assertSame(1, preg_match('/^when@prod:.*upgrade-insecure-requests: true/ms', $config));
+        self::assertStringNotContainsString('upgrade-insecure-requests', explode('when@prod:', $config)[0]);
+    }
+
+    #[Test]
+    public function lesGabaritsNePortentNiScriptNiStyleEnLigneSansNonceNiGestionnaireDEvenement(): void
+    {
+        $racine = \dirname(__DIR__, 2).'/templates';
+        $fautifs = [];
+        foreach (Finder::create()->files()->in($racine)->name('*.twig')->notPath('emails')->notPath('bundles') as $fichier) {
+            $contenu = (string) preg_replace('/\{#.*?#\}/s', '', $fichier->getContents());
+            if (1 === preg_match('/<(script|style)(?![^>]*\b(src|nonce)=)[^>]*>/i', $contenu)
+                || 1 === preg_match('/\son[a-z]+\s*=\s*["\']/i', $contenu)) {
+                $fautifs[] = $fichier->getRelativePathname();
+            }
+        }
+
+        self::assertSame([], $fautifs, 'Un <script>/<style> en ligne sans nonce, ou un onclick=…, serait bloqué par la CSP.');
+    }
+
+    #[Test]
+    public function laBaliseMetaDuNonceAutoriseScriptsEtStylesDeTurbo(): void
+    {
+        $base = (string) file_get_contents(\dirname(__DIR__, 2).'/templates/base.html.twig');
+
+        self::assertStringContainsString('<meta name="csp-nonce"', $base);
+        self::assertStringContainsString("csp_nonce('style')", $base, 'Sans csp_nonce(\'style\'), nelmio n\'ajoute pas le nonce à style-src : la barre de Turbo est bloquée.');
+        self::assertStringContainsString("csp_nonce('script')", $base);
+    }
 }

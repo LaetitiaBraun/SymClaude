@@ -2,7 +2,7 @@
 
 [Retour à l'accueil](../../README.md)
 
-Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migration `migrations/Version20261202093723.php` appliquée, `doctrine:schema:validate` OK (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
+Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) et `Version20261207091341.php` (`customer_order.paid_at`, étape 13), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
 
 Décisions associées (ADR) :
 
@@ -98,8 +98,9 @@ Commande. Créée uniquement par le code métier (étape 9), jamais par le back-
 | `items` | — | OneToMany `OrderItem` (`mappedBy: 'order'`) | — | — | `cascade: ['persist']`, pas d'`orphanRemoval` (les lignes ne sont jamais retirées). `Collection<int, OrderItem>`. |
 | `createdAt` | `created_at` | `datetime_immutable` | `DATETIME` | non | Fixé dans le constructeur. |
 | `updatedAt` | `updated_at` | `datetime_immutable` | `DATETIME` | non | Mis à jour à chaque transition (dans `setMarking()`) et à chaque ajout de ligne. |
+| `paidAt` | `paid_at` | `datetime_immutable` | `DATETIME` | **oui** | Date du passage à `paid`. Posée **une seule fois** par `setMarking()` (si la commande n'en a pas encore une), jamais pour une commande de démo (contexte `sans_effets`), donc nulle tant que la commande n'est pas payée. Sert au quota de la démo : 3 exemplaires par compte sur 24 h glissantes (ADR 0009 § 8). Migration `Version20261207091341` (étape 13). |
 
-Volontairement absent (à décider plus tard, par migration) : adresse de livraison (l'expédition simulée est dans « Plus tard » de `PLAN.md`), numéro de commande lisible, horodatage par transition (`paidAt`, `shippedAt`), frais de port, taxes détaillées.
+Volontairement absent (à décider plus tard, par migration) : adresse de livraison (l'expédition simulée est dans « Plus tard » de `PLAN.md`), numéro de commande lisible, horodatage des autres transitions (`shippedAt`, `cancelledAt`), frais de port, taxes détaillées. La date de paiement `paidAt` existe depuis l'étape 13 (quota de la démo).
 
 ### 2.5 `OrderItem` — table `order_item`
 
@@ -179,6 +180,8 @@ Les relations inverses non listées (`Category.products`, `User.orders`) ne sont
 
 Le tri chronologique des commandes peut se faire sur `id` (UUIDv7 ordonné dans le temps) : pas d'index sur `created_at` pour l'instant.
 
+Requête du quota de démo (`QuotaDemoService`, étape 13) : `WHERE o.user_id = ? AND o.paid_at IS NOT NULL AND o.paid_at >= ?`, avec jointure sur `order_item`. Elle passe par l'index de clé étrangère `user_id` ; pas d'index sur `paid_at`, le volume par compte étant faible.
+
 ## 6. Diagramme
 
 ```mermaid
@@ -226,6 +229,7 @@ erDiagram
         binary16 user_id FK
         varchar32 status "OrderStatus"
         int total_in_cents
+        datetime paid_at "nullable, posée au passage à paid"
         datetime created_at
         datetime updated_at
     }
@@ -244,4 +248,5 @@ erDiagram
 
 - **Images des commandes passées** (résolu) : `config/packages/vich_uploader.yaml` a `delete_on_update: false` et `delete_on_remove: false` (ADR 0006) ; les fichiers orphelins sont acceptés, `OrderItem.productImage` garde donc un fichier existant.
 - **Décrémentation du stock** (étape 10, en place) : par une requête atomique (`UPDATE ... SET stock = stock - :q WHERE id = :id AND stock >= :q`) dans la transaction du paiement, plutôt qu'un `setStock()` en mémoire, pour éviter les ventes concurrentes au-delà du stock. Voir la note de `Product` (§2.3).
+- **Date de paiement** (étape 13) : `paid_at` n'est pas reprise pour les commandes existant avant `Version20261207091341` (aucune reprise de données) ; les commandes de démo, posées avec le contexte `sans_effets`, n'en ont pas, ce qui est voulu : elles n'entrent pas dans le quota.
 - **Création de la commande** (étape 9) : voir ADR 0002 (état initial `cart`, passage à `pending_payment` dans la même transaction) et ADR 0006 (service `CheckoutService`, empreinte du panier, verrou pessimiste sur `customer_order` pour les transitions de l'étape 10). Avec l'option recommandée (pas de réservation de stock), **aucune colonne ni index nouveau** : l'historique d'une cliente (`WHERE user_id = ? ORDER BY id DESC`) est servi par l'index de clé étrangère `user_id`, qui contient implicitement la clé primaire. Si la réservation « douce » (option C de l'ADR 0006) est retenue, prévoir un index (`status`, `created_at`) pour l'expiration.

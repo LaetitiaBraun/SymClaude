@@ -4,11 +4,16 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
+        {% if demo_bandeau %}<meta name="robots" content="noindex, nofollow">{% endif %}
         {# Mode clair ou sombre choisi par la visiteuse : appliqué avant l'affichage pour éviter un flash.
            Script classique et synchrone (public/js/theme-init.js, couvert par 'self'), placé avant les feuilles de style.
            Sans choix mémorisé, le mode du système s'applique (CSS). Voir assets/controllers/theme_controller.js. #}
         <script src="/js/theme-init.js"></script>
-        {# Nonce de la politique de sécurité du contenu : lu par Turbo (barre de progression, scripts réactivés). #}
+        {# Nonce de la politique de sécurité du contenu, lu par Turbo : sur les scripts qu'il réactive et sur la
+           feuille de style de sa barre de progression. nelmio génère UN SEUL nonce par requête, mais n'ajoute
+           'nonce-…' à script-src et à style-src que si csp_nonce('script') et csp_nonce('style') ont été appelés :
+           on appelle donc les deux (même valeur) ; sans l'appel 'style', la barre de progression serait bloquée. #}
+        {% set nonceStyle = csp_nonce('style') %}
         <meta name="csp-nonce" content="{{ csp_nonce('script') }}">
         <title>{% block title %}Maison Clavier — Pianos à queue{% endblock %}</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -23,6 +28,9 @@
     </head>
     <body>
         <a class="skip-link" href="#contenu">Aller au contenu</a>
+        {% if demo_bandeau %}
+            <div class="demo-banner" role="note">Site de démonstration : aucun paiement réel, aucune livraison.</div>
+        {% endif %}
         {# En-tête : nom de la maison et navigation, puis une fine bande de clavier (décorative). #}
         <header class="site-header">
             <div class="fallboard">

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\DataFixtures;
+namespace App\Demo;
 
 /**
  * Surface de dessin GD en 3D pour les images de démo : projette des polygones, segments, boîtes

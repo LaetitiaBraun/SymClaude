@@ -114,11 +114,11 @@ final class CartServiceEmpreinteTest extends TestCase
     {
         $a = $this->produit(100, stock: 5);
         $id = $a->getId()->toRfc4122();
-        $avant = $this->panier([$a], [$id => 4])->getEmpreinte();
+        $avant = $this->panier([$a], [$id => 2])->getEmpreinte();
 
-        $a->setStock(2);
+        $a->setStock(1);
 
-        self::assertNotSame($avant, $this->panier([$a], [$id => 4])->getEmpreinte(), "Le plafonnement au stock doit changer l'empreinte.");
+        self::assertNotSame($avant, $this->panier([$a], [$id => 2])->getEmpreinte(), "Le plafonnement au stock doit changer l'empreinte.");
     }
 
     #[Test]

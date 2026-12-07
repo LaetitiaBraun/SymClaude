@@ -9,6 +9,7 @@ use App\Entity\Order;
 use App\Enum\PaymentOutcome;
 use App\Security\Voter\OrderVoter;
 use App\Service\OrderPaymentService;
+use App\Service\QuotaDemoService;
 use App\Workflow\OrderTransition;
 use App\Workflow\OrderTransitioner;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -35,6 +36,7 @@ final class FakePaymentController extends AbstractController
     public function __construct(
         private readonly OrderPaymentService $payment,
         private readonly OrderTransitioner $transitioner,
+        private readonly QuotaDemoService $quota,
     ) {
     }
 
@@ -65,6 +67,9 @@ final class FakePaymentController extends AbstractController
                 break;
             case PaymentOutcome::OutOfStock:
                 $this->addFlash('error', 'Un article de votre commande n’est plus disponible en quantité suffisante : le paiement n’a pas été effectué et la commande est annulée.');
+                break;
+            case PaymentOutcome::QuotaExceeded:
+                $this->addFlash('error', 'Site de démonstration : '.$this->quota->getQuota().' exemplaire(s) au plus par période de 24 heures. Le paiement n’a pas été effectué ; la commande reste en attente.');
                 break;
         }
 

@@ -1,5 +1,6 @@
 # Mises à jour automatiques sous forme de pull requests (documentation : docs/devops/github-actions.md).
-# Écosystème « docker » volontairement absent : les images du Dockerfile ne sont pas encore épinglées (plus tard).
+# Écosystème « docker » : les images du Dockerfile sont épinglées par digest (tag@sha256:...), Dependabot propose
+# la mise à jour du tag ET du digest. Le fichier compose.yaml est suivi par « docker-compose ».
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -39,3 +40,23 @@ updates:
     labels: ["dépendances", "php"]
     commit-message:
       prefix: "chore(deps)"
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    labels: ["dépendances", "docker"]
+    commit-message:
+      prefix: "chore(docker)"
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    labels: ["dépendances", "docker"]
+    commit-message:
+      prefix: "chore(docker)"

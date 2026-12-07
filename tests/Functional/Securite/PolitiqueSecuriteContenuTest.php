@@ -14,14 +14,14 @@ use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
- * Politique de sécurité du contenu en Report-Only (ADR 0008, § 9).
+ * Politique de sécurité du contenu bloquante (ADR 0008, § 9 ; ADR 0009, A4).
  */
 final class PolitiqueSecuriteContenuTest extends WebTestCase
 {
     use Factories;
     use ResetDatabase;
 
-    private const ENTETE = 'Content-Security-Policy-Report-Only';
+    private const ENTETE = 'Content-Security-Policy';
 
     #[Test]
     public function laPageDAccueilPorteLaPolitiqueCompleteSansDirectiveDangereuse(): void
@@ -39,7 +39,8 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
         self::assertStringNotContainsString("'strict-dynamic'", $politique);
         self::assertStringNotContainsString('unsafe-inline', $this->directive($politique, 'script-src'));
         self::assertStringNotContainsString('data:', $this->directive($politique, 'script-src'));
-        self::assertNull($client->getResponse()->headers->get('Content-Security-Policy'), 'Pas encore de politique bloquante (étape 13).');
+        self::assertNull($client->getResponse()->headers->get('Content-Security-Policy-Report-Only'), 'La politique est bloquante : plus d\'en-tête Report-Only.');
+        self::assertStringNotContainsString('upgrade-insecure-requests', $politique, 'Réservé à la production (http://localhost en dev et test).');
     }
 
     #[Test]
@@ -59,6 +60,21 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
 
         $client->request('GET', '/');
         self::assertNotSame($nonce, $this->nonce($this->politique($client)), 'Le nonce doit changer à chaque requête.');
+    }
+
+    #[Test]
+    public function leNonceDeLaBaliseMetaAutoriseAussiLaFeuilleDeStyleDeTurbo(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/');
+        $politique = $this->politique($client);
+
+        // Turbo lit <meta name="csp-nonce"> pour sa barre de progression (<style nonce>) : style-src doit porter ce nonce.
+        $nonceMeta = $crawler->filter('meta[name="csp-nonce"]')->attr('content');
+        self::assertNotEmpty($nonceMeta);
+        self::assertStringContainsString("'nonce-".$nonceMeta."'", $this->directive($politique, 'style-src'));
+        self::assertStringContainsString("'nonce-".$nonceMeta."'", $this->directive($politique, 'script-src'));
+        self::assertStringNotContainsString('unsafe-inline', $this->directive($politique, 'style-src'));
     }
 
     #[Test]

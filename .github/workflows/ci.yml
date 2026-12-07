@@ -159,3 +159,169 @@ jobs:
           path: var/coverage/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Construction et publication de l'image de production (ADR 0009 § 3, option B). Seulement après un push sur
+  # `main` dont le job de qualité est vert : l'image déployée est donc exactement celle qui a passé la CI.
+  # Deux images dans un seul paquet GHCR, étiquetées par SHA : <dépôt>:php-<sha> et <dépôt>:nginx-<sha>.
+  # Le dépôt est public : le serveur télécharge sans jeton. Aucun secret de production n'entre dans GitHub
+  # (l'image n'en contient aucun : secrets.env reste sur le serveur).
+  image:
+    name: Image de production (GHCR)
+    needs: ci
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Moindre privilège, sur CE job seulement : publier le paquet et attester sa provenance.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # GHCR n'accepte que des minuscules dans le nom du paquet (le nom du dépôt peut en contenir).
+      - name: Nom du paquet
+        id: paquet
+        env:
+          DEPOT: ${{ github.repository }}
+        run: echo "nom=ghcr.io/${DEPOT,,}" >> "$GITHUB_OUTPUT"
+
+      # Image BuildKit épinglée par digest (audit B11) : sans cela, setup-buildx télécharge « moby/buildkit:latest ».
+      # Mise à jour : docker buildx imagetools inspect moby/buildkit:<version>
+      - name: Préparer Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construire et publier l'image php
+        id: php
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: prod
+          push: true
+          tags: ${{ steps.paquet.outputs.nom }}:php-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=php
+          cache-to: type=gha,scope=php,mode=max
+          provenance: false
+
+      - name: Construire et publier l'image nginx
+        id: nginx
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: nginx-prod
+          push: true
+          tags: ${{ steps.paquet.outputs.nom }}:nginx-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=nginx
+          cache-to: type=gha,scope=nginx,mode=max
+          provenance: false
+
+      # Attestation de provenance : prouve que l'image a été construite par ce workflow, à partir de ce commit.
+      # Vérification facultative sur le serveur : gh attestation verify oci://<image>:php-<sha> --repo <propriétaire>/<dépôt>
+      - name: Attester la provenance de l'image php
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.paquet.outputs.nom }}
+          subject-digest: ${{ steps.php.outputs.digest }}
+          push-to-registry: true
+
+      - name: Attester la provenance de l'image nginx
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.paquet.outputs.nom }}
+          subject-digest: ${{ steps.nginx.outputs.digest }}
+          push-to-registry: true
+
+  # Construction à blanc des deux images sur une pull request (audit B2) : détecte un Dockerfile cassé AVANT la fusion,
+  # sans rien publier (aucun accès au registre, aucun droit d'écriture) et vérifie le contenu de l'image php.
+  image-pr:
+    name: Image de production (construction à blanc)
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Préparer Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      # load: true : l'image est chargée dans le démon local pour être inspectée ; push: false : jamais publiée.
+      - name: Construire l'image php (sans publier)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: prod
+          push: false
+          load: true
+          tags: maison-clavier:php-pr
+          cache-from: type=gha,scope=php
+          provenance: false
+
+      - name: Construire l'image nginx (sans publier)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: nginx-prod
+          push: false
+          load: true
+          tags: maison-clavier:nginx-pr
+          cache-from: type=gha,scope=nginx
+          provenance: false
+
+      # Contenu de l'image php. On contourne le point d'entrée de production (--entrypoint) pour les contrôles
+      # d'inspection, puis on vérifie séparément que ce point d'entrée refuse bien une configuration de dev.
+      - name: Contrôler l'image php
+        run: |
+          IMG=maison-clavier:php-pr
+          RUN=(docker run --rm --entrypoint docker-php-entrypoint -e APP_SECRET=controle-ci-sans-valeur-0123456789abcdef "$IMG")
+
+          echo "pcov absent"
+          if "${RUN[@]}" php -m | grep -qi '^pcov$'; then echo "pcov est installé dans l'image de production"; exit 1; fi
+
+          echo "bin/phpunit et paquets de dev absents"
+          if docker run --rm --entrypoint sh "$IMG" -c 'test -e bin/phpunit || test -d vendor/phpunit || test -d vendor/symfony/maker-bundle'; then
+            echo "outils de dev présents dans l'image de production"; exit 1
+          fi
+
+          echo "code non inscriptible par l'utilisateur d'exécution"
+          if docker run --rm --entrypoint sh "$IMG" -c 'test -w src || test -w public/index.php'; then
+            echo "le code est inscriptible"; exit 1
+          fi
+
+          echo "bin/console about en prod, debug désactivé"
+          ABOUT="$("${RUN[@]}" php bin/console about)"
+          echo "$ABOUT" | grep -E 'Environment|Debug'
+          echo "$ABOUT" | grep -Eq '^[[:space:]]*Environment[[:space:]]+prod[[:space:]]*$'
+          echo "$ABOUT" | grep -Eq '^[[:space:]]*Debug[[:space:]]+false[[:space:]]*$'
+
+          echo "le point d'entrée refuse les valeurs de dev"
+          if docker run --rm "$IMG" php -v >/dev/null 2>&1; then echo "démarrage accepté sans secrets"; exit 1; fi
+          if docker run --rm -e APP_SECRET=controle-ci-sans-valeur-0123456789abcdef -e DATABASE_URL='mysql://app:app_dev_password@database/app' \
+               -e MAILER_DSN='smtp://x:25' -e DEFAULT_URI=https://demo.exemple.org -e SYMFONY_TRUSTED_HOSTS='^demo\.exemple\.org$' "$IMG" php -v >/dev/null 2>&1; then
+            echo "démarrage accepté avec le mot de passe de dev"; exit 1
+          fi

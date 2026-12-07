@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Enum\OrderStatus;
 use App\Repository\OrderRepository;
+use App\Workflow\OrderContext;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\ReadableCollection;
@@ -57,6 +58,13 @@ class Order
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $updatedAt;
 
+    /**
+     * Date du paiement réel, posée une seule fois par le workflow (transition `pay`). Reste nul pour une commande
+     * jamais payée et pour les données de démo (contexte `sans_effets`) : seul le quota de la démo la lit.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $paidAt = null;
+
     public function __construct(User $user)
     {
         $this->id = new UuidV7();
@@ -99,6 +107,10 @@ class Order
     {
         $this->status = $marking;
         $this->updatedAt = Clock::get()->now();
+
+        if (OrderStatus::Paid === $marking && null === $this->paidAt && true !== ($context[OrderContext::SANS_EFFETS] ?? false)) {
+            $this->paidAt = $this->updatedAt;
+        }
     }
 
     /**
@@ -142,6 +154,11 @@ class Order
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getPaidAt(): ?\DateTimeImmutable
+    {
+        return $this->paidAt;
     }
 
     public function getUpdatedAt(): \DateTimeImmutable

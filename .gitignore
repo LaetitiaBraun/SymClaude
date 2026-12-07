@@ -9,6 +9,14 @@
 .env.local.php
 .env.*.local
 
+# Secrets et état de déploiement de la préproduction (ADR 0009) : propres au serveur, jamais versionnés
+/secrets.env
+/secrets-db.env
+/restic.env
+/deploiement.env
+/deploiement.env.precedent
+/sauvegardes/
+
 # Dépendances et fichiers générés par Symfony
 /vendor/
 /var/
@@ -31,7 +39,8 @@
 ###< symfony/framework-bundle ###
 
 ###> symfony/asset-mapper ###
-/assets/vendor/
+# /assets/vendor/ est VERSIONNÉ (ADR 0009 § 3) : le contenu exact des paquets JavaScript de l'importmap est figé
+# dans git, la construction de l'image ne télécharge rien et toute mise à jour apparaît dans un diff relisible.
 ###< symfony/asset-mapper ###
 
 

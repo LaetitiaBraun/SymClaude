@@ -1,0 +1,165 @@
+# nginx de production. Gabarit : les variables ${DOMAINE}, ${NGINX_HSTS} et ${NGINX_HTTPS_PORT} sont
+# substituées au démarrage par l'image officielle (filtre NGINX_ENVSUBST_FILTER dans compose.prod.yaml) ;
+# les variables nginx ($uri, $host...) ne sont pas touchées.
+#   DOMAINE           nom de domaine public (ex. demo.exemple.org)
+#   NGINX_HSTS        valeur de Strict-Transport-Security (vide = pas d'en-tête), voir en-tetes.inc
+#   NGINX_HTTPS_PORT  vide en production ; « :8443 » pour l'essai local (cible de la redirection 80 -> 443)
+
+# Journal d'accès sans chaîne de requête (jetons de vérification d'email : ?signature=...&token=...) :
+# $uri n'en contient pas. Le segment de jeton de la réinitialisation de mot de passe est masqué.
+# Ni référent (il pourrait porter une chaîne de requête) ni cookies.
+map $uri $uri_journal {
+    ~^(?<debut>/mot-de-passe-oublie/reinitialiser/)[^/]+ "${debut}***";
+    default $uri;
+}
+
+log_format maison '$remote_addr [$time_local] "$request_method $uri_journal $server_protocol" '
+                  '$status $body_bytes_sent "$http_user_agent" $request_time';
+
+access_log /dev/stdout maison;
+error_log /dev/stderr error;
+
+server_tokens off;
+
+# --- Hôtes inconnus : connexion coupée sans réponse (empoisonnement de l'en-tête Host) ---------------------
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+    # Pas de certificat pour un nom inconnu : la poignée de main TLS est refusée.
+    ssl_reject_handshake on;
+    return 444;
+}
+
+# --- HTTP : défi ACME (certbot, méthode webroot) puis redirection vers HTTPS ----------------------------------
+server {
+    listen 80;
+    server_name ${DOMAINE};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/acme;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://${DOMAINE}${NGINX_HTTPS_PORT}$request_uri;
+    }
+}
+
+# --- HTTPS ----------------------------------------------------------------------------------------------------
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMAINE};
+
+    # Certificats Let's Encrypt de l'hôte (certbot), montés en lecture seule.
+    ssl_certificate /etc/letsencrypt/live/${DOMAINE}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAINE}/privkey.pem;
+
+    # Profil « intermediate » de Mozilla, sans les suites DHE (pas de paramètres Diffie-Hellman à gérer).
+    # Pas d'agrafage OCSP : Let's Encrypt a abandonné OCSP.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_tickets off;
+
+    root /var/www/html/public;
+    client_max_body_size 8m;
+
+    include /etc/nginx/conf.d/en-tetes.inc;
+
+    # Jamais de fichier caché servi (le défi ACME n'existe que sur le port 80).
+    location ~ /\. {
+        return 404;
+    }
+
+    location = /robots.txt {
+        default_type text/plain;
+        include /etc/nginx/conf.d/en-tetes.inc;
+        return 200 "User-agent: *\nDisallow: /\n";
+    }
+
+    # Rapports CSP : corps de 16 Kio au plus (le contrôleur en accepte 8 Kio).
+    location = /csp-rapport {
+        client_max_body_size 16k;
+        include /etc/nginx/fastcgi-symfony.inc;
+    }
+
+    # Ressources versionnées par AssetMapper : le nom change avec le contenu, cache d'un an.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        access_log off;
+        add_header Cache-Control "public, immutable" always;
+        include /etc/nginx/conf.d/en-tetes.inc;
+    }
+
+    # Ressources des bundles (assets:install), non versionnées.
+    location /bundles/ {
+        try_files $uri =404;
+        expires 7d;
+        access_log off;
+        add_header Cache-Control "public" always;
+        include /etc/nginx/conf.d/en-tetes.inc;
+    }
+
+    # Images produits (volume « uploads », écrit par php, lu par nginx) et miniatures Liip (volume « media_cache »).
+    # Une miniature absente est générée par Symfony : repli sur le contrôleur frontal.
+    location /uploads/products/ {
+        try_files $uri =404;
+        expires 7d;
+        access_log off;
+        add_header Cache-Control "public" always;
+        include /etc/nginx/conf.d/en-tetes.inc;
+    }
+
+    location /media/cache/ {
+        try_files $uri @symfony;
+        expires 7d;
+        add_header Cache-Control "public" always;
+        include /etc/nginx/conf.d/en-tetes.inc;
+    }
+
+    location / {
+        try_files $uri @symfony;
+    }
+
+    location @symfony {
+        include /etc/nginx/fastcgi-symfony.inc;
+    }
+
+    # Aucun script PHP n'est exécutable par son URL.
+    location ~ \.php$ {
+        return 404;
+    }
+}
+
+# --- Sonde interne : joignable seulement depuis le conteneur nginx lui-même ------------------------------------
+server {
+    listen 127.0.0.1:8081;
+    server_name _;
+    access_log off;
+    allow 127.0.0.1;
+    deny all;
+
+    location = /fpm-ping {
+        fastcgi_pass php:9000;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_NAME /fpm-ping;
+        fastcgi_param SCRIPT_FILENAME /fpm-ping;
+    }
+
+    location = /nginx-sante {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+}

@@ -27,3 +27,15 @@ framework:
             policy: 'sliding_window'
             limit: 30
             interval: '1 minute'
+        # Limites de la démonstration (ADR 0009 § 8), par compte (UUID de l'utilisateur, pas l'IP) :
+        # le paiement simulé décrémente le vrai stock, donc on borne les commandes et les paiements.
+        # Validations de commande : 10 par heure et par compte.
+        commande_validation:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
+        # Actions du paiement simulé (succès, échec, abandon) : 20 par heure et par compte.
+        paiement_simule:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'

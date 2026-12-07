@@ -33,6 +33,14 @@ final class CartLiveComponent
         return $this->cart->getLines();
     }
 
+    /**
+     * Plafond d'exemplaires par ligne (désactive le bouton « + » une fois atteint).
+     */
+    public function getQuantiteMax(): int
+    {
+        return $this->cart->getQuantiteMaxParLigne();
+    }
+
     public function getTotalInCents(): int
     {
         return $this->cart->getTotalInCents();
