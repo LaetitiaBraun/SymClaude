@@ -1,0 +1,154 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Données personnelles — Maison Clavier{% endblock %}
+
+{% block body %}
+    <section class="panel panel--large legal">
+        <h1>Données personnelles</h1>
+        <p>
+            Maison Clavier est un projet de démonstration technique (voir les
+            <a href="{{ path('app_mentions_legales') }}">mentions légales</a>). Cette page explique, conformément au
+            règlement général sur la protection des données (RGPD) et à la législation belge, quelles données le site
+            traite et pourquoi.
+        </p>
+
+        <h2>Responsable du traitement</h2>
+        <p>
+            {{ editrice_nom }}, éditrice du site, établie en Belgique.<br>
+            Contact : <a href="mailto:{{ editrice_email }}">{{ editrice_email }}</a>
+        </p>
+
+        <h2>Données collectées et finalités</h2>
+        <table>
+            <thead>
+                <tr><th>Données</th><th>Finalité</th><th>Base légale</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Adresse email et mot de passe (conservé uniquement sous forme d'empreinte, jamais en clair), date de création du compte, état de confirmation de l'adresse, rôle</td>
+                    <td>Créer et gérer votre compte, vous connecter, vous envoyer le lien de confirmation et, à votre demande, de réinitialisation du mot de passe</td>
+                    <td>Exécution de la fonctionnalité que vous demandez en vous inscrivant (art. 6.1.b RGPD) ; sécurité du site (intérêt légitime, art. 6.1.f)</td>
+                </tr>
+                <tr>
+                    <td>Commandes de démonstration : numéro, état, dates (création, mise à jour, paiement simulé), total, lignes (nom du piano, image, prix et quantité au moment de l'achat), lien avec votre compte</td>
+                    <td>Faire fonctionner la démonstration (panier, commande, paiement simulé, historique dans « Mon compte »)</td>
+                    <td>Exécution de la fonctionnalité demandée (art. 6.1.b)</td>
+                </tr>
+                <tr>
+                    <td>Journaux techniques du serveur web : adresse IP, date et heure, méthode et adresse de la page, code de réponse, taille, navigateur (user-agent), durée</td>
+                    <td>Sécurité, détection des abus, résolution des pannes</td>
+                    <td>Intérêt légitime (art. 6.1.f)</td>
+                </tr>
+                <tr>
+                    <td>Compteurs de limitation (tentatives de connexion, inscriptions, demandes de mot de passe oublié, renvois d'email, rapports de sécurité), associés à votre adresse IP ou à votre compte ; limites de la démonstration par compte (commandes, paiements simulés)</td>
+                    <td>Protéger le site contre les abus et les tentatives d'intrusion ; borner l'usage de la démonstration</td>
+                    <td>Intérêt légitime (art. 6.1.f)</td>
+                </tr>
+                <tr>
+                    <td>Rapports de violation de la politique de sécurité du contenu envoyés par votre navigateur (adresse de la ressource bloquée, sans paramètres de requête)</td>
+                    <td>Détecter une anomalie de sécurité du site</td>
+                    <td>Intérêt légitime (art. 6.1.f)</td>
+                </tr>
+            </tbody>
+        </table>
+        <p>
+            Aucune donnée n'est exigée au-delà de l'adresse email et du mot de passe : le site ne demande ni nom, ni
+            adresse postale, ni numéro de téléphone, ni coordonnées bancaires (le paiement est simulé).
+            Aucune décision automatisée ni profilage ne sont réalisés.
+        </p>
+
+        <h2>Durées de conservation</h2>
+        <ul>
+            <li><strong>Compte dont l'adresse n'a jamais été confirmée :</strong> supprimé automatiquement au bout de 7 jours (sauf s'il a passé une commande).</li>
+            <li><strong>Compte confirmé et commandes :</strong> conservés tant que le compte existe, c'est-à-dire tant que vous n'en demandez pas la suppression (voir « Vos droits »). Le site étant une démonstration, il peut aussi être remis à zéro à tout moment.</li>
+            <li><strong>Lien de confirmation de l'adresse :</strong> lien signé, non enregistré en base, à durée de validité limitée.</li>
+            <li><strong>Demande de réinitialisation du mot de passe :</strong> lien valable 1 heure, enregistré sous forme d'empreinte, supprimé après utilisation.</li>
+            <li><strong>Compteurs de limitation :</strong> uniquement pendant leur fenêtre de calcul, de 1 minute à 1 heure selon la limite (15 minutes pour les tentatives de connexion).</li>
+            <li><strong>Journaux techniques :</strong> conservés par le moteur de conteneurs du serveur dans des fichiers tournants (au plus 5 fichiers de 10 Mo par service), donc écrasés au fil de l'activité du site.</li>
+            <li><strong>Sauvegardes :</strong> la base de données (qui contient les comptes et les commandes) est sauvegardée chaque nuit ; les copies locales sont gardées 7 jours, et la copie chiffrée envoyée hors du serveur conserve 7 sauvegardes quotidiennes et 4 hebdomadaires. Une donnée effacée de la base disparaît donc des sauvegardes au plus tard après cette période.</li>
+        </ul>
+
+        <h2>Destinataires et sous-traitants</h2>
+        <p>Vos données ne sont ni vendues ni cédées à des fins commerciales. Elles ne sont accessibles qu'à l'éditrice et aux prestataires techniques suivants, qui agissent pour son compte :</p>
+        <ul>
+            <li>
+                <strong>l'hébergeur du serveur</strong> :
+                {% if hebergeur_nom is not empty %}
+                    {{ hebergeur_nom }}{% if hebergeur_adresse is not empty %} ({{ hebergeur_adresse }}){% endif %}
+                {% else %}
+                    en cours de sélection (préproduction non encore en ligne)
+                {% endif %} ;
+            </li>
+            <li><strong>un fournisseur d'envoi d'emails</strong>, qui transmet les emails du site (confirmation d'adresse, mot de passe oublié, confirmation de commande de démonstration) : il reçoit votre adresse email et le contenu du message ; fournisseur non encore choisi ;</li>
+            <li><strong>un service de stockage chiffré hors du serveur</strong> pour les sauvegardes : les sauvegardes y sont chiffrées avant l'envoi ; prestataire non encore choisi.</li>
+        </ul>
+        <p>
+            Le site n'utilise aucun outil d'analyse d'audience, aucun réseau social intégré, aucune police ni ressource
+            hébergée chez un tiers : votre navigateur ne contacte que le site lui-même.
+            Lors de la création d'un compte ou d'un changement de mot de passe, le site peut vérifier que le mot de passe ne
+            figure pas dans une fuite de données connue ; seul un fragment d'une empreinte du mot de passe est alors envoyé
+            au service « Have I Been Pwned », jamais le mot de passe ni votre adresse email.
+        </p>
+
+        <h2>Cookies et stockage local</h2>
+        <p>
+            Le site n'utilise <strong>que des cookies et un stockage strictement nécessaires</strong> à son fonctionnement
+            ou à un réglage que vous avez demandé. Aucun cookie publicitaire, de mesure d'audience ou de traçage n'est
+            déposé : <strong>aucune bannière de consentement n'est donc nécessaire</strong>.
+        </p>
+        <table>
+            <thead>
+                <tr><th>Nom</th><th>Rôle</th><th>Durée</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Cookie de session (<code>PHPSESSID</code>)</td>
+                    <td>Garder votre connexion et votre panier. Déposé seulement lorsque c'est nécessaire (connexion, ajout au panier, formulaire protégé) ; un simple visiteur qui parcourt le catalogue n'en reçoit pas.</td>
+                    <td>Session du navigateur</td>
+                </tr>
+                <tr>
+                    <td>Cookie <code>REMEMBER_ME</code></td>
+                    <td>Vous reconnaître à votre retour. Déposé <strong>uniquement si vous cochez « Se souvenir de moi »</strong> à la connexion.</td>
+                    <td>30 jours</td>
+                </tr>
+                <tr>
+                    <td>Cookie de protection des formulaires (nom commençant par <code>csrf-token</code> ou <code>__Host-csrf-token</code>)</td>
+                    <td>Protection contre la falsification de requêtes (CSRF) lors de l'envoi d'un formulaire ; supprimé après l'envoi.</td>
+                    <td>Instant de l'envoi du formulaire</td>
+                </tr>
+                <tr>
+                    <td>Stockage local du navigateur, clé <code>theme</code> (ce n'est pas un cookie)</td>
+                    <td>Mémoriser votre choix de mode clair ou sombre. Reste sur votre appareil, n'est jamais envoyé au serveur.</td>
+                    <td>Jusqu'à effacement par vos soins</td>
+                </tr>
+                <tr>
+                    <td>Stockage local du navigateur, clé <code>son</code> (ce n'est pas un cookie)</td>
+                    <td>Mémoriser l'activation du son des pianos (coupé par défaut). Reste sur votre appareil, n'est jamais envoyé au serveur.</td>
+                    <td>Jusqu'à effacement par vos soins</td>
+                </tr>
+            </tbody>
+        </table>
+        <p>Vous pouvez effacer ces éléments à tout moment dans les réglages de votre navigateur.</p>
+
+        <h2>Vos droits</h2>
+        <p>
+            Vous disposez des droits d'<strong>accès</strong>, de <strong>rectification</strong>, d'<strong>effacement</strong>,
+            de <strong>limitation</strong> du traitement, d'<strong>opposition</strong> (pour les traitements fondés sur
+            l'intérêt légitime) et de <strong>portabilité</strong> de vos données. Pour les exercer, écrivez à
+            <a href="mailto:{{ editrice_email }}">{{ editrice_email }}</a> depuis l'adresse email de votre compte ; une
+            réponse vous sera donnée dans un délai d'un mois. Pour supprimer votre compte et vos commandes, il suffit de
+            le demander à cette adresse.
+        </p>
+
+        <h2>Réclamation</h2>
+        <p>
+            Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de
+            l'autorité de contrôle belge :
+        </p>
+        <p>
+            Autorité de protection des données (APD / Gegevensbeschermingsautoriteit, GBA)<br>
+            Rue de la Presse 35, 1000 Bruxelles<br>
+            <a href="https://www.autoriteprotectiondonnees.be" rel="noopener noreferrer">www.autoriteprotectiondonnees.be</a>
+        </p>
+    </section>
+{% endblock %}

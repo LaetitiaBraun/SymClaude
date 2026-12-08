@@ -15,6 +15,13 @@ parameters:
     # Bandeau de démonstration et non-indexation (variable d'environnement DEMO_BANDEAU, voir .env).
     app.demo.bandeau: '%env(bool:DEMO_BANDEAU)%'
 
+    # Éditrice du site (mentions légales et données personnelles). Information publique, non secrète.
+    app.editrice.nom: 'Laetitia Braun'
+    app.editrice.email: 'laetitia.pianiste@gmail.com'
+    # Hébergeur (variables d'environnement HEBERGEUR_NOM et HEBERGEUR_ADRESSE, voir .env) ; vides tant que le VPS n'est pas choisi.
+    app.hebergeur.nom: '%env(string:HEBERGEUR_NOM)%'
+    app.hebergeur.adresse: '%env(string:HEBERGEUR_ADRESSE)%'
+
 services:
     # default configuration for services in *this* file
     _defaults:

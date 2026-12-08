@@ -1,7 +1,7 @@
 # Étape 13 : préparation de la préproduction sans VPS (ADR 0009, A1 à A10)
 
 - **Date** : 2026-12-07 10:31
-- **Branche** : feature/12/qualité-sécurité (aucune branche de préproduction créée ; suggestion : `feature/13/preproduction` avant le commit)
+- **Branche** : feature/13/preproduction (créée par l'utilisatrice avant le commit `4d7aee4`)
 
 ## Agents intervenus
 

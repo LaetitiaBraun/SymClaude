@@ -246,7 +246,7 @@ final class CheckoutServiceTest extends KernelTestCase
         $produit = ProductFactory::createOne(['stock' => 10]);
 
         // Panier (simulé) qui laisserait passer 3 exemplaires alors que le plafond est de 2.
-        $panier = $this->createMock(CartService::class);
+        $panier = $this->createStub(CartService::class);
         $panier->method('getLines')->willReturn([$produit->getId()->toRfc4122() => new CartLine($produit, 3)]);
         $panier->method('getQuantiteMaxParLigne')->willReturn(2);
 

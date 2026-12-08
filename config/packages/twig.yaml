@@ -3,6 +3,10 @@ twig:
     form_themes: ['form/theme.html.twig']
     globals:
         demo_bandeau: '%app.demo.bandeau%'
+        editrice_nom: '%app.editrice.nom%'
+        editrice_email: '%app.editrice.email%'
+        hebergeur_nom: '%app.hebergeur.nom%'
+        hebergeur_adresse: '%app.hebergeur.adresse%'
 
 when@test:
     twig:
