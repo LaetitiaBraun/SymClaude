@@ -7,6 +7,8 @@
         <h1>Créer un compte</h1>
         <p>Un compte est nécessaire pour commander. Vous recevrez un email pour confirmer votre adresse.</p>
 
+        <p class="form-links">Votre adresse email sert uniquement à gérer votre compte et vos commandes de démonstration : voir la page <a href="{{ path('app_donnees_personnelles') }}">Données personnelles</a>.</p>
+
         {{ form_start(form, {attr: {class: 'form'}}) }}
             {{ form_row(form.email) }}
             {{ form_row(form.plainPassword) }}

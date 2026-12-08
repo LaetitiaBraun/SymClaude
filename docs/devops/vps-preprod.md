@@ -222,6 +222,7 @@ Sans `restic.env`, `scripts/sauvegarder.sh` ne fait que la copie locale et l'ann
 | `NGINX_HTTPS_PORT` | vide | Utilisé seulement par l'essai local |
 | `LETSENCRYPT_DIR` | `/etc/letsencrypt` | Valeur par défaut |
 | `ACME_DIR` | `/srv/maison-clavier/acme` | Valeur par défaut |
+| `HEBERGEUR_NOM`, `HEBERGEUR_ADRESSE` | nom et adresse du fournisseur du VPS | Affichés dans les mentions légales (`/mentions-legales`) et la page données personnelles ; non secrets. `compose.prod.yaml` les transmet à `php` et `worker`. Vides : texte provisoire « Hébergeur en cours de sélection ». Valeur entre guillemets si elle contient des espaces ; relancer `scripts/deployer.sh` pour qu'elle soit prise en compte |
 
 ---
 
@@ -500,8 +501,8 @@ docker compose -f compose.prod.yaml exec database sh -c 'MYSQL_PWD="$MARIADB_ROO
 
 | Élément | Statut |
 |---------|--------|
-| **Mentions légales** : éditeur (nom à demander à l'exploitante, ne jamais l'inventer), hébergeur une fois le VPS choisi, contact | **À compléter.** Aucune page de mentions légales n'existe encore dans le code : à créer (sujet à décider avec l'exploitante) avant l'ouverture |
-| Information sur les données personnelles (emails collectés, durée de conservation, purge à 7 jours) | **À compléter** (même page) |
+| **Mentions légales** (`/mentions-legales`) et **données personnelles** (`/donnees-personnelles`) | Pages créées (éditrice Laetitia Braun, contact `laetitia.pianiste@gmail.com`, paramètres `app.editrice.*` de `config/services.yaml`). **À faire avant l'ouverture : renseigner `HEBERGEUR_NOM` et `HEBERGEUR_ADRESSE` dans `deploiement.env` (§ 4.4), puis compléter la page données personnelles avec le fournisseur SMTP et le prestataire de sauvegarde réels** |
+| Information sur les données personnelles (emails collectés, durée de conservation, purge à 7 jours) | Page créée (voir ci-dessus) ; à tenir à jour si les durées ou les prestataires changent |
 | Fournisseur SMTP (offre gratuite UE, par ex. Brevo ou Scaleway) | À choisir et souscrire par l'exploitante |
 | Domaine et enregistrements DNS (A, éventuellement AAAA, SPF, DKIM, DMARC) | À obtenir |
 | Adresse de contact Let's Encrypt (§ 5.1) | À fournir |

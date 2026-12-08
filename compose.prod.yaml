@@ -31,6 +31,9 @@ x-php: &php
     PAYMENT_GATEWAY: fake
     DEMO_BANDEAU: "1"
     TRUSTED_PROXIES: ""
+    # Hébergeur des mentions légales : non secret, lu dans deploiement.env (interpolation Compose) ; vide = texte provisoire.
+    HEBERGEUR_NOM: ${HEBERGEUR_NOM:-}
+    HEBERGEUR_ADRESSE: ${HEBERGEUR_ADRESSE:-}
   networks: [web, donnees]
   restart: unless-stopped
   logging: *journaux
