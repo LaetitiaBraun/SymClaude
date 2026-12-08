@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../../vendor/symfony/routing/Loader/schema/routing.schema.json
+# Composants Live localisés comme le reste du site (ADR 0010) : /_components, /en/_components, /ja/_components.
 live_component:
     resource: '@LiveComponentBundle/config/routes.php'
-    prefix: '/_components'
-    # adjust prefix to add localization to your components
-    #prefix: '/{_locale}/_components'
+    prefix:
+        fr: '/_components'
+        en: '/en/_components'
+        ja: '/ja/_components'

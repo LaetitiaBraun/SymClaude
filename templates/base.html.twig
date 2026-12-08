@@ -1,5 +1,6 @@
+{% import '_langues.html.twig' as langues -%}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.request.locale }}">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +21,7 @@
         {# Feuilles de style en <link> (jamais importées depuis JavaScript : voir ADR 0008). #}
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         <link rel="stylesheet" href="{{ asset('@symfony/ux-live-component/live.min.css') }}">
+        {{ langues.alternatives() }}
         {% block stylesheets %}{% endblock %}
 
         {% block javascripts %}
@@ -49,6 +51,7 @@
                         <a href="{{ path('app_connexion') }}">Connexion</a>
                         <a href="{{ path('app_inscription') }}">Inscription</a>
                     {% endif %}
+                    {{ langues.selecteur() }}
                     <button type="button" class="theme-toggle son-toggle" data-controller="son" data-action="son#toggle" aria-pressed="false" aria-label="Activer le son des pianos" title="Activer le son des pianos">
                         <svg class="son-toggle__on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
                         <svg class="son-toggle__off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
