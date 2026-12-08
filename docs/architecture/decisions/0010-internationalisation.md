@@ -3,7 +3,7 @@
 [Retour à l'accueil](../../../README.md)
 
 - **Date :** 2026-12-08
-- **Statut :** proposée (en attente des réponses de l'utilisatrice, § 9)
+- **Statut :** acceptée (2026-12-08, toutes les recommandations du § 9 retenues)
 - **Auteur :** agent `architecte`
 - **Liens :** ADR 0003 (snapshot `OrderItem`), 0004 (catégories), 0006 (commande, empreinte du panier), 0007 (back-office), 0008 (CSP), 0009 (préproduction, emails asynchrones, limites de la démo) ; `PLAN.md` étape 14 ; `.claude/MEMORY.md` (langues : anglais et japonais, source `README.md`)
 
@@ -58,7 +58,7 @@ L'étape 14 traduit « Maison Clavier » en **anglais** et en **japonais**. Le *
 
 **Détection initiale** (Accept-Language) — options : (a) aucune, le sélecteur suffit ; (b) redirection 302 de la **seule page d'accueil `/`** vers `/en/` ou `/ja/` quand `Accept-Language` préfère l'une de ces langues et qu'aucun cookie de langue n'existe ; (c) redirection sur toutes les pages (écartée : une URL française partagée deviendrait inaccessible, et les robots et tests sans en-tête se comportent autrement). **Recommandation : (b)**, dans un écouteur `kernel.request` limité à la route `app_catalogue.fr` en GET sans paramètre `page`, avec `Vary: Accept-Language, Cookie` sur la réponse de `/`. Question 3.
 
-**Mémorisation** — pas de session (un visiteur n'en a pas, et la langue est déjà dans l'URL). Un **cookie `langue`** (valeur `fr|en|ja`, `SameSite=Lax`, `Secure` en HTTPS, `Path=/`, 1 an, non `HttpOnly` car posé par le navigateur) est écrit par un petit contrôleur Stimulus au clic sur le sélecteur ; il ne sert **qu'à** empêcher la redirection de l'accueil de contredire un choix explicite (`langue=fr` sur `/` : pas de redirection). Cookie fonctionnel exempté de consentement, mais à mentionner dans la page « Données personnelles ». Si la question 3 est tranchée en (a), le cookie disparaît aussi.
+**Mémorisation** — pas de session (un visiteur n'en a pas, et la langue est déjà dans l'URL). Un **cookie `langue`** (valeur `fr|en|ja`, `SameSite=Lax`, `Secure` en HTTPS, `Path=/`, 1 an, non `HttpOnly` car posé par le navigateur) est écrit par un petit contrôleur Stimulus au clic sur le sélecteur ; il ne sert **qu'à** empêcher la redirection de l'accueil de contredire un choix explicite (`langue=fr` sur `/` : pas de redirection). Cookie fonctionnel exempté de consentement, mais à mentionner dans la page « Données personnelles ». (La question 3 ayant été tranchée en (b), le cookie est retenu.)
 
 **Sélecteur dans l'en-tête** : trois liens `FR · EN · 日本語` (chaque libellé dans sa propre langue, avec `lang` et `hreflang`), `aria-current="true"` sur la langue courante. La cible est la même page dans l'autre langue : `path(app.request.attributes.get('_canonical_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all)|merge({_locale: code}))`. Une macro Twig `langues.alternatives()` produit cette liste ; sur les pages sans `_canonical_route` (erreurs, back-office), lien vers l'accueil de chaque langue. Aucun JavaScript requis pour naviguer (le Stimulus ne fait que poser le cookie), compatible CSP.
 
@@ -145,7 +145,7 @@ L'étape 14 traduit « Maison Clavier » en **anglais** et en **japonais**. Le *
 
 ### 6. Qui traduit, et découpage en lots
 
-**Traductions** : Claude rédige l'anglais et le japonais (registre soutenu et poli : 丁寧語 / です・ます en japonais) ; l'utilisatrice relit l'anglais ; le japonais ne peut pas être relu par un locuteur natif dans ce projet. Recommandation : le dire dans le `README.md` et dans la page « Mentions légales » japonaise (« traduction non relue par un locuteur natif »). Question 6.
+**Traductions** : Claude rédige l'anglais et le japonais (registre soutenu et poli : 丁寧語 / です・ます en japonais) ; l'utilisatrice relit l'anglais ; le japonais ne peut pas être relu par un locuteur natif dans ce projet. Retenu (question 6) : le dire dans le `README.md` et dans la page « Mentions légales » japonaise (« traduction non relue par un locuteur natif »).
 
 **Lots** (chacun : `dev-symfony` → `testeur` → `verificateur`, la suite existante servant de filet : le français ne doit pas changer d'un caractère) :
 
@@ -153,13 +153,13 @@ L'étape 14 traduit « Maison Clavier » en **anglais** et en **japonais**. Le *
 2. **Extraction du français** — clés dans `messages`, `validators`, `emails` (fichiers `fr` seuls), gabarits publics, composants, flashes, exceptions en `TranslatableMessage`, `OrderStatus` traduisible, contraintes, formulaires, valeurs Stimulus. Tests : suite existante intacte ; `AucunTexteEnDurTest`.
 3. **Anglais et japonais** — fichiers `en` et `ja`, typographie japonaise, filtre `prix` et dates par langue (`twig/intl-extra`), noms de notes. Tests : `TraductionsCompletesTest`, `lint:translations`, `debug:translation --only-missing` (aussi en CI, agent `devops`), tests unitaires de `prix` et des dates, quelques tests fonctionnels de pages en `en` et `ja`.
 4. **Contenu et commandes** — migration (agent `migrations`), colonnes traduites, `Order.locale`, snapshot dans la langue de la commande, EasyAdmin (onglets, colonnes), catalogue de démo traduit (`AppStory` et `app:demo:installer`), emails de commande par `LocaleSwitcher`. Tests : repli sur le français, snapshot en japonais, email de confirmation en japonais avec lien `/ja/compte/commandes/…`, empreinte du panier stable après changement de langue, `refresh()` des entités (ADR 0005).
-5. **Pages légales et détection** — gabarits légaux par langue, cookie `langue`, redirection de `/` (si la question 3 est tranchée en (b)), documentation (`overview.md`, `database-schema.md`, `README.md` : agent `redacteur-docs`). Tests : redirection selon `Accept-Language` et cookie, `Vary`, trois versions des pages légales.
+5. **Pages légales et détection** — gabarits légaux par langue, cookie `langue`, redirection de `/` (question 3 tranchée en (b)), documentation (`overview.md`, `database-schema.md`, `README.md` : agent `redacteur-docs`). Tests : redirection selon `Accept-Language` et cookie, `Vary`, trois versions des pages légales.
 
 ### 7. Schéma, workflow, événements
 
 - **Schéma** : une migration (lot 4) — `product.name_en`, `name_ja`, `description_en`, `description_ja`, `category.name_en`, `name_ja` (nullables), `customer_order.locale` (`VARCHAR(2) NOT NULL DEFAULT 'fr'`). Les commandes existantes prennent `fr`, ce qui est exact.
 - **Workflow `order_process`** : aucune place, transition ni garde modifiée. `OrderPaidSubscriber` (sur `workflow.order_process.completed.pay`) envoie toujours l'email ; il obtient la langue par `Order::getLocale()`.
-- **Événements** : nouvel écouteur `kernel.request` pour la redirection de l'accueil (lot 5, conditionnel) et adaptation de l'écouteur d'exception pour la locale des 404.
+- **Événements** : nouvel écouteur `kernel.request` pour la redirection de l'accueil (lot 5) et adaptation de l'écouteur d'exception pour la locale des 404.
 
 ### 8. Invariants préservés
 
@@ -198,11 +198,21 @@ L'étape 14 traduit « Maison Clavier » en **anglais** et en **japonais**. Le *
 
 ## 9. Questions à l'utilisatrice
 
+**Réponses du 2026-12-08** : l'utilisatrice a retenu les huit recommandations telles quelles ; la réponse retenue figure sous chaque question.
+
 1. **Adresses** : français sans préfixe, `/en/…` et `/ja/…` pour les autres langues ? — *Recommandé : oui.*
+   - **Retenu : oui** — français sans préfixe, `/en/…` et `/ja/…`.
 2. **Chemins traduits** (`/en/cart` au lieu de `/en/panier`) ? — *Recommandé : non, segments français sous le préfixe (le site est en `noindex`).*
+   - **Retenu : non** — segments de chemin français sous le préfixe (`/en/panier`).
 3. **Détection de la langue du navigateur** : redirection de la seule page d'accueil vers `/en/` ou `/ja/` selon le navigateur, avec un cookie `langue` qui retient un choix explicite ? — *Recommandé : oui (sinon aucune détection, sélecteur seul).*
+   - **Retenu : oui, option (b)** — redirection de la seule page d'accueil selon `Accept-Language`, cookie `langue` qui retient un choix explicite.
 4. **Noms et descriptions des pianos** : traduits en anglais et en japonais (colonnes par langue, saisies dans le back-office, repli sur le français), et nom des lignes de commande conservé dans la langue de la commande ? — *Recommandé : oui.*
+   - **Retenu : oui** — colonnes par langue saisies en back-office, repli sur le français, snapshot `OrderItem` dans la langue de la commande.
 5. **Pages légales** : traduites en entier, avec la mention « seule la version française fait foi » ? — *Recommandé : oui.*
+   - **Retenu : oui** — un gabarit par langue, avertissement « seule la version française fait foi ».
 6. **Qui traduit** : Claude rédige l'anglais et le japonais, vous relisez l'anglais, et le japonais est signalé comme « non relu par un locuteur natif » ? — *Recommandé : oui.*
+   - **Retenu : oui** — Claude traduit, l'utilisatrice relit l'anglais, japonais signalé « non relu par un locuteur natif ».
 7. **Back-office** : reste uniquement en français ? — *Recommandé : oui.*
+   - **Retenu : oui** — back-office en français seulement.
 8. **Prix** : toujours en euros dans les trois langues, sans conversion, au format de chaque langue (`€16,500.00` en anglais et en japonais) ? — *Recommandé : oui.*
+   - **Retenu : oui** — euros seulement, sans conversion, format propre à chaque langue, filtre `prix` en arithmétique entière.

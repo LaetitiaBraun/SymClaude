@@ -16,7 +16,7 @@ Plateforme e-commerce factice (sandbox et démonstrateur technique) qui présent
 
 - Code de qualité production : architecture propre, typage strict, transactions ACID.
 - Processus externes lourds simulés : **paiement**, **expédition**, **emails**. Le paiement est factice par défaut ; les emails sont capturés par Mailpit.
-- Langue : le projet est en français (code, commentaires, commits, documentation). Traductions prévues ultérieurement en **anglais** et **japonais** (Symfony Translation, `PLAN.md` « Plus tard »).
+- Langue : le projet est en français (code, commentaires, commits, documentation). Traductions prévues en **anglais** et **japonais** (Symfony Translation, `PLAN.md` étape 14, ADR 0010 acceptée le 2026-12-08) : **Prévu**.
 
 ## 2. Vue d'ensemble technique
 
@@ -522,6 +522,7 @@ Source : `PLAN.md`.
 | 11 | Back-office EasyAdmin (tableau de bord, pianos, catégories, commandes, comptes ; ADR 0007) | En place |
 | 12 | Qualité, sécurité et documentation (CSP par nonce, en Report-Only à cette étape puis bloquante à l'étape 13, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En place (2026-12-04 ; PHPStan niveau 6, PHP-CS-Fixer, pcov) |
 | 13 | CI GitHub Actions et préproduction VPS (ADR 0009) | CI et image GHCR en place ; stack de préproduction, scripts et procédure prêts (`docs/devops/vps-preprod.md`) ; **VPS et domaine : à venir** |
+| 14 | Traduction en anglais et japonais (ADR 0010 acceptée le 2026-12-08, cinq lots) | Prévu |
 
 ## 9. Documents liés
 
@@ -537,5 +538,6 @@ Source : `PLAN.md`.
   - [0007 — Back-office EasyAdmin](decisions/0007-back-office.md)
   - [0008 — Politique de sécurité du contenu (CSP) par nonce](decisions/0008-politique-securite-contenu-csp.md)
   - [0009 — Préproduction sur VPS](decisions/0009-preproduction-sur-vps.md)
+  - [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md) (Prévu)
 - [Préproduction sur VPS](../devops/vps-preprod.md) et [CI GitHub Actions](../devops/github-actions.md).
 - [Plan de travail](../../PLAN.md) et [README](../../README.md).
