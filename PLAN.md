@@ -146,7 +146,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `auditeur-securite` → `devops` → `verificateur`
 
-- [ ] GitHub Actions : installation, lints, PHPStan (après `cache:warmup`), PHP-CS-Fixer (`--dry-run`), `importmap:audit` et `composer audit`, migrations sur une base de test, PHPUnit (couverture pcov) à chaque push / pull request — workflow écrit, audité et corrigé (`8f8083c`, `docs/devops/github-actions.md`) ; **à cocher après le premier passage vert sur GitHub**, puis réglages GitHub (protection de `main`, Dependabot).
+- [x] GitHub Actions : installation, lints, PHPStan (après `cache:warmup`), PHP-CS-Fixer (`--dry-run`), `importmap:audit` et `composer audit`, migrations sur une base de test, PHPUnit (couverture pcov) à chaque push / pull request — workflow écrit, audité et corrigé (`8f8083c`, `docs/devops/github-actions.md`) ; vert sur push, pull request et `main` (PR #14 fusionnée le 2026-12-08). Réglages GitHub (protection de `main`) : à faire par l'utilisatrice.
 - [x] Préparation de la préproduction sans VPS (ADR 0009, amendée le 2026-12-07 ; `docs/devops/vps-preprod.md`), avec les reports de l'audit de l'étape 12 — `verificateur` OK le 2026-12-07 (613 tests) :
   - [x] IP réelle et schéma : nginx termine TLS et parle FastCGI directement, `TRUSTED_PROXIES` vide, limiteurs et sessions partagés dans `var/share` ;
   - [x] environnement verrouillé : `APP_ENV=prod`, `APP_DEBUG=0` imposés par `compose.prod.yaml` et l'entrypoint, `composer install --no-dev`, premier administrateur par `app:admin:creer`, liste de contrôle ;
@@ -155,12 +155,26 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
   - [x] umask 0022, jetons hors des journaux, emails asynchrones (worker Messenger), images épinglées par digest ;
   - [x] limites de la démo : 10 commandes et 20 paiements par heure et par compte, 2 exemplaires par ligne, quota de 3 exemplaires payés par compte et par 24 h, stock remis toutes les heures, bandeau et `noindex`, purge des comptes non confirmés à 7 jours ;
   - [x] image publiée sur GHCR par la CI (job `image`, après fusion dans `main`), construite et contrôlée sur chaque pull request (job `image-pr`) ; scripts de déploiement, sauvegarde (restic) et restauration ; audit de sécurité A8 corrigé.
-- [ ] Mentions légales et page d'information sur les données personnelles (nom de l'éditrice à fournir par l'utilisatrice).
-- [ ] Mise en service sur le VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md`.
+- [x] Mentions légales et page d'information sur les données personnelles (Laetitia Braun, droit belge ; hébergeur par `HEBERGEUR_NOM`/`HEBERGEUR_ADRESSE`) — 2026-12-08.
+- [x] Image vérifiée le 2026-12-08 : `ghcr.io/laetitiabraun/symclaude:php-<sha>` et `nginx-<sha>` (SHA de `main`), paquet et dépôt publics, téléchargeables sans authentification, étiquettes OCI de la source et de la révision, `APP_ENV=prod`, sans dépendances de dev.
+
+**Étape 13 validée le 2026-12-08** (sans serveur). La mise en service sur VPS est reportée dans « Plus tard ».
+
+## Étape 14 — Traduction (anglais et japonais)
+
+**Agents :** `architecte` → `dev-symfony` → `testeur` → `verificateur` (+ `redacteur-docs`)
+
+- [x] ADR 0010 : conception de l'internationalisation (Symfony Translation) — acceptée le 2026-12-08 (toutes les recommandations du § 9 retenues).
+- [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0010 § 6, chacun `dev-symfony` → `testeur` → `verificateur`) :
+  - [ ] Lot 1 — Socle de langue : `enabled_locales`, enum `Langue`, routes localisées (`/en/`, `/ja/`, admin et `/csp-rapport` exclus), route Live localisée, `access_control` et `LimitesDeDemoSubscriber` (`_canonical_route`) sous chaque préfixe, `<html lang>`, sélecteur, `hreflang`, locale des pages d'erreur ; puis `auditeur-securite`.
+  - [ ] Lot 2 — Extraction du français : clés (`messages`, `validators`, `emails`), gabarits, flashes, exceptions en `TranslatableMessage`, `OrderStatus` traduisible, valeurs Stimulus ; test `AucunTexteEnDurTest`.
+  - [ ] Lot 3 — Anglais et japonais : fichiers `en`/`ja`, typographie japonaise, filtre `prix` et dates par langue (`twig/intl-extra`), noms de notes ; `TraductionsCompletesTest`, `lint:translations` et `debug:translation --only-missing` (aussi en CI).
+  - [ ] Lot 4 — Contenu et commandes : migration (colonnes `*_en`/`*_ja`, `customer_order.locale`), snapshot dans la langue de la commande, onglets EasyAdmin, démo traduite, emails de commande par `LocaleSwitcher`.
+  - [ ] Lot 5 — Pages légales et détection : gabarits légaux par langue, cookie `langue`, redirection de l'accueil selon `Accept-Language`, documentation (`redacteur-docs`).
 
 ## Plus tard
 
-- [ ] Traduction (Symfony Translation) en anglais et en japonais (choix de l'étape 0).
+- [ ] Mise en service de la préproduction sur VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md` (reportée de l'étape 13).
 - [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
 - [ ] Expédition simulée et remboursement réel par la passerelle (`PaymentGatewayInterface::refund()`), avec emails à la cliente. Les transitions `ship`, `refund` et `cancel` sont déjà déclenchables depuis le back-office (étape 11).
 - [ ] Production.
