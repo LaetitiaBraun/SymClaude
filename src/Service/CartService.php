@@ -11,6 +11,7 @@ use App\Repository\ProductRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -51,10 +52,10 @@ class CartService
     public function add(Product $product, int $quantity = 1): int
     {
         if ($quantity < 1) {
-            throw new PanierException("La quantité doit être d'au moins 1.");
+            throw new PanierException(new TranslatableMessage('panier.erreur.quantite_minimale'), "La quantité doit être d'au moins 1.");
         }
         if (!$product->isActive() || $product->getStock() < 1) {
-            throw new PanierException("Ce piano n'est pas disponible à l'achat.");
+            throw new PanierException(new TranslatableMessage('panier.erreur.indisponible'), "Ce piano n'est pas disponible à l'achat.");
         }
 
         $id = $product->getId()->toRfc4122();

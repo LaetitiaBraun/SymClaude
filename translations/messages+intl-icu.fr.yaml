@@ -1,0 +1,265 @@
+# Textes du site public en français (langue source, ADR 0010 § 3). Format ICU MessageFormat.
+# Clés sémantiques hiérarchiques ; le back-office reste en français en dur (hors de ce fichier,
+# sauf les libellés d'état de commande, partagés : commande.statut.*).
+# Attention : en ICU, une apostrophe suivie de « { » ou de « # » ouvrirait un passage littéral ; ne pas en écrire là.
+
+meta:
+  titre_defaut: "Maison Clavier — Pianos à queue"
+
+navigation:
+  aller_contenu: "Aller au contenu"
+  principale: "Navigation principale"
+  catalogue: "Catalogue"
+  compte: "Mon compte"
+  deconnexion: "Déconnexion"
+  connexion: "Connexion"
+  inscription: "Inscription"
+  panier: "Panier"
+
+demo:
+  bandeau: "Site de démonstration : aucun paiement réel, aucune livraison."
+  quota_depasse: "Site de démonstration : {quota, plural, one {# exemplaire} other {# exemplaires}} au plus par période de 24 heures."
+  limite_atteinte: "Trop de requêtes : limite de la démonstration atteinte. Réessayez plus tard."
+
+son:
+  activer: "Activer le son des pianos"
+  couper: "Couper le son des pianos"
+
+theme:
+  changer: "Changer de mode d’affichage"
+  passer_clair: "Passer en mode clair"
+  passer_sombre: "Passer en mode sombre"
+
+pied:
+  demo: "Maison Clavier — boutique de démonstration (sandbox), aucun achat réel."
+  informations_legales: "Informations légales"
+  mentions_legales: "Mentions légales"
+  donnees_personnelles: "Données personnelles"
+
+pagination:
+  page_sur: "Page {page} sur {total}"
+
+erreur:
+  introuvable:
+    titre_onglet: "Page introuvable — Maison Clavier"
+    titre: "Page introuvable"
+    texte: "Ce piano ou cette page n'existe pas (ou plus)."
+    retour: "Retour au catalogue"
+  trop_de_requetes:
+    titre_onglet: "Trop de requêtes — Maison Clavier"
+    titre: "Trop de requêtes"
+    texte: "Vous avez atteint la limite de la démonstration (commandes et paiements simulés par heure). Réessayez un peu plus tard."
+    retour: "Retour au catalogue"
+
+catalogue:
+  titre_onglet: "Catalogue — Maison Clavier"
+  titre: "Nos pianos à queue"
+  intro: "Du crapaud au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité."
+  aucun_piano: "Aucun piano n'est disponible pour le moment."
+  en_stock: "En stock"
+  rupture: "En rupture de stock"
+  pagination: "Pagination"
+  precedent: "Précédent"
+  suivant: "Suivant"
+  retour: "Retour au catalogue"
+  detail:
+    titre_onglet: "{nom} — Maison Clavier"
+  image:
+    alt: "Piano à queue {nom}"
+    absente: "Pas de photo pour {nom}"
+
+clavier:
+  titre: "Jouer de ce piano"
+  activer: "Activer le clavier"
+  active: "Clavier activé"
+  pedale: "Pédale"
+  groupe: "Clavier du piano {nom}"
+  maj: "Maj"
+  espace: "Espace"
+  echap: "Échap"
+  aide:
+    texte: "Touches {chiffres} (rangée du haut ou pavé numérique), {lettres_haut} et {lettres_bas} (selon votre clavier) : touches blanches ; {maj} + touche : la note noire au-dessus, s'il y en a une ; {espace} : pédale ; {echap} : arrêter. À la souris ou au doigt, toute l'étendue est jouable (faire défiler si besoin)."
+    plage: "{debut} à {fin}"
+  # Noms des notes, dans l'ordre des douze demi-tons d'une octave (Do, Do dièse, Ré…) ; le lot 3 fournira ceux de l'anglais et du japonais.
+  notes:
+    - "Do"
+    - "Do dièse"
+    - "Ré"
+    - "Ré dièse"
+    - "Mi"
+    - "Fa"
+    - "Fa dièse"
+    - "Sol"
+    - "Sol dièse"
+    - "La"
+    - "La dièse"
+    - "Si"
+
+panier:
+  titre_onglet: "Votre panier — Maison Clavier"
+  titre: "Votre panier"
+  vide: "Votre panier est vide."
+  decouvrir: "Découvrir nos pianos à queue"
+  prix_unitaire: "{prix} l'unité"
+  quantite_de: "Quantité de {nom}"
+  retirer_un: "Retirer un exemplaire de {nom}"
+  ajouter_un: "Ajouter un exemplaire de {nom}"
+  retirer: "Retirer"
+  retirer_du_panier: "Retirer {nom} du panier"
+  sous_total: "Sous-total"
+  commander: "Commander"
+  compte_necessaire: "Un compte est nécessaire pour valider la commande."
+  articles: "{n, plural, one {article} other {articles}}"
+  ajouter: "Ajouter au panier"
+  voir: "Voir le panier"
+  ajoute: "Ajouté au panier"
+  rupture: "Ce piano est en rupture de stock : il ne peut pas être ajouté au panier."
+  quantite_maximale: "Vous avez déjà la quantité maximale de ce piano dans votre panier (stock disponible ou limite de la démonstration)."
+  erreur:
+    quantite_minimale: "La quantité doit être d'au moins 1."
+    indisponible: "Ce piano n'est pas disponible à l'achat."
+
+commande:
+  statut:
+    cart: "Panier"
+    pending_payment: "En attente de paiement"
+    paid: "Payée"
+    shipped: "Expédiée"
+    cancelled: "Annulée"
+    refunded: "Remboursée"
+  total: "Total"
+  recapitulatif:
+    titre_onglet: "Récapitulatif de la commande — Maison Clavier"
+    titre: "Récapitulatif de votre commande"
+    paiement_suite: "Le paiement aura lieu à l'étape suivante. Aucun achat réel."
+    valider: "Valider la commande"
+    modifier_panier: "Modifier mon panier"
+    retour_panier: "Retour au panier"
+    email_non_confirme: "Vous devez confirmer votre adresse email avant de valider une commande."
+    aller_compte: "{lien} pour confirmer votre adresse ou demander un nouvel email."
+    lien_compte: "Rendez-vous dans « Mon compte »"
+  erreur:
+    email_non_confirme: "Vous devez confirmer votre adresse email avant de commander."
+    panier_vide: "Votre panier est vide."
+    quantite_max: "Vous ne pouvez commander que {max, plural, one {# exemplaire} other {# exemplaires}} de chaque piano."
+    panier_modifie: "Votre panier a changé depuis l’affichage du récapitulatif (prix, quantité ou disponibilité). Vérifiez-le puis validez à nouveau."
+    montant_maximal: "Le montant de la commande dépasse le maximum autorisé."
+  flash:
+    deja_enregistree: "Votre commande a déjà été enregistrée."
+    enregistree: "Votre commande est enregistrée. Il reste à la payer."
+    requete_invalide: "Requête invalide, veuillez réessayer."
+  detail:
+    titre: "Commande du {date}"
+    titre_onglet: "Commande du {date} — Maison Clavier"
+    retour: "Mes commandes"
+    reference: "Référence"
+    statut: "Statut"
+    paiement: "Paiement"
+    attente_reglement: "Cette commande attend son règlement."
+    payer: "Payer"
+
+compte:
+  titre_onglet: "Mon compte — Maison Clavier"
+  titre: "Mon compte"
+  adresse_email: "Adresse email"
+  statut_adresse: "Statut de l'adresse"
+  adresse_confirmee: "Adresse confirmée"
+  adresse_non_confirmee: "Adresse non confirmée"
+  confirmer_avant_commander: "Vous devez confirmer votre adresse email avant de pouvoir commander. Cliquez sur le lien reçu par email, ou demandez-en un nouveau."
+  renvoyer_email: "Renvoyer l'email de confirmation"
+  dernieres_commandes: "Mes dernières commandes"
+  aucune_commande: "Vous n'avez pas encore passé de commande."
+  toutes_commandes: "Voir toutes mes commandes"
+  flash:
+    requete_invalide: "Requête invalide, veuillez réessayer."
+    deja_confirmee: "Votre adresse email est déjà confirmée."
+    trop_de_demandes: "Trop de demandes d’email de confirmation. Réessayez dans une heure."
+    email_renvoye: "Un nouvel email de confirmation vient de vous être envoyé."
+  commandes:
+    titre_onglet: "Mes commandes — Maison Clavier"
+    titre: "Mes commandes"
+    retour: "Mon compte"
+    pagination: "Pagination des commandes"
+    precedente: "Page précédente"
+    suivante: "Page suivante"
+
+paiement:
+  titre_onglet: "Paiement sécurisé (simulation) — Maison Clavier"
+  banque: "Banque du Conservatoire"
+  titre: "Paiement par carte"
+  simulation: "Simulation, aucun paiement réel."
+  consigne: "Choisissez l'issue du paiement à simuler."
+  commande: "Commande"
+  montant: "Montant à régler"
+  succes: "Simuler un succès"
+  echec: "Simuler un échec (fonds insuffisants)"
+  abandon: "Simuler un abandon"
+  retour: "Retour à la commande"
+  erreur:
+    stock_insuffisant: "« {produit} » vient d’être vendu ou n’est plus disponible en quantité suffisante."
+  flash:
+    accepte: "Paiement accepté. Vous allez recevoir un email de confirmation."
+    deja_traitee: "Cette commande a déjà été traitée."
+    stock: "Un article de votre commande n’est plus disponible en quantité suffisante : le paiement n’a pas été effectué et la commande est annulée."
+    quota: "Site de démonstration : {quota, plural, one {# exemplaire} other {# exemplaires}} au plus par période de 24 heures. Le paiement n’a pas été effectué ; la commande reste en attente."
+    refuse: "Paiement refusé : fonds insuffisants. Vous pouvez réessayer."
+    abandonne: "Paiement abandonné : la commande est annulée."
+    requete_invalide: "Requête invalide, veuillez réessayer."
+
+formulaire:
+  email: "Adresse email"
+  mot_de_passe: "Mot de passe"
+  mot_de_passe_aide: "12 caractères minimum."
+  mot_de_passe_confirmation: "Confirmation du mot de passe"
+  nouveau_mot_de_passe: "Nouveau mot de passe"
+  nouveau_mot_de_passe_confirmation: "Confirmation du nouveau mot de passe"
+  conditions: "J'ai pris connaissance des conditions d'utilisation (boutique de démonstration)"
+
+inscription:
+  titre_onglet: "Inscription — Maison Clavier"
+  titre: "Créer un compte"
+  introduction: "Un compte est nécessaire pour commander. Vous recevrez un email pour confirmer votre adresse."
+  donnees: "Votre adresse email sert uniquement à gérer votre compte et vos commandes de démonstration : voir la page {lien}."
+  lien_donnees: "Données personnelles"
+  soumettre: "Créer mon compte"
+  deja_inscrit: "Déjà inscrit·e ? {lien}"
+  lien_connexion: "Se connecter"
+  flash:
+    envoyee: "Si cette adresse peut être utilisée, vous allez recevoir un email : suivez le lien qu’il contient pour confirmer votre adresse, puis connectez-vous."
+    trop_de_tentatives: "Trop de tentatives d’inscription. Réessayez plus tard."
+    lien_expire: "Ce lien de confirmation a expiré. Connectez-vous pour en demander un nouveau depuis « Mon compte »."
+    lien_invalide: "Ce lien de confirmation est invalide. Connectez-vous pour en demander un nouveau depuis « Mon compte »."
+    confirmee: "Votre adresse email est confirmée. Vous pouvez désormais commander."
+
+connexion:
+  titre_onglet: "Connexion — Maison Clavier"
+  titre: "Connexion"
+  email: "Adresse email"
+  mot_de_passe: "Mot de passe"
+  se_souvenir: "Se souvenir de moi"
+  soumettre: "Se connecter"
+  oublie: "Mot de passe oublié ?"
+  pas_de_compte: "Pas encore de compte ? {lien}"
+  creer_compte: "Créer un compte"
+
+mot_de_passe:
+  retour_connexion: "Retour à la connexion"
+  demande:
+    titre_onglet: "Mot de passe oublié — Maison Clavier"
+    titre: "Mot de passe oublié"
+    introduction: "Saisissez l'adresse email de votre compte : si elle correspond à un compte, vous recevrez un lien de réinitialisation."
+    soumettre: "Envoyer le lien"
+  confirmation:
+    titre_onglet: "Email envoyé — Maison Clavier"
+    titre: "Vérifiez votre boîte mail"
+    texte_1: "Si l'adresse saisie correspond à un compte, un email contenant un lien de réinitialisation vient de lui être envoyé. Ce lien est valable 1 heure."
+    texte_2: "Rien reçu ? Pensez à vérifier vos courriers indésirables. Une nouvelle demande ne sera possible qu'une heure après la précédente."
+  nouveau:
+    titre_onglet: "Nouveau mot de passe — Maison Clavier"
+    titre: "Choisir un nouveau mot de passe"
+    soumettre: "Enregistrer le mot de passe"
+  flash:
+    trop_de_demandes: "Trop de demandes. Réessayez dans quelques minutes."
+    lien_introuvable: "Lien de réinitialisation introuvable. Refaites une demande."
+    lien_invalide: "Ce lien de réinitialisation est invalide ou a expiré. Refaites une demande."
+    modifie: "Votre mot de passe a été modifié. Vous pouvez vous connecter."

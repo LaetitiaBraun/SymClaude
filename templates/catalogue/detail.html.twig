@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ product.name }} — Maison Clavier{% endblock %}
+{% block title %}{{ 'catalogue.detail.titre_onglet'|trans({nom: product.name}) }}{% endblock %}
 
 {% block body %}
-    <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; Retour au catalogue</a></p>
+    <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; {{ 'catalogue.retour'|trans }}</a></p>
 
     <article class="detail">
         <div class="detail__main">
@@ -18,9 +18,9 @@
             <p class="price price--large">{{ product.priceInCents|prix }}</p>
             <p>
                 {% if product.stock > 0 %}
-                    <span class="badge badge--in">En stock</span>
+                    <span class="badge badge--in">{{ 'catalogue.en_stock'|trans }}</span>
                 {% else %}
-                    <span class="badge badge--out">En rupture de stock</span>
+                    <span class="badge badge--out">{{ 'catalogue.rupture'|trans }}</span>
                 {% endif %}
             </p>
             {% if product.description %}

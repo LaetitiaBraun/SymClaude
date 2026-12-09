@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\InvalidSignatureException;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
@@ -27,6 +28,7 @@ final class EmailVerifier
         private readonly EnvoyeurEmail $envoyeur,
         private readonly UserRepository $users,
         private readonly EntityManagerInterface $entityManager,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -37,7 +39,7 @@ final class EmailVerifier
 
         $email = (new TemplatedEmail())
             ->to((string) $user->getEmail())
-            ->subject('Maison Clavier — confirmez votre adresse email')
+            ->subject($this->translator->trans('verification.sujet', [], 'emails'))
             ->htmlTemplate('emails/verification.html.twig')
             ->textTemplate('emails/verification.txt.twig')
             ->context([

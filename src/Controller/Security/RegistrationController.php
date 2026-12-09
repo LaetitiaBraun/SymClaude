@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\ExpiredSignatureException;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
 
@@ -27,6 +28,7 @@ final class RegistrationController extends AbstractController
         private readonly RateLimiterFactory $inscriptionLimiter,
         #[Autowire(service: 'limiter.inscription_tentatives')]
         private readonly RateLimiterFactory $tentativesLimiter,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -56,7 +58,7 @@ final class RegistrationController extends AbstractController
                 $this->registration->inscrire($form->getData());
 
                 // Réponse strictement identique que l'adresse soit libre ou déjà prise.
-                $this->addFlash('success', 'Si cette adresse peut être utilisée, vous allez recevoir un email : suivez le lien qu’il contient pour confirmer votre adresse, puis connectez-vous.');
+                $this->addFlash('success', $this->translator->trans('inscription.flash.envoyee'));
 
                 return $this->redirectToRoute('app_connexion');
             }
@@ -70,7 +72,7 @@ final class RegistrationController extends AbstractController
      */
     private function tropDeTentatives(FormInterface $form): Response
     {
-        $this->addFlash('error', 'Trop de tentatives d’inscription. Réessayez plus tard.');
+        $this->addFlash('error', $this->translator->trans('inscription.flash.trop_de_tentatives'));
 
         return $this->render('registration/inscription.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
     }
@@ -85,14 +87,14 @@ final class RegistrationController extends AbstractController
         try {
             $this->emailVerifier->verifyFromRequest($request);
         } catch (VerifyEmailExceptionInterface $exception) {
-            $this->addFlash('error', $exception instanceof ExpiredSignatureException
-                ? 'Ce lien de confirmation a expiré. Connectez-vous pour en demander un nouveau depuis « Mon compte ».'
-                : 'Ce lien de confirmation est invalide. Connectez-vous pour en demander un nouveau depuis « Mon compte ».');
+            $this->addFlash('error', $this->translator->trans($exception instanceof ExpiredSignatureException
+                ? 'inscription.flash.lien_expire'
+                : 'inscription.flash.lien_invalide'));
 
             return $this->redirectToRoute($this->getUser() ? 'app_compte' : 'app_connexion');
         }
 
-        $this->addFlash('success', 'Votre adresse email est confirmée. Vous pouvez désormais commander.');
+        $this->addFlash('success', $this->translator->trans('inscription.flash.confirmee'));
 
         return $this->redirectToRoute($this->getUser() ? 'app_compte' : 'app_connexion');
     }

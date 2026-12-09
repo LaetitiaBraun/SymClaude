@@ -17,8 +17,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class RegistrationData
 {
-    #[Assert\NotBlank(message: 'Veuillez saisir votre adresse email.')]
-    #[Assert\Email(message: "Cette adresse email n'est pas valide.")]
+    #[Assert\NotBlank(message: 'email.obligatoire')]
+    #[Assert\Email(message: 'email.invalide')]
     #[Assert\Length(max: 180)]
     public ?string $email = null;
 

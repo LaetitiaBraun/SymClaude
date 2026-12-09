@@ -1,22 +1,22 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mes commandes — Maison Clavier{% endblock %}
+{% block title %}{{ 'compte.commandes.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
-    <p class="back-link"><a href="{{ path('app_compte') }}">&larr; Mon compte</a></p>
-    <h1>Mes commandes</h1>
+    <p class="back-link"><a href="{{ path('app_compte') }}">&larr; {{ 'compte.commandes.retour'|trans }}</a></p>
+    <h1>{{ 'compte.commandes.titre'|trans }}</h1>
 
     {% if orders|length == 0 %}
-        <p class="cart__empty">Vous n'avez pas encore passé de commande.</p>
-        <p><a href="{{ path('app_catalogue') }}">Découvrir nos pianos à queue</a></p>
+        <p class="cart__empty">{{ 'compte.aucune_commande'|trans }}</p>
+        <p><a href="{{ path('app_catalogue') }}">{{ 'panier.decouvrir'|trans }}</a></p>
     {% else %}
         {% include 'account/_orders_table.html.twig' %}
 
         {% if pageCount > 1 %}
-            <nav class="pagination" aria-label="Pagination des commandes">
-                {% if page > 1 %}<a href="{{ path('app_compte_commandes', {page: page - 1}) }}" rel="prev">Page précédente</a>{% endif %}
-                <span>Page {{ page }} sur {{ pageCount }}</span>
-                {% if page < pageCount %}<a href="{{ path('app_compte_commandes', {page: page + 1}) }}" rel="next">Page suivante</a>{% endif %}
+            <nav class="pagination" aria-label="{{ 'compte.commandes.pagination'|trans }}">
+                {% if page > 1 %}<a href="{{ path('app_compte_commandes', {page: page - 1}) }}" rel="prev">{{ 'compte.commandes.precedente'|trans }}</a>{% endif %}
+                <span>{{ 'pagination.page_sur'|trans({page: page, total: pageCount}) }}</span>
+                {% if page < pageCount %}<a href="{{ path('app_compte_commandes', {page: page + 1}) }}" rel="next">{{ 'compte.commandes.suivante'|trans }}</a>{% endif %}
             </nav>
         {% endif %}
     {% endif %}

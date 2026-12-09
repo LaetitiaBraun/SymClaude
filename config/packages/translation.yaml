@@ -1,5 +1,11 @@
 framework:
     default_locale: fr
+    # Langues acceptées (ADR 0010) ; App\Enum\Langue en est le miroir (test d'architecture).
+    enabled_locales: [fr, en, ja]
+    # En-tête Content-Language posé d'après la locale de la requête.
+    set_content_language_from_locale: true
     translator:
         default_path: '%kernel.project_dir%/translations'
+        # Texte français affiché quand une clé manque dans une autre langue.
+        fallbacks: [fr]
         providers:

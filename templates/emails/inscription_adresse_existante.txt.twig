@@ -1,9 +1,10 @@
-Tentative de création de compte
+{% trans_default_domain 'emails' -%}
+{{ 'adresse_existante.titre'|trans }}
 
-Quelqu'un a tenté de créer un compte Maison Clavier avec votre adresse, qui possède déjà un compte.
+{{ 'adresse_existante.constat'|trans }}
 
-Si c'était vous, connectez-vous : {{ url('app_connexion') }}
-Mot de passe oublié ? Réinitialisez-le ici : {{ url('app_mot_de_passe_oublie') }}
+{{ 'adresse_existante.texte_connexion'|trans({url: url('app_connexion')}) }}
+{{ 'adresse_existante.texte_oubli'|trans({url: url('app_mot_de_passe_oublie')}) }}
 
-Sinon, ignorez simplement ce message : aucun compte n'a été créé et votre compte reste inchangé.
-Maison Clavier est une boutique de démonstration : aucun achat réel.
+{{ 'adresse_existante.ignorer'|trans }}
+{{ 'commun.boutique_demo'|trans }}

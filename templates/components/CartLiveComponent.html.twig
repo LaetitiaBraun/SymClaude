@@ -1,8 +1,8 @@
 <div class="cart" {{ attributes }}>
     {% set lines = this.lines %}
     {% if lines is empty %}
-        <p class="cart__empty">Votre panier est vide.</p>
-        <p><a href="{{ path('app_catalogue') }}">Découvrir nos pianos à queue</a></p>
+        <p class="cart__empty">{{ 'panier.vide'|trans }}</p>
+        <p><a href="{{ path('app_catalogue') }}">{{ 'panier.decouvrir'|trans }}</a></p>
     {% else %}
         <ul class="cart__lines">
             {% for id, line in lines %}
@@ -12,26 +12,26 @@
                     </div>
                     <div class="cart-line__info">
                         <h2 class="cart-line__name"><a href="{{ path('app_piano_detail', {id: id}) }}">{{ line.product.name }}</a></h2>
-                        <p class="cart-line__unit">{{ line.product.priceInCents|prix }} l'unité</p>
+                        <p class="cart-line__unit">{{ 'panier.prix_unitaire'|trans({prix: line.product.priceInCents|prix}) }}</p>
                     </div>
-                    <div class="cart-line__qty" role="group" aria-label="Quantité de {{ line.product.name }}">
-                        <button type="button" class="qty-button" aria-label="Retirer un exemplaire de {{ line.product.name }}"
+                    <div class="cart-line__qty" role="group" aria-label="{{ 'panier.quantite_de'|trans({nom: line.product.name}) }}">
+                        <button type="button" class="qty-button" aria-label="{{ 'panier.retirer_un'|trans({nom: line.product.name}) }}"
                                 data-action="live#action" data-live-action-param="decrement" data-live-id-param="{{ id }}">&minus;</button>
                         <span class="cart-line__count">{{ line.quantity }}</span>
-                        <button type="button" class="qty-button" aria-label="Ajouter un exemplaire de {{ line.product.name }}"
+                        <button type="button" class="qty-button" aria-label="{{ 'panier.ajouter_un'|trans({nom: line.product.name}) }}"
                                 data-action="live#action" data-live-action-param="increment" data-live-id-param="{{ id }}"
                                 {{ line.quantity >= line.product.stock or line.quantity >= this.quantiteMax ? 'disabled' }}>+</button>
                     </div>
                     <p class="cart-line__total price">{{ line.lineTotalInCents|prix }}</p>
-                    <button type="button" class="link-button cart-line__remove" aria-label="Retirer {{ line.product.name }} du panier"
-                            data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ id }}">Retirer</button>
+                    <button type="button" class="link-button cart-line__remove" aria-label="{{ 'panier.retirer_du_panier'|trans({nom: line.product.name}) }}"
+                            data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ id }}">{{ 'panier.retirer'|trans }}</button>
                 </li>
             {% endfor %}
         </ul>
 
-        <p class="cart__subtotal">Sous-total <span class="price price--large">{{ this.totalInCents|prix }}</span></p>
+        <p class="cart__subtotal">{{ 'panier.sous_total'|trans }} <span class="price price--large">{{ this.totalInCents|prix }}</span></p>
         {# Lien (GET) vers le récapitulatif : la connexion est exigée par access_control. #}
-        <p class="cart__checkout"><a class="button button--link" href="{{ path('app_commande') }}">Commander</a></p>
-        <p class="cart__note">Un compte est nécessaire pour valider la commande.</p>
+        <p class="cart__checkout"><a class="button button--link" href="{{ path('app_commande') }}">{{ 'panier.commander'|trans }}</a></p>
+        <p class="cart__note">{{ 'panier.compte_necessaire'|trans }}</p>
     {% endif %}
 </div>

@@ -1,13 +1,14 @@
-Merci pour votre commande
+{% trans_default_domain 'emails' -%}
+{{ 'commande_confirmation.titre'|trans }}
 
-Votre paiement a bien été reçu. Récapitulatif de la commande {{ order.id }} :
+{{ 'commande_confirmation.paiement_recu'|trans }} {{ 'commande_confirmation.recapitulatif_texte'|trans({reference: order.id}) }}
 
 {% for item in order.items %}
 - {{ item.productName }} : {{ item.quantity }} × {{ item.unitPriceInCents|prix }} = {{ item.lineTotalInCents|prix }}
 {% endfor %}
 
-Total : {{ order.totalInCents|prix }}
+{{ 'commande_confirmation.total_texte'|trans({montant: order.totalInCents|prix}) }}
 
-Consulter votre commande : {{ orderUrl }}
+{{ 'commande_confirmation.consulter'|trans({url: orderUrl}) }}
 
-Maison Clavier est une boutique de démonstration : aucun achat réel.
+{{ 'commun.boutique_demo'|trans }}

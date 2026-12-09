@@ -1,40 +1,40 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mon compte — Maison Clavier{% endblock %}
+{% block title %}{{ 'compte.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
     <section class="panel">
-        <h1>Mon compte</h1>
+        <h1>{{ 'compte.titre'|trans }}</h1>
 
         <dl class="details">
-            <dt>Adresse email</dt>
+            <dt>{{ 'compte.adresse_email'|trans }}</dt>
             <dd>{{ user.email }}</dd>
-            <dt>Statut de l'adresse</dt>
+            <dt>{{ 'compte.statut_adresse'|trans }}</dt>
             <dd>
                 {% if user.verified %}
-                    <span class="badge badge--in">Adresse confirmée</span>
+                    <span class="badge badge--in">{{ 'compte.adresse_confirmee'|trans }}</span>
                 {% else %}
-                    <span class="badge badge--out">Adresse non confirmée</span>
+                    <span class="badge badge--out">{{ 'compte.adresse_non_confirmee'|trans }}</span>
                 {% endif %}
             </dd>
         </dl>
 
         {% if not user.verified %}
-            <p>Vous devez confirmer votre adresse email avant de pouvoir commander. Cliquez sur le lien reçu par email, ou demandez-en un nouveau.</p>
+            <p>{{ 'compte.confirmer_avant_commander'|trans }}</p>
             <form method="post" action="{{ path('app_compte_renvoyer_verification') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('renvoyer_verification') }}">
-                <button type="submit" class="button">Renvoyer l'email de confirmation</button>
+                <button type="submit" class="button">{{ 'compte.renvoyer_email'|trans }}</button>
             </form>
         {% endif %}
     </section>
 
     <section class="panel">
-        <h2>Mes dernières commandes</h2>
+        <h2>{{ 'compte.dernieres_commandes'|trans }}</h2>
         {% if orders is empty %}
-            <p>Vous n'avez pas encore passé de commande.</p>
+            <p>{{ 'compte.aucune_commande'|trans }}</p>
         {% else %}
             {% include 'account/_orders_table.html.twig' %}
-            <p><a href="{{ path('app_compte_commandes') }}">Voir toutes mes commandes</a></p>
+            <p><a href="{{ path('app_compte_commandes') }}">{{ 'compte.toutes_commandes'|trans }}</a></p>
         {% endif %}
     </section>
 {% endblock %}

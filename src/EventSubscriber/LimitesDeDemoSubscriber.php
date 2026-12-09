@@ -12,6 +12,7 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Limites de la démonstration publique (ADR 0009 § 8) : le paiement simulé décrémente le vrai stock,
@@ -29,6 +30,7 @@ final class LimitesDeDemoSubscriber
         private readonly RateLimiterFactoryInterface $commandeValidationLimiter,
         #[Autowire(service: 'limiter.paiement_simule')]
         private readonly RateLimiterFactoryInterface $paiementSimuleLimiter,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -57,7 +59,7 @@ final class LimitesDeDemoSubscriber
         if (!$limite->isAccepted()) {
             $attente = $limite->getRetryAfter()->getTimestamp() - time();
 
-            throw new TooManyRequestsHttpException(max(1, $attente), 'Trop de requêtes : limite de la démonstration atteinte. Réessayez plus tard.');
+            throw new TooManyRequestsHttpException(max(1, $attente), $this->translator->trans('demo.limite_atteinte'));
         }
     }
 }

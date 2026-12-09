@@ -11,6 +11,7 @@ use App\Exception\QuotaDemoDepasseException;
 use App\Workflow\OrderTransition;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
@@ -37,18 +38,18 @@ class CheckoutService
     {
         // Contrôles hors transaction : wrapInTransaction() ferme l'EntityManager en cas d'exception.
         if (!$user->isVerified()) {
-            throw new CommandeException('Vous devez confirmer votre adresse email avant de commander.');
+            throw new CommandeException(new TranslatableMessage('commande.erreur.email_non_confirme'), 'Vous devez confirmer votre adresse email avant de commander.');
         }
 
         $lines = $this->cart->getLines();
         if ([] === $lines) {
-            throw new CommandeException('Votre panier est vide.');
+            throw new CommandeException(new TranslatableMessage('commande.erreur.panier_vide'), 'Votre panier est vide.');
         }
 
         // Limite de la démo, revérifiée ici même si le panier la applique déjà à la lecture (défense en profondeur).
         foreach ($lines as $line) {
             if ($line->quantity > $this->cart->getQuantiteMaxParLigne()) {
-                throw new CommandeException(\sprintf('Vous ne pouvez commander que %d exemplaire(s) de chaque piano.', $this->cart->getQuantiteMaxParLigne()));
+                throw new CommandeException(new TranslatableMessage('commande.erreur.quantite_max', ['max' => $this->cart->getQuantiteMaxParLigne()]), \sprintf('Vous ne pouvez commander que %d exemplaire(s) de chaque piano.', $this->cart->getQuantiteMaxParLigne()));
             }
         }
 
@@ -56,15 +57,15 @@ class CheckoutService
         try {
             $this->quota->verifierCommande($user, $this->cart->getItemCount());
         } catch (QuotaDemoDepasseException $e) {
-            throw new CommandeException($e->getMessage(), 0, $e);
+            throw new CommandeException($e->affichable, $e->getMessage(), 0, $e);
         }
 
         if (!hash_equals($this->cart->getEmpreinte(), $empreinte)) {
-            throw new CommandeException('Votre panier a changé depuis l’affichage du récapitulatif (prix, quantité ou disponibilité). Vérifiez-le puis validez à nouveau.');
+            throw new CommandeException(new TranslatableMessage('commande.erreur.panier_modifie'), 'Votre panier a changé depuis l’affichage du récapitulatif (prix, quantité ou disponibilité). Vérifiez-le puis validez à nouveau.');
         }
 
         if ($this->cart->getTotalInCents() > self::MAX_TOTAL_IN_CENTS) {
-            throw new CommandeException('Le montant de la commande dépasse le maximum autorisé.');
+            throw new CommandeException(new TranslatableMessage('commande.erreur.montant_maximal'), 'Le montant de la commande dépasse le maximum autorisé.');
         }
 
         $order = $this->entityManager->wrapInTransaction(function () use ($user, $lines): Order {

@@ -1,16 +1,16 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Commande du {{ order.createdAt|date('d/m/Y') }} — Maison Clavier{% endblock %}
+{% block title %}{{ 'commande.detail.titre_onglet'|trans({date: order.createdAt|date('d/m/Y')}) }}{% endblock %}
 
 {% block body %}
-    <p class="back-link"><a href="{{ path('app_compte_commandes') }}">&larr; Mes commandes</a></p>
-    <h1>Commande du {{ order.createdAt|date('d/m/Y') }}</h1>
+    <p class="back-link"><a href="{{ path('app_compte_commandes') }}">&larr; {{ 'commande.detail.retour'|trans }}</a></p>
+    <h1>{{ 'commande.detail.titre'|trans({date: order.createdAt|date('d/m/Y')}) }}</h1>
 
     <dl class="details">
-        <dt>Référence</dt>
+        <dt>{{ 'commande.detail.reference'|trans }}</dt>
         <dd>{{ order.id }}</dd>
-        <dt>Statut</dt>
-        <dd>{{ order.status.label }}</dd>
+        <dt>{{ 'commande.detail.statut'|trans }}</dt>
+        <dd>{{ order.status|trans }}</dd>
     </dl>
 
     {# Les lignes viennent uniquement du snapshot : le catalogue peut avoir changé depuis. #}
@@ -29,13 +29,13 @@
         {% endfor %}
     </ul>
 
-    <p class="cart__subtotal">Total <span class="price price--large">{{ order.totalInCents|prix }}</span></p>
+    <p class="cart__subtotal">{{ 'commande.total'|trans }} <span class="price price--large">{{ order.totalInCents|prix }}</span></p>
 
     {% if paymentUrl %}
         <section class="notice" aria-labelledby="paiement-titre">
-            <h2 id="paiement-titre">Paiement</h2>
-            <p>Cette commande attend son règlement.</p>
-            <p><a class="button button--link" href="{{ paymentUrl }}">Payer</a></p>
+            <h2 id="paiement-titre">{{ 'commande.detail.paiement'|trans }}</h2>
+            <p>{{ 'commande.detail.attente_reglement'|trans }}</p>
+            <p><a class="button button--link" href="{{ paymentUrl }}">{{ 'commande.detail.payer'|trans }}</a></p>
         </section>
     {% endif %}
 {% endblock %}

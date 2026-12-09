@@ -54,12 +54,12 @@ security:
         # Back-office : connexion complète exigée (le cookie « se souvenir de moi » seul ne suffit pas).
         # allow_if et non `roles: [ROLE_ADMIN, IS_AUTHENTICATED_FULLY]`, qui serait un OU logique.
         - { path: ^/admin, allow_if: "is_granted('ROLE_ADMIN') and is_granted('IS_AUTHENTICATED_FULLY')" }
-        - { path: ^/compte, roles: ROLE_USER }
+        - { path: '^/(?:(?:en|ja)/)?compte', roles: ROLE_USER }
         # Valider une commande et payer exigent une connexion récente : le cookie « se souvenir de moi »
         # ne suffit pas. Règle posée aussi sur les pages GET, car Symfony ne mémorise la page cible
         # avant la connexion que pour les requêtes GET.
-        - { path: ^/commande, roles: IS_AUTHENTICATED_FULLY }
-        - { path: ^/paiement, roles: IS_AUTHENTICATED_FULLY }
+        - { path: '^/(?:(?:en|ja)/)?commande', roles: IS_AUTHENTICATED_FULLY }
+        - { path: '^/(?:(?:en|ja)/)?paiement', roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

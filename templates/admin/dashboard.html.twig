@@ -7,7 +7,7 @@
         <h2>Commandes par statut</h2>
         <ul>
             {% for statut in statuts %}
-                <li>{{ statut.label() }} : {{ commandesParStatut[statut.value] }}</li>
+                <li>{{ statut|trans }} : {{ commandesParStatut[statut.value] }}</li>
             {% endfor %}
         </ul>
 

@@ -22,24 +22,24 @@ final class RegistrationFormType extends AbstractType
     {
         $builder
             ->add('email', EmailType::class, [
-                'label' => 'Adresse email',
+                'label' => 'formulaire.email',
                 'attr' => ['autocomplete' => 'email'],
             ])
             ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'first_options' => [
-                    'label' => 'Mot de passe',
-                    'help' => '12 caractères minimum.',
+                    'label' => 'formulaire.mot_de_passe',
+                    'help' => 'formulaire.mot_de_passe_aide',
                     'attr' => ['autocomplete' => 'new-password', 'minlength' => 12],
                 ],
                 'second_options' => [
-                    'label' => 'Confirmation du mot de passe',
+                    'label' => 'formulaire.mot_de_passe_confirmation',
                     'attr' => ['autocomplete' => 'new-password'],
                 ],
-                'invalid_message' => 'Les deux mots de passe ne correspondent pas.',
+                'invalid_message' => 'mot_de_passe.different',
             ])
             ->add('agreeTerms', CheckboxType::class, [
-                'label' => "J'ai pris connaissance des conditions d'utilisation (boutique de démonstration)",
+                'label' => 'formulaire.conditions',
                 'required' => false,
             ]);
     }

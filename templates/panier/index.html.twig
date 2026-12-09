@@ -1,8 +1,8 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Votre panier — Maison Clavier{% endblock %}
+{% block title %}{{ 'panier.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Votre panier</h1>
+    <h1>{{ 'panier.titre'|trans }}</h1>
     <twig:CartLiveComponent />
 {% endblock %}

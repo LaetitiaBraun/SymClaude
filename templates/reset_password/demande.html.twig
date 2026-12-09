@@ -1,18 +1,18 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mot de passe oublié — Maison Clavier{% endblock %}
+{% block title %}{{ 'mot_de_passe.demande.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
     <section class="panel">
-        <h1>Mot de passe oublié</h1>
-        <p>Saisissez l'adresse email de votre compte : si elle correspond à un compte, vous recevrez un lien de réinitialisation.</p>
+        <h1>{{ 'mot_de_passe.demande.titre'|trans }}</h1>
+        <p>{{ 'mot_de_passe.demande.introduction'|trans }}</p>
 
         {{ form_start(form, {attr: {class: 'form'}}) }}
             {{ form_row(form.email) }}
             {{ form_rest(form) }}
-            <button type="submit" class="button">Envoyer le lien</button>
+            <button type="submit" class="button">{{ 'mot_de_passe.demande.soumettre'|trans }}</button>
         {{ form_end(form) }}
 
-        <p class="form-links"><a href="{{ path('app_connexion') }}">Retour à la connexion</a></p>
+        <p class="form-links"><a href="{{ path('app_connexion') }}">{{ 'mot_de_passe.retour_connexion'|trans }}</a></p>
     </section>
 {% endblock %}

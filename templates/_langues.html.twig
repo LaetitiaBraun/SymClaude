@@ -1,0 +1,16 @@
+{# Sélecteur de langue : chaque langue s'écrit dans sa propre langue (lang, hreflang), la langue courante porte
+   aria-current. Aucun JavaScript : de simples liens vers la même page dans l'autre langue. #}
+{% macro selecteur() %}
+    <div class="lang-switch" role="group" aria-label="Langue / Language / 言語">
+        {% for langue in langues_disponibles() %}
+            <a href="{{ langue.url }}" lang="{{ langue.code }}" hreflang="{{ langue.code }}"{% if langue.courante %} aria-current="true"{% endif %}>{{ langue.libelle }}</a>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{# Liens alternatifs pour les moteurs de recherche (pages GET publiques seulement). #}
+{% macro alternatives() %}
+    {% for lien in liens_hreflang() %}
+        <link rel="alternate" hreflang="{{ lien.hreflang }}" href="{{ lien.url }}">
+    {% endfor %}
+{% endmacro %}

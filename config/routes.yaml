@@ -7,5 +7,23 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
+# Routes publiques localisées (ADR 0010) : français sans préfixe, /en et /ja pour les autres langues.
+# Chaque route existe en trois exemplaires (app_catalogue.fr, .en, .ja) ; path('app_catalogue') choisit
+# celui de la langue de la requête. Le code qui compare un nom de route lit `_canonical_route`.
+# Exclus : le back-office (servi par EasyAdmin, en français seulement) et le rapport CSP (adresse fixe,
+# importé à part).
 controllers:
-    resource: routing.controllers
+    resource: ../src/Controller/
+    type: attribute
+    exclude:
+        - ../src/Controller/Admin/
+        - ../src/Controller/RapportCspController.php
+    prefix:
+        fr: ''
+        en: '/en'
+        ja: '/ja'
+
+# Adresse fixe, sans préfixe de langue : écrite dans `report-uri` de la CSP et dans nginx.
+rapport_csp:
+    resource: ../src/Controller/RapportCspController.php
+    type: attribute

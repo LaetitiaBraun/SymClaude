@@ -1,8 +1,10 @@
+{% trans_default_domain 'emails' -%}
 <div style="font-family: Georgia, 'Times New Roman', serif; color: #1b1b1f; max-width: 36rem;">
-    <h1 style="font-size: 1.4rem;">Tentative de création de compte</h1>
-    <p>Quelqu'un a tenté de créer un compte Maison Clavier avec votre adresse, qui possède déjà un compte.</p>
-    <p>Si c'était vous, <a href="{{ url('app_connexion') }}">connectez-vous</a> ou utilisez
-        <a href="{{ url('app_mot_de_passe_oublie') }}">« Mot de passe oublié »</a>.</p>
-    <p style="color: #55555e; font-size: .9rem;">Sinon, ignorez simplement ce message : aucun compte n'a été créé et votre compte reste inchangé.<br>
-        Maison Clavier est une boutique de démonstration : aucun achat réel.</p>
+    <h1 style="font-size: 1.4rem;">{{ 'adresse_existante.titre'|trans }}</h1>
+    <p>{{ 'adresse_existante.constat'|trans }}</p>
+    {% set lienConnexion %}<a href="{{ url('app_connexion') }}">{{ 'adresse_existante.lien_connexion'|trans }}</a>{% endset %}
+    {% set lienOubli %}<a href="{{ url('app_mot_de_passe_oublie') }}">{{ 'adresse_existante.lien_oubli'|trans }}</a>{% endset %}
+    <p>{{ 'adresse_existante.si_vous'|trans({connexion: lienConnexion ~ '', oubli: lienOubli ~ ''})|raw }}</p>
+    <p style="color: #55555e; font-size: .9rem;">{{ 'adresse_existante.ignorer'|trans }}<br>
+        {{ 'commun.boutique_demo'|trans }}</p>
 </div>

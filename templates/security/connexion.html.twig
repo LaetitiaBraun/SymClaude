@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Connexion — Maison Clavier{% endblock %}
+{% block title %}{{ 'connexion.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
     <section class="panel">
-        <h1>Connexion</h1>
+        <h1>{{ 'connexion.titre'|trans }}</h1>
 
         {% if error %}
             <div class="flash flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
@@ -12,29 +12,30 @@
 
         <form class="form" method="post" action="{{ path('app_connexion') }}">
             <div class="field">
-                <label for="connexion_email">Adresse email</label>
+                <label for="connexion_email">{{ 'connexion.email'|trans }}</label>
                 <input type="email" id="connexion_email" name="_username" value="{{ last_username }}"
                        autocomplete="email" autofocus required>
             </div>
 
             <div class="field">
-                <label for="connexion_password">Mot de passe</label>
+                <label for="connexion_password">{{ 'connexion.mot_de_passe'|trans }}</label>
                 <input type="password" id="connexion_password" name="_password" autocomplete="current-password" required>
             </div>
 
             <div class="field field--check">
                 <input type="checkbox" id="connexion_remember" name="_remember_me">
-                <label for="connexion_remember">Se souvenir de moi</label>
+                <label for="connexion_remember">{{ 'connexion.se_souvenir'|trans }}</label>
             </div>
 
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
-            <button type="submit" class="button">Se connecter</button>
+            <button type="submit" class="button">{{ 'connexion.soumettre'|trans }}</button>
         </form>
 
         <p class="form-links">
-            <a href="{{ path('app_mot_de_passe_oublie') }}">Mot de passe oublié ?</a><br>
-            Pas encore de compte ? <a href="{{ path('app_inscription') }}">Créer un compte</a>
+            {% set lienInscription %}<a href="{{ path('app_inscription') }}">{{ 'connexion.creer_compte'|trans }}</a>{% endset %}
+            <a href="{{ path('app_mot_de_passe_oublie') }}">{{ 'connexion.oublie'|trans }}</a><br>
+            {{ 'connexion.pas_de_compte'|trans({lien: lienInscription ~ ''})|raw }}
         </p>
     </section>
 {% endblock %}

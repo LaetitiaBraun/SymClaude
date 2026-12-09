@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\TooManyPasswordRequestsException;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
@@ -26,6 +27,7 @@ final class PasswordResetService
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -57,7 +59,7 @@ final class PasswordResetService
         $this->envoyeur->envoyer(
             (new TemplatedEmail())
                 ->to((string) $user->getEmail())
-                ->subject('Maison Clavier — réinitialisation de votre mot de passe')
+                ->subject($this->translator->trans('reset_password.sujet', [], 'emails'))
                 ->htmlTemplate('emails/reset_password.html.twig')
                 ->textTemplate('emails/reset_password.txt.twig')
                 ->context(['resetToken' => $token]),

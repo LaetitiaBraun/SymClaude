@@ -1,4 +1,4 @@
 {# Compteur de l'en-tête : annoncé poliment aux lecteurs d'écran quand il change. #}
 <div class="nav-cart" aria-live="polite" {{ attributes }}>
-    <a href="{{ path('app_panier') }}">Panier <span class="nav-cart__count">({{ this.count }}<span class="visually-hidden"> {{ this.count > 1 ? 'articles' : 'article' }}</span>)</span></a>
+    <a href="{{ path('app_panier') }}">{{ 'navigation.panier'|trans }} <span class="nav-cart__count">({{ this.count }}<span class="visually-hidden"> {{ 'panier.articles'|trans({n: this.count}) }}</span>)</span></a>
 </div>
