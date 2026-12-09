@@ -1,10 +1,11 @@
-Bienvenue chez Maison Clavier
+{% trans_default_domain 'emails' -%}
+{{ 'verification.titre'|trans }}
 
-Merci de votre inscription. Pour activer votre compte et pouvoir commander, confirmez votre adresse email en ouvrant ce lien :
+{{ 'verification.introduction_texte'|trans }}
 
 {{ signedUrl }}
 
-Ce lien est valable jusqu'au {{ expiresAt|date('d/m/Y à H:i') }}.
+{{ 'verification.validite'|trans({date: expiresAt|date('d/m/Y à H:i')}) }}
 
-Si vous n'êtes pas à l'origine de cette inscription, ignorez simplement ce message.
-Maison Clavier est une boutique de démonstration : aucun achat réel.
+{{ 'verification.ignorer'|trans }}
+{{ 'commun.boutique_demo'|trans }}

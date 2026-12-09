@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Catalogue — Maison Clavier{% endblock %}
+{% block title %}{{ 'catalogue.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
     <div class="intro">
-        <h1>Nos pianos à queue</h1>
-        <p class="intro__lede">Du crapaud au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité.</p>
+        <h1>{{ 'catalogue.titre'|trans }}</h1>
+        <p class="intro__lede">{{ 'catalogue.intro'|trans }}</p>
     </div>
 
     {% if products|length > 0 %}
@@ -20,7 +20,7 @@
                             <h2 class="card__title">{{ product.name }}</h2>
                             <p class="price">{{ product.priceInCents|prix }}</p>
                             {% if product.stock == 0 %}
-                                <p class="card__status"><span class="badge badge--out">En rupture de stock</span></p>
+                                <p class="card__status"><span class="badge badge--out">{{ 'catalogue.rupture'|trans }}</span></p>
                             {% endif %}
                         </div>
                     </a>
@@ -29,13 +29,13 @@
         </ul>
 
         {% if pageCount > 1 %}
-            <nav class="pagination" aria-label="Pagination">
-                {% if page > 1 %}<a rel="prev" href="{{ path('app_catalogue', {page: page - 1}) }}">&larr; Précédent</a>{% endif %}
-                <span>Page {{ page }} sur {{ pageCount }}</span>
-                {% if page < pageCount %}<a rel="next" href="{{ path('app_catalogue', {page: page + 1}) }}">Suivant &rarr;</a>{% endif %}
+            <nav class="pagination" aria-label="{{ 'catalogue.pagination'|trans }}">
+                {% if page > 1 %}<a rel="prev" href="{{ path('app_catalogue', {page: page - 1}) }}">&larr; {{ 'catalogue.precedent'|trans }}</a>{% endif %}
+                <span>{{ 'pagination.page_sur'|trans({page: page, total: pageCount}) }}</span>
+                {% if page < pageCount %}<a rel="next" href="{{ path('app_catalogue', {page: page + 1}) }}">{{ 'catalogue.suivant'|trans }} &rarr;</a>{% endif %}
             </nav>
         {% endif %}
     {% else %}
-        <p>Aucun piano n'est disponible pour le moment.</p>
+        <p>{{ 'catalogue.aucun_piano'|trans }}</p>
     {% endif %}
 {% endblock %}

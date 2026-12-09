@@ -1,0 +1,14 @@
+# Messages des contraintes de validation du site public (ADR 0010 § 3), domaine « validators »
+# lu automatiquement par le validateur. Paramètres ICU : {limit} remplace {{ limit }} des contraintes.
+
+email:
+  obligatoire: "Veuillez saisir votre adresse email."
+  invalide: "Cette adresse email n'est pas valide."
+  utilisee: "Cette adresse email est déjà utilisée."
+
+mot_de_passe:
+  obligatoire: "Veuillez saisir un mot de passe."
+  trop_court: "Le mot de passe doit contenir au moins {limit} caractères."
+  trop_faible: "Ce mot de passe est trop faible : mélangez majuscules, minuscules, chiffres et symboles."
+  compromis: "Ce mot de passe figure dans une fuite de données connue : choisissez-en un autre."
+  different: "Les deux mots de passe ne correspondent pas."

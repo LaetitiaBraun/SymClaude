@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Espace « Mon compte » (réservé à ROLE_USER par `access_control` : `^/compte`).
@@ -26,6 +27,7 @@ final class AccountController extends AbstractController
         private readonly OrderRepository $orders,
         #[Autowire(service: 'limiter.verification_email')]
         private readonly RateLimiterFactory $verificationEmailLimiter,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -42,25 +44,25 @@ final class AccountController extends AbstractController
     public function renvoyerVerification(Request $request, #[CurrentUser] User $user): Response
     {
         if (!$this->isCsrfTokenValid('renvoyer_verification', $request->request->getString('_token'))) {
-            $this->addFlash('error', 'Requête invalide, veuillez réessayer.');
+            $this->addFlash('error', $this->translator->trans('compte.flash.requete_invalide'));
 
             return $this->redirectToRoute('app_compte');
         }
 
         if ($user->isVerified()) {
-            $this->addFlash('info', 'Votre adresse email est déjà confirmée.');
+            $this->addFlash('info', $this->translator->trans('compte.flash.deja_confirmee'));
 
             return $this->redirectToRoute('app_compte');
         }
 
         if (!$this->verificationEmailLimiter->create($user->getId()->toRfc4122())->consume(1)->isAccepted()) {
-            $this->addFlash('error', 'Trop de demandes d’email de confirmation. Réessayez dans une heure.');
+            $this->addFlash('error', $this->translator->trans('compte.flash.trop_de_demandes'));
 
             return $this->redirectToRoute('app_compte');
         }
 
         $this->emailVerifier->sendVerification($user);
-        $this->addFlash('success', 'Un nouvel email de confirmation vient de vous être envoyé.');
+        $this->addFlash('success', $this->translator->trans('compte.flash.email_renvoye'));
 
         return $this->redirectToRoute('app_compte');
     }

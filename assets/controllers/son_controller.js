@@ -7,8 +7,16 @@ import { debloquer, estActif, memoriser } from '../audio/piano.js';
  * Un clic bascule l'état, le mémorise dans localStorage (clé `son` = `on` / `off`), met à jour
  * `aria-pressed`, `aria-label` et `title`, et émet `son:change` sur window. Le clic est le geste
  * qui crée / débloque l'AudioContext (politique d'autoplay des navigateurs).
+ *
+ * Les libellés viennent du gabarit (valeurs Stimulus `libelle-activer` et `libelle-couper`, déjà traduits) :
+ * aucun texte n'est écrit ici.
  */
 export default class extends Controller {
+    static values = {
+        libelleActiver: String,
+        libelleCouper: String,
+    };
+
     connect() {
         this.majLibelle();
     }
@@ -25,7 +33,7 @@ export default class extends Controller {
 
     majLibelle() {
         const actif = estActif();
-        const libelle = actif ? 'Couper le son des pianos' : 'Activer le son des pianos';
+        const libelle = actif ? this.libelleCouperValue : this.libelleActiverValue;
         this.element.setAttribute('aria-pressed', actif ? 'true' : 'false');
         this.element.setAttribute('aria-label', libelle);
         this.element.title = libelle;

@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -148,6 +149,7 @@ final class InscriptionConcurrenteEtReinitialisationAtomiqueTest extends KernelT
             $c->get(UserPasswordHasherInterface::class),
             $em,
             $c->get(LoggerInterface::class),
+            $c->get(TranslatorInterface::class),
         );
     }
 

@@ -26,10 +26,10 @@ final class MotDePasseRobuste extends Compound
     protected function getConstraints(array $options): array
     {
         return [
-            new Assert\NotBlank(message: 'Veuillez saisir un mot de passe.'),
-            new Assert\Length(min: self::LONGUEUR_MINIMALE, max: 4096, minMessage: 'Le mot de passe doit contenir au moins {{ limit }} caractères.'),
-            new Assert\PasswordStrength(message: 'Ce mot de passe est trop faible : mélangez majuscules, minuscules, chiffres et symboles.'),
-            new Assert\NotCompromisedPassword(message: 'Ce mot de passe figure dans une fuite de données connue : choisissez-en un autre.', skipOnError: true),
+            new Assert\NotBlank(message: 'mot_de_passe.obligatoire'),
+            new Assert\Length(min: self::LONGUEUR_MINIMALE, max: 4096, minMessage: 'mot_de_passe.trop_court'),
+            new Assert\PasswordStrength(message: 'mot_de_passe.trop_faible'),
+            new Assert\NotCompromisedPassword(message: 'mot_de_passe.compromis', skipOnError: true),
         ];
     }
 }

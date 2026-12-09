@@ -21,15 +21,15 @@ final class NewPasswordFormType extends AbstractType
         $builder->add('plainPassword', RepeatedType::class, [
             'type' => PasswordType::class,
             'first_options' => [
-                'label' => 'Nouveau mot de passe',
-                'help' => '12 caractères minimum.',
+                'label' => 'formulaire.nouveau_mot_de_passe',
+                'help' => 'formulaire.mot_de_passe_aide',
                 'attr' => ['autocomplete' => 'new-password', 'minlength' => 12],
             ],
             'second_options' => [
-                'label' => 'Confirmation du nouveau mot de passe',
+                'label' => 'formulaire.nouveau_mot_de_passe_confirmation',
                 'attr' => ['autocomplete' => 'new-password'],
             ],
-            'invalid_message' => 'Les deux mots de passe ne correspondent pas.',
+            'invalid_message' => 'mot_de_passe.different',
         ]);
     }
 

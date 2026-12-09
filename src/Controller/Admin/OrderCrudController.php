@@ -28,6 +28,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Workflow\WorkflowInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Commandes (ADR 0007, § 5) : lecture seule et trois transitions (expédier, rembourser, annuler),
@@ -48,6 +49,7 @@ final class OrderCrudController extends AbstractCrudController
         private readonly AdminUrlGeneratorInterface $urls,
         #[Target('order_process')]
         private readonly WorkflowInterface $orderProcess,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -93,7 +95,7 @@ final class OrderCrudController extends AbstractCrudController
                 ->setChoices(OrderStatus::cases())
                 ->setFormTypeOption(
                     'value_type_options.choice_label',
-                    static fn (string $valeur): string => OrderStatus::from($valeur)->label(),
+                    fn (string $valeur): string => OrderStatus::from($valeur)->trans($this->translator),
                 ),
         );
     }
@@ -183,7 +185,7 @@ final class OrderCrudController extends AbstractCrudController
         }
 
         if ($this->transitioner->appliquer($order, $transition)) {
-            $this->addFlash('success', 'Transition appliquée : la commande est maintenant « '.$order->getStatus()->label().' ».');
+            $this->addFlash('success', 'Transition appliquée : la commande est maintenant « '.$order->getStatus()->trans($this->translator).' ».');
         } else {
             $this->addFlash('info', 'Cette commande a déjà été traitée : aucune modification.');
         }

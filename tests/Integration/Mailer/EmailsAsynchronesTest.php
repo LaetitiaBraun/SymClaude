@@ -98,7 +98,7 @@ final class EmailsAsynchronesTest extends KernelTestCase
             $this->mailerAsynchrone($transport),
             $conteneur->get(BodyRendererInterface::class),
         );
-        $confirmation = new OrderConfirmationMailer($envoyeur, $conteneur->get('router'), 'http://localhost:8000');
+        $confirmation = new OrderConfirmationMailer($envoyeur, $conteneur->get('router'), 'http://localhost:8000', $conteneur->get('translator'));
         $connexion = $conteneur->get(Connection::class);
 
         // Transaction annulée : rien ne doit rester en file (donc rien ne sera envoyé).

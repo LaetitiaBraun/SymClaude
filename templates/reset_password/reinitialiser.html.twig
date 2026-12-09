@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nouveau mot de passe — Maison Clavier{% endblock %}
+{% block title %}{{ 'mot_de_passe.nouveau.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
     <section class="panel">
-        <h1>Choisir un nouveau mot de passe</h1>
+        <h1>{{ 'mot_de_passe.nouveau.titre'|trans }}</h1>
 
         {{ form_start(form, {attr: {class: 'form'}}) }}
             {{ form_row(form.plainPassword) }}
             {{ form_rest(form) }}
-            <button type="submit" class="button">Enregistrer le mot de passe</button>
+            <button type="submit" class="button">{{ 'mot_de_passe.nouveau.soumettre'|trans }}</button>
         {{ form_end(form) }}
     </section>
 {% endblock %}

@@ -26,6 +26,10 @@ import { couper, jouerNote } from '../audio/piano.js';
  * qu'il l'est, `data-clavier-actif` est posé sur <html> : le survol sonore (`piano_son`) se tait.
  * Un clic sur une touche dessinée joue même clavier désactivé (geste explicite).
  * La synthèse est dans assets/audio/piano.js ; aucune requête réseau.
+ *
+ * Les textes viennent du gabarit par des valeurs Stimulus, déjà traduits : libellés du bouton
+ * (`libelle-active`, `libelle-inactive`), mot « Maj » (`libelle-maj`) et noms des douze notes d'une
+ * octave (`notes`, de Do à Si), dont se servent les `title` des touches.
  */
 
 const VELOCITE = 0.85;
@@ -54,6 +58,10 @@ export default class extends Controller {
     static targets = ['bouton', 'libelle', 'touche', 'etiquette', 'lettre', 'pedale', 'defilement'];
     static values = {
         longueur: { type: Number, default: 212 },
+        libelleActive: String,
+        libelleInactive: String,
+        libelleMaj: String,
+        notes: Array,
     };
 
     connect() {
@@ -135,7 +143,7 @@ export default class extends Controller {
         }
         this.boutonTarget.setAttribute('aria-pressed', this.actif ? 'true' : 'false');
         if (this.hasLibelleTarget) {
-            this.libelleTarget.textContent = this.actif ? 'Clavier activé' : 'Activer le clavier';
+            this.libelleTarget.textContent = this.actif ? this.libelleActiveValue : this.libelleInactiveValue;
         }
     }
 
@@ -295,11 +303,17 @@ export default class extends Controller {
                 // Deux lignes pour une noire (saut de ligne conservé par la feuille de style).
                 etiquette.textContent = libelle === '' ? '' : maj ? `⇧\n${libelle}` : libelle;
             }
-            const nom = touche.getAttribute('aria-label') ?? '';
+            const nom = this.nomDeNote(Number(touche.dataset.note)) || (touche.getAttribute('aria-label') ?? '');
             if (libelle !== '') {
-                touche.title = `${nom} — ${maj ? 'Maj + ' : ''}${libelle}`;
+                touche.title = `${nom} — ${maj ? `${this.libelleMajValue} + ` : ''}${libelle}`;
             }
         });
+    }
+
+    /** Nom traduit d'une note (ex. « Do 2 » pour le MIDI 36), à partir des noms transmis par le gabarit ; '' s'ils manquent. */
+    nomDeNote(midi) {
+        const nom = this.notesValue[midi % 12];
+        return nom === undefined ? '' : `${nom} ${Math.floor(midi / 12) - 1}`;
     }
 
     /** Fait défiler doucement le clavier si la touche jouée est hors de la partie visible (jamais la page). */

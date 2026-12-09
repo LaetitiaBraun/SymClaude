@@ -12,6 +12,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Création d'un compte client : hachage du mot de passe, enregistrement, email de vérification.
@@ -24,6 +25,7 @@ final class RegistrationService
         private readonly EmailVerifier $emailVerifier,
         private readonly UserRepository $users,
         private readonly EnvoyeurEmail $envoyeur,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -57,7 +59,7 @@ final class RegistrationService
     {
         $message = (new TemplatedEmail())
             ->to($adresse)
-            ->subject('Maison Clavier — tentative de création de compte avec votre adresse')
+            ->subject($this->translator->trans('adresse_existante.sujet', [], 'emails'))
             ->htmlTemplate('emails/inscription_adresse_existante.html.twig')
             ->textTemplate('emails/inscription_adresse_existante.txt.twig');
 

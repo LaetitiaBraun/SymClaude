@@ -1,32 +1,32 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Paiement sécurisé (simulation) — Maison Clavier{% endblock %}
+{% block title %}{{ 'paiement.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
     <section class="gateway" aria-labelledby="gateway-titre">
         <header class="gateway__header">
-            <p class="gateway__bank">Banque du Conservatoire</p>
-            <h1 id="gateway-titre">Paiement par carte</h1>
+            <p class="gateway__bank">{{ 'paiement.banque'|trans }}</p>
+            <h1 id="gateway-titre">{{ 'paiement.titre'|trans }}</h1>
         </header>
 
-        <p class="gateway__simulation" role="note"><strong>Simulation, aucun paiement réel.</strong> Choisissez l'issue du paiement à simuler.</p>
+        <p class="gateway__simulation" role="note"><strong>{{ 'paiement.simulation'|trans }}</strong> {{ 'paiement.consigne'|trans }}</p>
 
         <dl class="details">
-            <dt>Commande</dt>
+            <dt>{{ 'paiement.commande'|trans }}</dt>
             <dd>{{ order.id }}</dd>
-            <dt>Montant à régler</dt>
+            <dt>{{ 'paiement.montant'|trans }}</dt>
             <dd><span class="price price--large">{{ order.totalInCents|prix }}</span></dd>
         </dl>
 
         <div class="gateway__actions">
-            {% for action, label in {succes: 'Simuler un succès', echec: 'Simuler un échec (fonds insuffisants)', abandon: 'Simuler un abandon'} %}
+            {% for action, cle in {succes: 'paiement.succes', echec: 'paiement.echec', abandon: 'paiement.abandon'} %}
                 <form method="post" action="{{ path('app_paiement_' ~ action, {id: order.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('paiement_' ~ action ~ '_' ~ order.id) }}">
-                    <button type="submit" class="button">{{ label }}</button>
+                    <button type="submit" class="button">{{ cle|trans }}</button>
                 </form>
             {% endfor %}
         </div>
     </section>
 
-    <p class="back-link"><a href="{{ path('app_compte_commande', {id: order.id}) }}">&larr; Retour à la commande</a></p>
+    <p class="back-link"><a href="{{ path('app_compte_commande', {id: order.id}) }}">&larr; {{ 'paiement.retour'|trans }}</a></p>
 {% endblock %}

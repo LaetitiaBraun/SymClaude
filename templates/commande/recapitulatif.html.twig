@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Récapitulatif de la commande — Maison Clavier{% endblock %}
+{% block title %}{{ 'commande.recapitulatif.titre_onglet'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Récapitulatif de votre commande</h1>
+    <h1>{{ 'commande.recapitulatif.titre'|trans }}</h1>
 
     <ul class="cart__lines">
         {% for id, line in lines %}
@@ -20,21 +20,22 @@
         {% endfor %}
     </ul>
 
-    <p class="cart__subtotal">Total <span class="price price--large">{{ totalInCents|prix }}</span></p>
+    <p class="cart__subtotal">{{ 'commande.total'|trans }} <span class="price price--large">{{ totalInCents|prix }}</span></p>
 
     {% if user.verified %}
         <form method="post" action="{{ path('app_commande_valider') }}" class="checkout-form">
             <input type="hidden" name="_token" value="{{ csrf_token('commande_valider') }}">
             <input type="hidden" name="empreinte" value="{{ empreinte }}">
-            <p class="cart__note">Le paiement aura lieu à l'étape suivante. Aucun achat réel.</p>
-            <button type="submit" class="button">Valider la commande</button>
+            <p class="cart__note">{{ 'commande.recapitulatif.paiement_suite'|trans }}</p>
+            <button type="submit" class="button">{{ 'commande.recapitulatif.valider'|trans }}</button>
         </form>
-        <p><a href="{{ path('app_panier') }}">Modifier mon panier</a></p>
+        <p><a href="{{ path('app_panier') }}">{{ 'commande.recapitulatif.modifier_panier'|trans }}</a></p>
     {% else %}
         <div class="notice" role="status">
-            <p>Vous devez confirmer votre adresse email avant de valider une commande.</p>
-            <p><a href="{{ path('app_compte') }}">Rendez-vous dans « Mon compte »</a> pour confirmer votre adresse ou demander un nouvel email.</p>
+            <p>{{ 'commande.recapitulatif.email_non_confirme'|trans }}</p>
+            {% set lienCompte %}<a href="{{ path('app_compte') }}">{{ 'commande.recapitulatif.lien_compte'|trans }}</a>{% endset %}
+            <p>{{ 'commande.recapitulatif.aller_compte'|trans({lien: lienCompte ~ ''})|raw }}</p>
         </div>
-        <p><a href="{{ path('app_panier') }}">Retour au panier</a></p>
+        <p><a href="{{ path('app_panier') }}">{{ 'commande.recapitulatif.retour_panier'|trans }}</a></p>
     {% endif %}
 {% endblock %}

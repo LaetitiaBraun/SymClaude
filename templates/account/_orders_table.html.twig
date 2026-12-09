@@ -1,11 +1,11 @@
-{# Liste de commandes : variable `orders`. Statut en français via label(). #}
+{# Liste de commandes : variable `orders`. Statut traduit par `|trans` (OrderStatus est traduisible). #}
 <ul class="order-list">
     {% for order in orders %}
         <li class="order-list__item">
             <a class="order-list__link" href="{{ path('app_compte_commande', {id: order.id}) }}">
                 <span class="order-list__date">{{ order.createdAt|date('d/m/Y') }}</span>
                 <span class="order-list__ref">{{ order.id }}</span>
-                <span class="order-list__status">{{ order.status.label }}</span>
+                <span class="order-list__status">{{ order.status|trans }}</span>
                 <span class="order-list__total price">{{ order.totalInCents|prix }}</span>
             </a>
         </li>

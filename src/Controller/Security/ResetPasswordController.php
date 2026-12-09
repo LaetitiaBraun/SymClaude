@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Controller\ResetPasswordControllerTrait;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 
@@ -27,6 +28,7 @@ final class ResetPasswordController extends AbstractController
         private readonly PasswordResetService $passwordReset,
         #[Autowire(service: 'limiter.mot_de_passe_oublie')]
         private readonly RateLimiterFactory $motDePasseOublieLimiter,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -42,7 +44,7 @@ final class ResetPasswordController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             // Limite par IP, indépendante de l'email saisi : ne révèle rien sur l'existence d'un compte.
             if (!$this->motDePasseOublieLimiter->create($request->getClientIp() ?? 'inconnue')->consume(1)->isAccepted()) {
-                $this->addFlash('error', 'Trop de demandes. Réessayez dans quelques minutes.');
+                $this->addFlash('error', $this->translator->trans('mot_de_passe.flash.trop_de_demandes'));
 
                 return $this->render('reset_password/demande.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
             }
@@ -76,7 +78,7 @@ final class ResetPasswordController extends AbstractController
 
         $token = $this->getTokenFromSession();
         if (null === $token) {
-            $this->addFlash('error', 'Lien de réinitialisation introuvable. Refaites une demande.');
+            $this->addFlash('error', $this->translator->trans('mot_de_passe.flash.lien_introuvable'));
 
             return $this->redirectToRoute('app_mot_de_passe_oublie');
         }
@@ -85,7 +87,7 @@ final class ResetPasswordController extends AbstractController
             $this->passwordReset->validateToken($token);
         } catch (ResetPasswordExceptionInterface) {
             $this->cleanSessionAfterReset();
-            $this->addFlash('error', 'Ce lien de réinitialisation est invalide ou a expiré. Refaites une demande.');
+            $this->addFlash('error', $this->translator->trans('mot_de_passe.flash.lien_invalide'));
 
             return $this->redirectToRoute('app_mot_de_passe_oublie');
         }
@@ -98,13 +100,13 @@ final class ResetPasswordController extends AbstractController
                 $this->passwordReset->reset($token, (string) $form->getData()->plainPassword);
             } catch (ResetPasswordExceptionInterface) {
                 $this->cleanSessionAfterReset();
-                $this->addFlash('error', 'Ce lien de réinitialisation est invalide ou a expiré. Refaites une demande.');
+                $this->addFlash('error', $this->translator->trans('mot_de_passe.flash.lien_invalide'));
 
                 return $this->redirectToRoute('app_mot_de_passe_oublie');
             }
 
             $this->cleanSessionAfterReset();
-            $this->addFlash('success', 'Votre mot de passe a été modifié. Vous pouvez vous connecter.');
+            $this->addFlash('success', $this->translator->trans('mot_de_passe.flash.modifie'));
 
             return $this->redirectToRoute('app_connexion');
         }

@@ -19,6 +19,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Passerelle bancaire simulée (CLAUDE.md §4.4). Aucun paiement réel.
@@ -37,6 +38,7 @@ final class FakePaymentController extends AbstractController
         private readonly OrderPaymentService $payment,
         private readonly OrderTransitioner $transitioner,
         private readonly QuotaDemoService $quota,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -60,16 +62,16 @@ final class FakePaymentController extends AbstractController
 
         switch ($this->payment->payer($order)) {
             case PaymentOutcome::Paid:
-                $this->addFlash('success', 'Paiement accepté. Vous allez recevoir un email de confirmation.');
+                $this->addFlash('success', $this->translator->trans('paiement.flash.accepte'));
                 break;
             case PaymentOutcome::AlreadyProcessed:
-                $this->addFlash('info', 'Cette commande a déjà été traitée.');
+                $this->addFlash('info', $this->translator->trans('paiement.flash.deja_traitee'));
                 break;
             case PaymentOutcome::OutOfStock:
-                $this->addFlash('error', 'Un article de votre commande n’est plus disponible en quantité suffisante : le paiement n’a pas été effectué et la commande est annulée.');
+                $this->addFlash('error', $this->translator->trans('paiement.flash.stock'));
                 break;
             case PaymentOutcome::QuotaExceeded:
-                $this->addFlash('error', 'Site de démonstration : '.$this->quota->getQuota().' exemplaire(s) au plus par période de 24 heures. Le paiement n’a pas été effectué ; la commande reste en attente.');
+                $this->addFlash('error', $this->translator->trans('paiement.flash.quota', ['quota' => $this->quota->getQuota()]));
                 break;
         }
 
@@ -88,12 +90,12 @@ final class FakePaymentController extends AbstractController
         // Le « checkout » du §4.4 est ici la page de paiement de la commande : le panier est
         // déjà vidé, donc /commande renverrait vers /panier.
         if (!$this->isGranted(OrderVoter::PAY, $order)) {
-            $this->addFlash('info', 'Cette commande a déjà été traitée.');
+            $this->addFlash('info', $this->translator->trans('paiement.flash.deja_traitee'));
 
             return $this->versLeDetail($order);
         }
 
-        $this->addFlash('error', 'Paiement refusé : fonds insuffisants. Vous pouvez réessayer.');
+        $this->addFlash('error', $this->translator->trans('paiement.flash.refuse'));
 
         return $this->redirectToRoute('app_paiement', ['id' => $order->getId()->toRfc4122()], Response::HTTP_SEE_OTHER);
     }
@@ -107,9 +109,9 @@ final class FakePaymentController extends AbstractController
         }
 
         if ($this->transitioner->appliquer($order, OrderTransition::CANCEL)) {
-            $this->addFlash('info', 'Paiement abandonné : la commande est annulée.');
+            $this->addFlash('info', $this->translator->trans('paiement.flash.abandonne'));
         } else {
-            $this->addFlash('info', 'Cette commande a déjà été traitée.');
+            $this->addFlash('info', $this->translator->trans('paiement.flash.deja_traitee'));
         }
 
         return $this->versLeDetail($order);
@@ -125,7 +127,7 @@ final class FakePaymentController extends AbstractController
 
     private function jetonInvalide(Order $order): Response
     {
-        $this->addFlash('error', 'Requête invalide, veuillez réessayer.');
+        $this->addFlash('error', $this->translator->trans('paiement.flash.requete_invalide'));
 
         return $this->isGranted(OrderVoter::PAY, $order)
             ? $this->redirectToRoute('app_paiement', ['id' => $order->getId()->toRfc4122()], Response::HTTP_SEE_OTHER)

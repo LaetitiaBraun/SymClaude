@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Passage de commande (réservé aux clientes pleinement authentifiées par `access_control` : `^/commande`).
@@ -25,6 +26,7 @@ final class CheckoutController extends AbstractController
         private readonly CartService $cart,
         private readonly CheckoutService $checkout,
         private readonly PaymentGatewayInterface $paymentGateway,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -33,7 +35,7 @@ final class CheckoutController extends AbstractController
     {
         $lines = $this->cart->getLines();
         if ([] === $lines) {
-            $this->addFlash('info', 'Votre panier est vide.');
+            $this->addFlash('info', $this->translator->trans('commande.erreur.panier_vide'));
 
             return $this->redirectToRoute('app_panier', status: Response::HTTP_SEE_OTHER);
         }
@@ -50,14 +52,14 @@ final class CheckoutController extends AbstractController
     public function valider(#[CurrentUser] User $user, #[MapRequestPayload] ValidationCommandeData $data): Response
     {
         if (!$this->isCsrfTokenValid('commande_valider', $data->_token)) {
-            $this->addFlash('error', 'Requête invalide, veuillez réessayer.');
+            $this->addFlash('error', $this->translator->trans('commande.flash.requete_invalide'));
 
             return $this->redirectToRoute('app_commande', status: Response::HTTP_SEE_OTHER);
         }
 
         // Double soumission : le panier est déjà vidé, la commande existe.
         if (0 === $this->cart->getItemCount()) {
-            $this->addFlash('info', 'Votre commande a déjà été enregistrée.');
+            $this->addFlash('info', $this->translator->trans('commande.flash.deja_enregistree'));
 
             return $this->redirectToRoute('app_compte_commandes', status: Response::HTTP_SEE_OTHER);
         }
@@ -65,12 +67,12 @@ final class CheckoutController extends AbstractController
         try {
             $order = $this->checkout->passerCommande($user, $data->empreinte);
         } catch (CommandeException $e) {
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $e->affichable->trans($this->translator));
 
             return $this->redirectToRoute('app_commande', status: Response::HTTP_SEE_OTHER);
         }
 
-        $this->addFlash('success', 'Votre commande est enregistrée. Il reste à la payer.');
+        $this->addFlash('success', $this->translator->trans('commande.flash.enregistree'));
 
         return $this->redirect($this->paymentGateway->startPayment($order), Response::HTTP_SEE_OTHER);
     }

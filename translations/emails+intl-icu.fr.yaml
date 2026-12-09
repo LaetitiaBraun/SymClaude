@@ -1,0 +1,49 @@
+# Sujets et corps des emails (ADR 0010 § 3), domaine « emails ». Format ICU.
+# Les dates d'expiration sont formatées par le gabarit (lot 3 : twig/intl-extra) et passées en paramètre.
+
+commun:
+  boutique_demo: "Maison Clavier est une boutique de démonstration : aucun achat réel."
+  copier_adresse: "Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :"
+
+verification:
+  sujet: "Maison Clavier — confirmez votre adresse email"
+  titre: "Bienvenue chez Maison Clavier"
+  introduction_html: "Merci de votre inscription. Pour activer votre compte et pouvoir commander, confirmez votre adresse email :"
+  introduction_texte: "Merci de votre inscription. Pour activer votre compte et pouvoir commander, confirmez votre adresse email en ouvrant ce lien :"
+  bouton: "Confirmer mon adresse email"
+  validite: "Ce lien est valable jusqu'au {date}."
+  ignorer: "Si vous n'êtes pas à l'origine de cette inscription, ignorez simplement ce message."
+
+adresse_existante:
+  sujet: "Maison Clavier — tentative de création de compte avec votre adresse"
+  titre: "Tentative de création de compte"
+  constat: "Quelqu'un a tenté de créer un compte Maison Clavier avec votre adresse, qui possède déjà un compte."
+  si_vous: "Si c'était vous, {connexion} ou utilisez {oubli}."
+  lien_connexion: "connectez-vous"
+  lien_oubli: "« Mot de passe oublié »"
+  texte_connexion: "Si c'était vous, connectez-vous : {url}"
+  texte_oubli: "Mot de passe oublié ? Réinitialisez-le ici : {url}"
+  ignorer: "Sinon, ignorez simplement ce message : aucun compte n'a été créé et votre compte reste inchangé."
+
+reset_password:
+  sujet: "Maison Clavier — réinitialisation de votre mot de passe"
+  titre: "Réinitialisation de votre mot de passe"
+  demande_html: "Vous avez demandé à réinitialiser le mot de passe de votre compte Maison Clavier."
+  demande_texte: "Vous avez demandé à réinitialiser le mot de passe de votre compte Maison Clavier. Ouvrez ce lien pour en choisir un nouveau :"
+  bouton: "Choisir un nouveau mot de passe"
+  validite: "Ce lien est valable jusqu'au {date} et ne peut servir qu'une fois."
+  ignorer: "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé."
+
+commande_confirmation:
+  sujet: "Maison Clavier — confirmation de votre commande"
+  titre: "Merci pour votre commande"
+  paiement_recu: "Votre paiement a bien été reçu."
+  recapitulatif_html: "Voici le récapitulatif de la commande {reference}."
+  recapitulatif_texte: "Récapitulatif de la commande {reference} :"
+  colonne_piano: "Piano"
+  colonne_quantite: "Qté"
+  colonne_prix_unitaire: "Prix unitaire"
+  total: "Total"
+  total_texte: "Total : {montant}"
+  voir: "Voir ma commande"
+  consulter: "Consulter votre commande : {url}"
