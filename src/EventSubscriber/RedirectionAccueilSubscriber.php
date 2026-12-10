@@ -16,8 +16,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Détection de la langue (ADR 0010 § 1, option b) : seule la page d'accueil française (`/`) est redirigée (302) vers
- * `/en/` ou `/ja/` quand `Accept-Language` préfère l'une de ces langues ET qu'aucun cookie `langue` valide n'existe.
- * Un cookie valide gagne toujours (`fr` : pas de redirection). Aucune redirection pour les autres pages, les méthodes
+ * `/en/` ou `/ja/`. Un cookie `langue` valide décide : `en` ou `ja` redirige (même si `Accept-Language` préfère une
+ * autre langue), `fr` ne redirige pas. Sans cookie valide (absent, invalide, tableau), `Accept-Language` décide
+ * (`fr` par défaut). Aucune redirection pour les autres pages, les méthodes
  * autres que GET/HEAD, les sous-requêtes ni une chaîne de requête (`page`, etc.). Aucune boucle possible : la cible
  * (`/en/`, `/ja/`) a la locale `en` ou `ja`, donc n'est jamais concernée. La réponse porte `Vary: Accept-Language, Cookie`.
  */
@@ -39,11 +40,8 @@ final class RedirectionAccueilSubscriber
         if (!$event->isMainRequest() || !$this->estAccueilFrancais($request) || '' !== (string) $request->getQueryString()) {
             return;
         }
-        if (null !== $this->langueDuCookie($request)) {
-            return;
-        }
-
-        $langue = Langue::tryFrom((string) $request->getPreferredLanguage(Langue::codes()));
+        $langue = $this->langueDuCookie($request)
+            ?? Langue::tryFrom((string) $request->getPreferredLanguage(Langue::codes()));
         if (null === $langue || Langue::parDefaut() === $langue) {
             return;
         }

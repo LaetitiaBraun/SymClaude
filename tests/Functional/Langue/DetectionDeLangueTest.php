@@ -76,7 +76,7 @@ final class DetectionDeLangueTest extends WebTestCase
 
     #[Test]
     #[DataProvider('langues')]
-    public function unCookieValideGagneSurAcceptLanguage(string $cookie, string $entete, int $statut, ?string $cible): void
+    public function unCookieValideDecideDeLaLangueDeLAccueil(string $cookie, string $entete, int $statut, ?string $cible): void
     {
         $client = static::createClient();
         $this->demander($client, '/', $entete, $cookie);
@@ -91,8 +91,12 @@ final class DetectionDeLangueTest extends WebTestCase
     public static function langues(): iterable
     {
         yield 'cookie fr, navigateur ja : pas de redirection' => ['fr', 'ja', 200, null];
-        yield 'cookie en, navigateur ja : pas de redirection' => ['en', 'ja', 200, null];
-        yield 'cookie ja, navigateur en : pas de redirection' => ['ja', 'en', 200, null];
+        yield 'cookie fr, navigateur en : pas de redirection' => ['fr', 'en', 200, null];
+        yield 'cookie fr, sans Accept-Language : pas de redirection' => ['fr', '', 200, null];
+        yield 'cookie en, navigateur ja : redirection vers /en/' => ['en', 'ja', 302, '/en/'];
+        yield 'cookie ja, navigateur en : redirection vers /ja/' => ['ja', 'en', 302, '/ja/'];
+        yield 'cookie en, navigateur fr : redirection vers /en/' => ['en', 'fr', 302, '/en/'];
+        yield 'cookie ja, sans Accept-Language : redirection vers /ja/' => ['ja', '', 302, '/ja/'];
     }
 
     #[Test]
@@ -193,6 +197,9 @@ final class DetectionDeLangueTest extends WebTestCase
             $lien = $crawler->filter(\sprintf('.lang-switch a[data-langue-code-param="%s"]', $code));
             self::assertCount(1, $lien, \sprintf('Lien « %s » attendu.', $code));
             self::assertSame('click->langue#memoriser', $lien->attr('data-action'));
+            // Turbo ne doit ni précharger ni intercepter ces liens (réponse périmée de « / » avec un cookie d'une autre langue).
+            self::assertSame('false', $lien->attr('data-turbo'), \sprintf('Turbo doit être désactivé sur le lien « %s ».', $code));
+            self::assertSame('false', $lien->attr('data-turbo-prefetch'));
         }
     }
 
