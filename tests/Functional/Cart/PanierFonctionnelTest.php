@@ -94,7 +94,7 @@ final class PanierFonctionnelTest extends WebTestCase
         $client = static::createClient();
         ProductFactory::createOne();
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         $nomSession = static::getContainer()->get('session.factory')->createSession()->getName();

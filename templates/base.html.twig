@@ -82,6 +82,7 @@
         <footer class="site-footer">
             <div class="container">
                 <p>{{ 'pied.demo'|trans }}</p>
+                {% if app.request.locale == 'ja' %}<p class="footer-note">{{ 'pied.japonais_non_relu'|trans }}</p>{% endif %}
                 <nav class="footer-links" aria-label="{{ 'pied.informations_legales'|trans }}">
                     <a href="{{ path('app_mentions_legales') }}">{{ 'pied.mentions_legales'|trans }}</a>
                     <a href="{{ path('app_donnees_personnelles') }}">{{ 'pied.donnees_personnelles'|trans }}</a>

@@ -17,7 +17,7 @@
                             {% include 'catalogue/_image.html.twig' with {filter: 'product_card', width: 400, height: 300} %}
                         </div>
                         <div class="card__body">
-                            <h2 class="card__title">{{ product.name }}</h2>
+                            <h2 class="card__title" lang="{{ lang_du_nom(product) }}">{{ product|nom_traduit }}</h2>
                             <p class="price">{{ product.priceInCents|prix }}</p>
                             {% if product.stock == 0 %}
                                 <p class="card__status"><span class="badge badge--out">{{ 'catalogue.rupture'|trans }}</span></p>

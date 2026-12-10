@@ -65,6 +65,34 @@ final class CommandesDeDemoTest extends KernelTestCase
     }
 
     #[Test]
+    public function l_installation_traduit_les_pianos_et_complete_sans_ecraser(): void
+    {
+        $this->lancer('app:demo:installer');
+        $em = $this->entityManager();
+        $premier = CatalogueDeDemo::pianos()[0];
+        $produit = $em->find(Product::class, $premier->id());
+        self::assertSame($premier->nomEn, $produit->getNameEn());
+        self::assertSame($premier->nomJa, $produit->getNameJa());
+        self::assertStringContainsString('148', (string) $produit->getDescriptionJa());
+        $this->images[] = (string) $produit->getImageFilename();
+        foreach (CatalogueDeDemo::pianos() as $piano) {
+            $this->images[] = (string) $em->find(Product::class, $piano->id())->getImageFilename();
+        }
+
+        // Installation antérieure à l'étape 14 : traduction vide complétée, traduction saisie conservée.
+        $produit->setNameEn(null)->setNameJa('Saisi en back-office');
+        $em->flush();
+        $em->clear();
+
+        $this->lancer('app:demo:installer');
+
+        $em->clear();
+        $relu = $em->find(Product::class, $premier->id());
+        self::assertSame($premier->nomEn, $relu->getNameEn(), 'La traduction vide est complétée.');
+        self::assertSame('Saisi en back-office', $relu->getNameJa(), 'Une traduction saisie n\'est jamais écrasée.');
+    }
+
+    #[Test]
     public function le_second_passage_n_ajoute_ni_piano_ni_image(): void
     {
         $this->lancer('app:demo:installer');

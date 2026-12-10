@@ -46,7 +46,7 @@ final class SocleDeLangueTest extends WebTestCase
     public function chaquePagePubliqueRepondDansSaLangue(string $url, string $code): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', $url);
+        $crawler = $client->request('GET', $url, [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         self::assertSame($code, $crawler->filter('html')->attr('lang'));

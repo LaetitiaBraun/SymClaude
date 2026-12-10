@@ -59,7 +59,8 @@ final class OrderItem
         if ($product->getPriceInCents() < 0) {
             throw new \InvalidArgumentException('Le prix unitaire ne peut pas être négatif.');
         }
-        $name = $product->getName();
+        // Snapshot dans la langue de la commande (ce que la cliente a vu), repli sur le français.
+        $name = $product->getLocalizedName($order->getLocale());
         if (null === $name) {
             throw new \InvalidArgumentException('Le produit doit avoir un nom.');
         }

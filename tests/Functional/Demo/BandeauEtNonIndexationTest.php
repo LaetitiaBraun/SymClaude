@@ -37,7 +37,7 @@ final class BandeauEtNonIndexationTest extends WebTestCase
     public function lesPagesAffichentLeBandeauEtDemandentLaNonIndexation(string $chemin): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', $chemin);
+        $crawler = $client->request('GET', $chemin, [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertSame('noindex, nofollow', $client->getResponse()->headers->get('X-Robots-Tag'));
         self::assertSelectorTextContains('.demo-banner', 'Site de démonstration : aucun paiement réel, aucune livraison.');
@@ -48,7 +48,7 @@ final class BandeauEtNonIndexationTest extends WebTestCase
     public function leBandeauPrecedeLEnTete(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertCount(1, $crawler->filter('.demo-banner'));
         $html = (string) $client->getResponse()->getContent();

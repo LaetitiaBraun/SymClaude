@@ -1,9 +1,10 @@
 {# Sélecteur de langue : chaque langue s'écrit dans sa propre langue (lang, hreflang), la langue courante porte
-   aria-current. Aucun JavaScript : de simples liens vers la même page dans l'autre langue. #}
+   aria-current. De simples liens vers la même page dans l'autre langue ; le contrôleur Stimulus `langue` ne fait que mémoriser le choix dans le cookie `langue` (ADR 0010 § 1).
+   Turbo est désactivé sur ces liens (chargement complet, sans préchargement au survol) : sinon il afficherait la réponse préchargée de `/` avant la pose du cookie, donc la redirection de l'ancienne langue. #}
 {% macro selecteur() %}
-    <div class="lang-switch" role="group" aria-label="Langue / Language / 言語">
+    <div class="lang-switch" role="group" aria-label="Langue / Language / 言語" data-controller="langue">
         {% for langue in langues_disponibles() %}
-            <a href="{{ langue.url }}" lang="{{ langue.code }}" hreflang="{{ langue.code }}"{% if langue.courante %} aria-current="true"{% endif %}>{{ langue.libelle }}</a>
+            <a href="{{ langue.url }}" data-turbo="false" data-turbo-prefetch="false" data-action="click->langue#memoriser" data-langue-code-param="{{ langue.code }}" lang="{{ langue.code }}" hreflang="{{ langue.code }}"{% if langue.courante %} aria-current="true"{% endif %}>{{ langue.libelle }}</a>
         {% endfor %}
     </div>
 {% endmacro %}

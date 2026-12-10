@@ -27,7 +27,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
     public function laPageDAccueilPorteLaPolitiqueCompleteSansDirectiveDangereuse(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         $politique = $this->politique($client);
         self::assertStringContainsString("default-src 'none'", $politique);
@@ -47,7 +47,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
     public function leNonceDeLEnteteEstCeluiDesScriptsEnLigneEtDeLaBaliseMeta(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $nonce = $this->nonce($this->politique($client));
 
         self::assertSame($nonce, $crawler->filter('meta[name="csp-nonce"]')->attr('content'));
@@ -58,7 +58,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
             self::assertSame($nonce, $script->getAttribute('nonce'), 'Tout script en ligne doit porter le nonce.');
         }
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertNotSame($nonce, $this->nonce($this->politique($client)), 'Le nonce doit changer à chaque requête.');
     }
 
@@ -66,7 +66,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
     public function leNonceDeLaBaliseMetaAutoriseAussiLaFeuilleDeStyleDeTurbo(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $politique = $this->politique($client);
 
         // Turbo lit <meta name="csp-nonce"> pour sa barre de progression (<style nonce>) : style-src doit porter ce nonce.
@@ -81,7 +81,7 @@ final class PolitiqueSecuriteContenuTest extends WebTestCase
     public function laPageNeChargeAucuneRessourceTiersEtServLesStylesParLink(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $html = (string) $client->getResponse()->getContent();
 
         self::assertStringNotContainsString('ga.jspm.io', $html);

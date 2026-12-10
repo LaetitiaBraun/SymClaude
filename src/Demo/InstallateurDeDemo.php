@@ -6,6 +6,7 @@ namespace App\Demo;
 
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Enum\Langue;
 use App\Repository\CategoryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -32,18 +33,31 @@ class InstallateurDeDemo
             $this->entityManager->persist($categorie);
             $categoriesCreees = 1;
         }
+        // Complète seulement les traductions vides (catégorie installée avant l'étape 14) : jamais d'écrasement.
+        if (null === $categorie->getNameEn()) {
+            $categorie->setNameEn(CatalogueDeDemo::categorie(Langue::Anglais));
+        }
+        if (null === $categorie->getNameJa()) {
+            $categorie->setNameJa(CatalogueDeDemo::categorie(Langue::Japonais));
+        }
 
         $pianosCrees = 0;
         $pianosIgnores = 0;
         foreach (CatalogueDeDemo::pianos() as $piano) {
-            if (null !== $this->entityManager->find(Product::class, $piano->id())) {
+            $existant = $this->entityManager->find(Product::class, $piano->id());
+            if (null !== $existant) {
+                $this->completerLesTraductions($existant, $piano);
                 ++$pianosIgnores;
                 continue;
             }
 
             $produit = (new Product())
                 ->setName($piano->nom)
+                ->setNameEn($piano->nom(Langue::Anglais))
+                ->setNameJa($piano->nom(Langue::Japonais))
                 ->setDescription($piano->description())
+                ->setDescriptionEn($piano->description(Langue::Anglais))
+                ->setDescriptionJa($piano->description(Langue::Japonais))
                 ->setPriceInCents($piano->prixEnCentimes)
                 ->setStock($piano->stock)
                 ->setActive($piano->actif)
@@ -58,6 +72,26 @@ class InstallateurDeDemo
         $this->entityManager->flush();
 
         return new ResultatInstallationDeDemo($categoriesCreees, $pianosCrees, $pianosIgnores);
+    }
+
+    /**
+     * Un piano déjà installé n'est pas modifié, sauf pour renseigner les traductions encore vides (installation
+     * antérieure à l'étape 14) : une traduction saisie en back-office n'est jamais écrasée.
+     */
+    private function completerLesTraductions(Product $produit, PianoDeDemo $piano): void
+    {
+        if (null === $produit->getNameEn()) {
+            $produit->setNameEn($piano->nom(Langue::Anglais));
+        }
+        if (null === $produit->getNameJa()) {
+            $produit->setNameJa($piano->nom(Langue::Japonais));
+        }
+        if (null === $produit->getDescriptionEn()) {
+            $produit->setDescriptionEn($piano->description(Langue::Anglais));
+        }
+        if (null === $produit->getDescriptionJa()) {
+            $produit->setDescriptionJa($piano->description(Langue::Japonais));
+        }
     }
 
     /**

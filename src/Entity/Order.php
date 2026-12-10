@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\Langue;
 use App\Enum\OrderStatus;
 use App\Repository\OrderRepository;
 use App\Workflow\OrderContext;
@@ -65,10 +66,18 @@ class Order
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
 
-    public function __construct(User $user)
+    /**
+     * Langue de la requête à la création : celle que la cliente a vue. Sert au snapshot des lignes et aux emails
+     * envoyés hors requête (ADR 0010 § 5). Posée au constructeur, sans setter ; pas de `readonly` (ADR 0005).
+     */
+    #[ORM\Column(length: 2, enumType: Langue::class, options: ['default' => 'fr'])]
+    private Langue $locale;
+
+    public function __construct(User $user, Langue $locale = Langue::Francais)
     {
         $this->id = new UuidV7();
         $this->user = $user;
+        $this->locale = $locale;
         $this->status = OrderStatus::Cart;
         $this->items = new ArrayCollection();
         $this->createdAt = Clock::get()->now();
@@ -83,6 +92,11 @@ class Order
     public function getUser(): User
     {
         return $this->user;
+    }
+
+    public function getLocale(): Langue
+    {
+        return $this->locale;
     }
 
     public function getStatus(): OrderStatus

@@ -11,19 +11,19 @@
                         {% include 'catalogue/_image.html.twig' with {product: line.product, filter: 'product_thumb', width: 150, height: 150} %}
                     </div>
                     <div class="cart-line__info">
-                        <h2 class="cart-line__name"><a href="{{ path('app_piano_detail', {id: id}) }}">{{ line.product.name }}</a></h2>
+                        <h2 class="cart-line__name"><a href="{{ path('app_piano_detail', {id: id}) }}">{{ line.product|nom_traduit }}</a></h2>
                         <p class="cart-line__unit">{{ 'panier.prix_unitaire'|trans({prix: line.product.priceInCents|prix}) }}</p>
                     </div>
-                    <div class="cart-line__qty" role="group" aria-label="{{ 'panier.quantite_de'|trans({nom: line.product.name}) }}">
-                        <button type="button" class="qty-button" aria-label="{{ 'panier.retirer_un'|trans({nom: line.product.name}) }}"
+                    <div class="cart-line__qty" role="group" aria-label="{{ 'panier.quantite_de'|trans({nom: line.product|nom_traduit}) }}">
+                        <button type="button" class="qty-button" aria-label="{{ 'panier.retirer_un'|trans({nom: line.product|nom_traduit}) }}"
                                 data-action="live#action" data-live-action-param="decrement" data-live-id-param="{{ id }}">&minus;</button>
                         <span class="cart-line__count">{{ line.quantity }}</span>
-                        <button type="button" class="qty-button" aria-label="{{ 'panier.ajouter_un'|trans({nom: line.product.name}) }}"
+                        <button type="button" class="qty-button" aria-label="{{ 'panier.ajouter_un'|trans({nom: line.product|nom_traduit}) }}"
                                 data-action="live#action" data-live-action-param="increment" data-live-id-param="{{ id }}"
                                 {{ line.quantity >= line.product.stock or line.quantity >= this.quantiteMax ? 'disabled' }}>+</button>
                     </div>
                     <p class="cart-line__total price">{{ line.lineTotalInCents|prix }}</p>
-                    <button type="button" class="link-button cart-line__remove" aria-label="{{ 'panier.retirer_du_panier'|trans({nom: line.product.name}) }}"
+                    <button type="button" class="link-button cart-line__remove" aria-label="{{ 'panier.retirer_du_panier'|trans({nom: line.product|nom_traduit}) }}"
                             data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ id }}">{{ 'panier.retirer'|trans }}</button>
                 </li>
             {% endfor %}

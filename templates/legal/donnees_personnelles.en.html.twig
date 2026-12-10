@@ -1,0 +1,166 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Personal data — Maison Clavier{% endblock %}
+
+{% block body %}
+    <section class="panel panel--large legal">
+        <p class="legal__avertissement" role="note">
+            This translation is provided for information only; <strong>only the French version is authoritative</strong>.
+            <a href="{{ path('app_donnees_personnelles', {_locale: 'fr'}) }}" hreflang="fr" lang="fr">Lire la version française</a>
+        </p>
+
+        <h1>Personal data</h1>
+        <p>
+            Maison Clavier is a technical demonstration project (see the
+            <a href="{{ path('app_mentions_legales') }}">legal notice</a>). In accordance with the General Data
+            Protection Regulation (GDPR) and Belgian law, this page explains which data the site processes and why.
+        </p>
+
+        <h2>Data controller</h2>
+        <p>
+            {{ editrice_nom }}, publisher of the site, established in Belgium.<br>
+            Contact: <a href="mailto:{{ editrice_email }}">{{ editrice_email }}</a>
+        </p>
+
+        <h2>Data collected and purposes</h2>
+        <table>
+            <thead>
+                <tr><th>Data</th><th>Purpose</th><th>Legal basis</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Email address and password (stored only as a hash, never in plain text), account creation date, address confirmation status, role</td>
+                    <td>Create and manage your account, log you in, send you the confirmation link and, at your request, the password reset link</td>
+                    <td>Performance of the feature you request by registering (Art. 6(1)(b) GDPR); security of the site (legitimate interest, Art. 6(1)(f))</td>
+                </tr>
+                <tr>
+                    <td>Demonstration orders: number, status, dates (creation, update, simulated payment), total, lines (piano name, image, price and quantity at the time of purchase), link to your account</td>
+                    <td>Operate the demonstration (cart, order, simulated payment, history in “My account”)</td>
+                    <td>Performance of the feature requested (Art. 6(1)(b))</td>
+                </tr>
+                <tr>
+                    <td>Technical logs of the web server: IP address, date and time, method and address of the page, response code, size, browser (user agent), duration</td>
+                    <td>Security, detection of abuse, troubleshooting</td>
+                    <td>Legitimate interest (Art. 6(1)(f))</td>
+                </tr>
+                <tr>
+                    <td>Rate-limiting counters (login attempts, registrations, forgotten-password requests, email resends, security reports), associated with your IP address or your account; demonstration limits per account (orders, simulated payments)</td>
+                    <td>Protect the site against abuse and intrusion attempts; limit the use of the demonstration</td>
+                    <td>Legitimate interest (Art. 6(1)(f))</td>
+                </tr>
+                <tr>
+                    <td>Reports of violations of the content security policy sent by your browser (address of the blocked resource, without query parameters)</td>
+                    <td>Detect a security anomaly on the site</td>
+                    <td>Legitimate interest (Art. 6(1)(f))</td>
+                </tr>
+            </tbody>
+        </table>
+        <p>
+            No data is required beyond your email address and password: the site does not ask for your name, postal
+            address, telephone number or bank details (payment is simulated).
+            No automated decision-making or profiling is carried out.
+        </p>
+
+        <h2>Retention periods</h2>
+        <ul>
+            <li><strong>Account whose address was never confirmed:</strong> automatically deleted after 7 days (unless it has placed an order).</li>
+            <li><strong>Confirmed account and orders:</strong> kept for as long as the account exists, that is, until you ask for it to be deleted (see “Your rights”). As the site is a demonstration, it may also be reset at any time.</li>
+            <li><strong>Address confirmation link:</strong> signed link, not stored in the database, with a limited period of validity.</li>
+            <li><strong>Password reset request:</strong> link valid for 1 hour, stored as a hash, deleted after use.</li>
+            <li><strong>Rate-limiting counters:</strong> only during their calculation window, from 1 minute to 1 hour depending on the limit (15 minutes for login attempts).</li>
+            <li><strong>Technical logs:</strong> kept by the server's container engine in rotating files (at most 5 files of 10 MB per service), and therefore overwritten as the site is used.</li>
+            <li><strong>Backups:</strong> the database (which contains accounts and orders) is backed up every night; local copies are kept for 7 days, and the encrypted copy sent off the server keeps 7 daily and 4 weekly backups. Data erased from the database therefore disappears from the backups after this period at the latest.</li>
+        </ul>
+
+        <h2>Recipients and processors</h2>
+        <p>Your data is neither sold nor transferred for commercial purposes. It is accessible only to the publisher and to the following technical providers, who act on the publisher's behalf:</p>
+        <ul>
+            <li>
+                <strong>the server host</strong>:
+                {% if hebergeur_nom is not empty %}
+                    {{ hebergeur_nom }}{% if hebergeur_adresse is not empty %} ({{ hebergeur_adresse }}){% endif %}
+                {% else %}
+                    being selected (the pre-production environment is not yet online)
+                {% endif %};
+            </li>
+            <li><strong>an email delivery provider</strong>, which transmits the site's emails (address confirmation, forgotten password, demonstration order confirmation): it receives your email address and the content of the message; provider not yet chosen;</li>
+            <li><strong>an encrypted storage service outside the server</strong> for backups: backups are encrypted before being sent there; provider not yet chosen.</li>
+        </ul>
+        <p>
+            The site uses no audience analytics tool, no embedded social network, and no font or resource hosted by a
+            third party: your browser contacts only the site itself.
+            When you create an account or change your password, the site may check that the password does not appear in a
+            known data breach; only a fragment of a hash of the password is then sent to the “Have I Been Pwned” service,
+            never the password itself or your email address.
+        </p>
+
+        <h2>Cookies and local storage</h2>
+        <p>
+            The site uses <strong>only cookies and storage that are strictly necessary</strong> for its operation or for a
+            setting you have requested. No advertising, audience measurement or tracking cookie is set:
+            <strong>no consent banner is therefore required</strong>.
+        </p>
+        <table>
+            <thead>
+                <tr><th>Name</th><th>Purpose</th><th>Duration</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Session cookie (<code>PHPSESSID</code>)</td>
+                    <td>Keep you logged in and keep your cart. Set only when necessary (login, adding to the cart, protected form); a mere visitor browsing the catalogue does not receive one.</td>
+                    <td>Browser session</td>
+                </tr>
+                <tr>
+                    <td><code>REMEMBER_ME</code> cookie</td>
+                    <td>Recognise you when you return. Set <strong>only if you tick “Remember me”</strong> when logging in.</td>
+                    <td>30 days</td>
+                </tr>
+                <tr>
+                    <td>Form protection cookie (name starting with <code>csrf-token</code> or <code>__Host-csrf-token</code>)</td>
+                    <td>Protection against cross-site request forgery (CSRF) when a form is submitted; deleted after submission.</td>
+                    <td>Until the form is submitted</td>
+                </tr>
+                <tr>
+                    <td><code>langue</code> cookie</td>
+                    <td>Remember the language (<code>fr</code>, <code>en</code> or <code>ja</code>) you chose in the language selector, so that the home page is shown in that language (it takes you back to it) rather than according to your browser settings. Set <strong>only when you click a language in the selector</strong>; it contains only the language code and is never used to identify you.</td>
+                    <td>1 year</td>
+                </tr>
+                <tr>
+                    <td>Browser local storage, key <code>theme</code> (this is not a cookie)</td>
+                    <td>Remember your choice of light or dark mode. Stays on your device and is never sent to the server.</td>
+                    <td>Until you clear it</td>
+                </tr>
+                <tr>
+                    <td>Browser local storage, key <code>son</code> (this is not a cookie)</td>
+                    <td>Remember whether piano sound is enabled (off by default). Stays on your device and is never sent to the server.</td>
+                    <td>Until you clear it</td>
+                </tr>
+            </tbody>
+        </table>
+        <p>
+            Your browser's preferred language (the <code>Accept-Language</code> header) is read only to choose the
+            language of the home page when you have not yet made a choice; it is not retained by the site.
+        </p>
+        <p>You can clear these items at any time in your browser settings.</p>
+
+        <h2>Your rights</h2>
+        <p>
+            You have the rights of <strong>access</strong>, <strong>rectification</strong>, <strong>erasure</strong>,
+            <strong>restriction</strong> of processing, <strong>objection</strong> (for processing based on legitimate
+            interest) and <strong>portability</strong> of your data. To exercise them, write to
+            <a href="mailto:{{ editrice_email }}">{{ editrice_email }}</a> from your account's email address; you will
+            receive a reply within one month. To delete your account and your orders, simply ask at this address.
+        </p>
+
+        <h2>Complaints</h2>
+        <p>
+            If you believe your rights are not being respected, you may lodge a complaint with the Belgian supervisory
+            authority:
+        </p>
+        <p>
+            Autorité de protection des données (APD / Gegevensbeschermingsautoriteit, GBA)<br>
+            Rue de la Presse 35, 1000 Bruxelles<br>
+            <a href="https://www.autoriteprotectiondonnees.be" rel="noopener noreferrer">www.autoriteprotectiondonnees.be</a>
+        </p>
+    </section>
+{% endblock %}

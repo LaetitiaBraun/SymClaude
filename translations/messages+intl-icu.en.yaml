@@ -34,6 +34,7 @@ pied:
   informations_legales: "Legal information"
   mentions_legales: "Legal notice"
   donnees_personnelles: "Personal data"
+  japonais_non_relu: "Japanese translation not reviewed by a native speaker."
 
 pagination:
   page_sur: "Page {page} of {total}"

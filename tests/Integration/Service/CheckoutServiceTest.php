@@ -64,7 +64,7 @@ final class CheckoutServiceTest extends KernelTestCase
 
     private function service(CartService $panier): CheckoutService
     {
-        return new CheckoutService($panier, self::getContainer()->get(QuotaDemoService::class), $this->em, self::getContainer()->get('state_machine.order_process'));
+        return new CheckoutService($panier, self::getContainer()->get(QuotaDemoService::class), $this->em, self::getContainer()->get('state_machine.order_process'), self::getContainer()->get('translator'));
     }
 
     private function nombreDeCommandes(): int

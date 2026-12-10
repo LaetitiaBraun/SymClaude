@@ -3,7 +3,7 @@
     Variables : `product` (Product) OU `imageFile` + `imageName` (snapshot d'un OrderItem : productImage / productName).
 #}
 {% set _file = imageFile is defined ? imageFile : product.imageFilename %}
-{% set _name = imageName is defined ? imageName : product.name %}
+{% set _name = imageName is defined ? imageName : product|nom_traduit %}
 {% if _file %}
     <img src="{{ _file|imagine_filter(filter) }}" alt="{{ 'catalogue.image.alt'|trans({nom: _name}) }}" width="{{ width }}" height="{{ height }}" loading="{{ loading|default('lazy') }}">
 {% else %}

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'catalogue.detail.titre_onglet'|trans({nom: product.name}) }}{% endblock %}
+{% block title %}{{ 'catalogue.detail.titre_onglet'|trans({nom: product|nom_traduit}) }}{% endblock %}
 
 {% block body %}
     <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; {{ 'catalogue.retour'|trans }}</a></p>
@@ -13,8 +13,8 @@
         {% include 'catalogue/_clavier.html.twig' %}
         </div>
         <div class="detail__info">
-            <h1>{{ product.name }}</h1>
-            <p class="detail__category">{{ product.category.name }}</p>
+            <h1 lang="{{ lang_du_nom(product) }}">{{ product|nom_traduit }}</h1>
+            <p class="detail__category" lang="{{ lang_du_nom(product.category) }}">{{ product.category|nom_traduit }}</p>
             <p class="price price--large">{{ product.priceInCents|prix }}</p>
             <p>
                 {% if product.stock > 0 %}
@@ -23,8 +23,9 @@
                     <span class="badge badge--out">{{ 'catalogue.rupture'|trans }}</span>
                 {% endif %}
             </p>
-            {% if product.description %}
-                <div class="description">{{ product.description|nl2br }}</div>
+            {% set description = product|description_traduite %}
+            {% if description %}
+                <div class="description" lang="{{ lang_de_la_description(product) }}">{{ description|nl2br }}</div>
             {% endif %}
             <twig:AddToCartButtonComponent :product="product" />
         </div>

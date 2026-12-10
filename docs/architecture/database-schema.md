@@ -2,7 +2,7 @@
 
 [Retour à l'accueil](../../README.md)
 
-Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) et `Version20261207091341.php` (`customer_order.paid_at`, étape 13), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
+Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) et `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
 
 Décisions associées (ADR) :
 
@@ -12,6 +12,7 @@ Décisions associées (ADR) :
 - [0004 — Catégories et retrait des produits](decisions/0004-categories-et-retrait-des-produits.md)
 - [0005 — Propriétés `readonly` des entités et hydratation Doctrine](decisions/0005-readonly-et-hydratation-doctrine.md)
 - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md) (proposée : aucune modification de schéma avec l'option recommandée)
+- [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md) (colonnes de traduction et `customer_order.locale`, migration `Version20261210095330`)
 
 ## 1. Conventions transverses
 
@@ -52,6 +53,8 @@ Classement des pianos, géré dans le back-office (décision de l'utilisatrice d
 |-----------|---------|---------------|----------|------|-------------------------|
 | `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001) |
 | `name` | `name` | `string(100)` | `VARCHAR(100)` | non | **Unique** (`UNIQ_CATEGORY_NAME`), `NotBlank`, `Length(max: 100)`, `UniqueEntity` |
+| `nameEn` | `name_en` | `string(100)` | `VARCHAR(100)` | oui | Nom anglais, facultatif, sans unicité. Repli sur `name` (ADR 0010 § 2). Migration `Version20261210095330`. |
+| `nameJa` | `name_ja` | `string(100)` | `VARCHAR(100)` | oui | Nom japonais, facultatif, sans unicité. Repli sur `name`. |
 
 Pas de slug ni d'ordre d'affichage : les URL du catalogue utilisent l'UUID (étape 6) et aucun besoin de tri manuel n'est exprimé. Ajout possible plus tard par migration.
 
@@ -63,7 +66,11 @@ Piano du catalogue. Géré dans le back-office : constructeur sans argument obli
 |-----------|---------|---------------|----------|------|-------------------------|
 | `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001). Utilisé dans l'URL de la page détail. |
 | `name` | `name` | `string(255)` | `VARCHAR(255)` | non | `NotBlank`, `Length(max: 255)`. Non unique (deux modèles peuvent partager un nom commercial). |
-| `description` | `description` | `text` | `LONGTEXT` | oui | Texte de la page détail. |
+| `description` | `description` | `text` | `LONGTEXT` | oui | Texte de la page détail (français). |
+| `nameEn` | `name_en` | `string(255)` | `VARCHAR(255)` | oui | Nom anglais, facultatif, repli sur `name`. Ajouté par `Version20261210095330`. |
+| `nameJa` | `name_ja` | `string(255)` | `VARCHAR(255)` | oui | Nom japonais, facultatif, repli sur `name`. |
+| `descriptionEn` | `description_en` | `text` | `LONGTEXT` | oui | Description anglaise, facultative, repli sur `description`. |
+| `descriptionJa` | `description_ja` | `text` | `LONGTEXT` | oui | Description japonaise, facultative, repli sur `description`. |
 | `priceInCents` | `price_in_cents` | `integer` | `INT` | non | Centimes, `PositiveOrZero`. |
 | `stock` | `stock` | `integer` | `INT` | non | Défaut `0`, `PositiveOrZero`. Mappé avec `updatable: false` (ADR 0007) : voir la note ci-dessous. |
 | `active` | `active` | `boolean` | `TINYINT(1)` | non | Défaut `true`. Un produit retiré passe à `false` au lieu d'être supprimé (ADR 0004). Méthode `isActive()`. |
@@ -94,6 +101,7 @@ Commande. Créée uniquement par le code métier (étape 9), jamais par le back-
 | `id` | `id` | `uuid` | `BINARY(16)` | non | Clé primaire, UUIDv7, immuable par encapsulation (pas de `readonly`, ADR 0001). Sert aussi de référence de commande (pas de numéro lisible pour l'instant). |
 | `user` | `user_id` | ManyToOne `User` | `BINARY(16)` + FK | non | `onDelete: RESTRICT` : un compte qui a des commandes ne peut pas être supprimé (archive). |
 | `status` | `status` | `string(32)` + `enumType: OrderStatus` | `VARCHAR(32)` | non | État du workflow `order_process`. **Index** `IDX_CUSTOMER_ORDER_STATUS`. Jamais modifié hors du marking store (ADR 0002). |
+| `locale` | `locale` | `Langue` (`enumType`) | `VARCHAR(2)` | non | Défaut `'fr'`. Langue de la requête à la création (`fr`, `en`, `ja`, enum `App\Enum\Langue`). Sert au snapshot des lignes et aux emails de la commande ; sans setter, posée par le constructeur. Ajoutée par `Version20261210095330` (les commandes existantes prennent `fr`). |
 | `totalInCents` | `total_in_cents` | `integer` | `INT` | non | Défaut `0`. Somme des lignes, recalculée **uniquement** par `addItem()`. Figée dès la sortie de l'état `cart`. |
 | `items` | — | OneToMany `OrderItem` (`mappedBy: 'order'`) | — | — | `cascade: ['persist']`, pas d'`orphanRemoval` (les lignes ne sont jamais retirées). `Collection<int, OrderItem>`. |
 | `createdAt` | `created_at` | `datetime_immutable` | `DATETIME` | non | Fixé dans le constructeur. |
@@ -131,7 +139,7 @@ Le total de ligne n'est **pas stocké** : `getLineTotalInCents()` renvoie `unitP
 | `Cancelled` | `cancelled` |
 | `Refunded` | `refunded` |
 
-Aucune logique de transition dans l'enum : elle relève du workflow (étape 9, ADR 0006). Une méthode d'affichage `label()` (libellé français) est prévue à l'étape 9 ; elle sera remplacée par la traduction plus tard.
+Aucune logique de transition dans l'enum : elle relève du workflow (étape 9, ADR 0006). Le libellé d'affichage se traduit par `App\Enum\OrderStatus::trans(TranslatorInterface $translator, ?string $locale = null)` (clés `commande.statut.*`, étape 14).
 
 ### 2.7 `ResetPasswordRequest` — table `reset_password_request`
 
@@ -211,12 +219,18 @@ erDiagram
     CATEGORY {
         binary16 id PK "UUIDv7"
         varchar100 name UK
+        varchar100 name_en "nullable"
+        varchar100 name_ja "nullable"
     }
     PRODUCT {
         binary16 id PK "UUIDv7"
         binary16 category_id FK
         varchar255 name
         longtext description "nullable"
+        varchar255 name_en "nullable"
+        varchar255 name_ja "nullable"
+        longtext description_en "nullable"
+        longtext description_ja "nullable"
         int price_in_cents
         int stock
         tinyint active
@@ -228,6 +242,7 @@ erDiagram
         binary16 id PK "UUIDv7"
         binary16 user_id FK
         varchar32 status "OrderStatus"
+        varchar2 locale "fr, en ou ja"
         int total_in_cents
         datetime paid_at "nullable, posée au passage à paid"
         datetime created_at
@@ -243,6 +258,8 @@ erDiagram
         int quantity
     }
 ```
+
+Étape 14 (ADR 0010) : aucun index ni contrainte nouvelle. Les colonnes de traduction sont nullables et sans unicité ; `customer_order.locale` a un défaut `'fr'`, donc la migration ne réécrit aucune donnée existante et reste compatible avec une bascule (ADR 0009). Le français (`name`, `description`) reste la seule source obligatoire.
 
 ## 7. Points de vigilance pour les étapes suivantes
 

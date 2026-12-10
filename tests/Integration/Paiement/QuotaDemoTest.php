@@ -107,7 +107,7 @@ final class QuotaDemoTest extends KernelTestCase
         foreach ($lignes as [$produit, $quantite]) {
             $panier->add($produit, $quantite);
         }
-        $service = new CheckoutService($panier, self::getContainer()->get(QuotaDemoService::class), $this->em(), self::getContainer()->get('state_machine.order_process'));
+        $service = new CheckoutService($panier, self::getContainer()->get(QuotaDemoService::class), $this->em(), self::getContainer()->get('state_machine.order_process'), self::getContainer()->get('translator'));
 
         return $service->passerCommande($cliente, $panier->getEmpreinte());
     }

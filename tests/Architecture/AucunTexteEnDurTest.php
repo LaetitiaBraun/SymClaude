@@ -19,7 +19,7 @@ use Twig\Token;
  * gabarit ou un contrôleur ; tout passe par une clé de traduction (`|trans`, `trans()`, `TranslatableMessage`).
  *
  * Exclus : back-office (`admin/`, `bundles/EasyAdminBundle/`, `src/Controller/Admin/`), qui reste en français en dur
- * (ADR 0010 § 5), et pages légales (`legal/`), un gabarit par langue au lot 5.
+ * (ADR 0010 § 5), et pages légales (`legal/`), un gabarit par langue (prose juridique : voir PagesLegalesParLangueTest).
  *
  * Restent aussi en français en dur, hors catalogue `validators`, les messages de validation propres au back-office
  * (ADR 0010 § 5) : `src/Dto/Admin/`, `src/Service/Admin/` (création d'administrateur en console) et la contrainte

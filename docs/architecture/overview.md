@@ -16,7 +16,7 @@ Plateforme e-commerce factice (sandbox et démonstrateur technique) qui présent
 
 - Code de qualité production : architecture propre, typage strict, transactions ACID.
 - Processus externes lourds simulés : **paiement**, **expédition**, **emails**. Le paiement est factice par défaut ; les emails sont capturés par Mailpit.
-- Langue : le projet est en français (code, commentaires, commits, documentation). Traductions prévues en **anglais** et **japonais** (Symfony Translation, `PLAN.md` étape 14, ADR 0010 acceptée le 2026-12-08) : **Prévu**.
+- Langues du site : **français** (sans préfixe, langue source et par défaut), **anglais** (`/en/`) et **japonais** (`/ja/`), ADR 0010 (étape 14) : **En place** (§ 6.8). Le code, les commentaires, les commits et la documentation restent en français.
 
 ## 2. Vue d'ensemble technique
 
@@ -57,7 +57,7 @@ flowchart LR
 | PHP | `>= 8.5` (`composer.json`), image `php:8.5-fpm` | Langage. `declare(strict_types=1);` dans chaque fichier PHP | En place |
 | Symfony (framework, console, etc.) | 7.4 LTS, `symfony/framework-bundle` v7.4.24 (lock) | Squelette `--webapp` | En place |
 | Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (6 entités) |
-| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (3 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13)) |
+| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (4 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13), `Version20261210095330` (traductions des pianos et catégories, `customer_order.locale`, étape 14)) |
 | AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
 | Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
 | UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
@@ -68,6 +68,7 @@ flowchart LR
 | EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office : tableau de bord et CRUD (§6.6) | En place (étape 11) |
 | Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` (`config/packages/workflow.yaml`) | En place (étape 9) |
 | Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
+| Symfony Translation et Intl | `symfony/translation` 7.4.*, `symfony/intl` 7.4.*, `twig/intl-extra` ^3.31 | Catalogues ICU en YAML, trois langues (§ 6.8) ; dates `format_date` et `format_datetime` | En place (étape 14) |
 | Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` (table `messenger_messages`, `MESSENGER_TRANSPORT_DSN`). Emails asynchrones en production et préproduction : service `worker` (`messenger:consume async`). Envoi immédiat (`sync`) en dev et en test | En place (étape 13) |
 | Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails : Mailpit en dev, fournisseur SMTP en préproduction (`MAILER_DSN` dans `secrets.env`) | En place |
 | Commandes console d'exploitation | `src/Command/` | `app:demo:installer`, `app:demo:reinitialiser-stock`, `app:admin:creer`, `app:comptes:purger-non-confirmes` (ADR 0009 § 7 à 9) | En place (étape 13) |
@@ -152,7 +153,7 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `templates/account/commande.html.twig`, `commandes.html.twig`, `_orders_table.html.twig` | Détail d'une commande (lignes issues du snapshot, bloc « Paiement » si `pay` possible), historique paginé, tableau partagé avec « Mon compte » | En place (étape 9) |
 | `assets/styles/app.css` | CSS maison : variables, mode sombre, grille responsive, focus visible | En place (étape 6) |
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
-| `migrations/` | 3 migrations (la troisième, `Version20261207091341`, ajoute `customer_order.paid_at`, étape 13) : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4 et 7) |
+| `migrations/` | 4 migrations (la troisième, `Version20261207091341`, ajoute `customer_order.paid_at`, étape 13 ; la quatrième, `Version20261210095330`, ajoute les colonnes de traduction et `customer_order.locale`, étape 14) : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4, 7, 13 et 14) |
 | `public/uploads/products/` | Dossier des images produits | En place |
 | `src/Controller/Admin/` | Back-office EasyAdmin : `DashboardController` (`/admin`, compteurs), `ProductCrudController` (`/admin/pianos`), `CategoryCrudController` (`/admin/categories`), `OrderCrudController` (`/admin/commandes`), `UserCrudController` (`/admin/comptes`), trait `ActionAdminTrait` (jeton CSRF, délégation au service, redirection 303). Chaque classe porte `#[IsGranted('ROLE_ADMIN')]` | En place (étape 11) |
 | `src/Service/Admin/` | `StockAdjuster` (ajustement atomique du stock), `AdministrationComptes` (rôles et email vérifié, dernier administrateur protégé), `ApercuRemboursement` (lignes remises en stock ou ignorées, affiché avant confirmation) | En place (étape 11) |
@@ -201,12 +202,12 @@ Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelet
 
 | Entité (table) | Identifiant | Points clés | État |
 |----------------|-------------|-------------|------|
-| `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté au paiement, étape 10 ; remis en stock au remboursement et ajusté par le back-office, étape 11 ; colonne `updatable: false`, voir `database-schema.md`), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étape 4) |
-| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006). Date de paiement `paid_at`, posée au passage à `paid` (quota de la démo) | En place (étapes 4, 9 et 13) |
+| `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté au paiement, étape 10 ; remis en stock au remboursement et ajusté par le back-office, étape 11 ; colonne `updatable: false`, voir `database-schema.md`), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Noms et descriptions en anglais et japonais, facultatifs, repli sur le français (étape 14). Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étapes 4 et 14) |
+| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006). Date de paiement `paid_at`, posée au passage à `paid` (quota de la démo). Langue de la commande `locale` (étape 14) : snapshot et emails | En place (étapes 4, 9, 13 et 14) |
 | `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat. Créé seulement par `Order::addItem()` | En place (étapes 4 et 9) |
 | `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe, `isVerified` (confirmation de l'email) | En place (étapes 4 et 7) |
 | `ResetPasswordRequest` (`reset_password_request`) | UUIDv7 | Demande de réinitialisation : sélecteur et jeton haché, expiration, compte lié (`CASCADE`) | En place (étape 7) |
-| `Category` (`category`) | UUIDv7 (ADR 0001) | Nom unique, gérée dans le back-office (ADR 0004) | En place (étape 4) |
+| `Category` (`category`) | UUIDv7 (ADR 0001) | Nom français unique, gérée dans le back-office (ADR 0004) ; noms anglais et japonais facultatifs (étape 14) | En place (étapes 4 et 14) |
 
 Règles transverses :
 
@@ -470,7 +471,28 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 - **Comptes** : `app:demo:installer` ne crée aucun compte. Le premier administrateur se crée par `app:admin:creer` (mot de passe masqué ou généré). Les comptes non confirmés depuis 7 jours sont purgés chaque nuit (hors comptes avec commande et hors administrateurs).
 - **Bandeau et indexation** : bandeau « Site de démonstration » sur chaque page (`DEMO_BANDEAU=1`), `noindex, nofollow` (en-tête, balise `meta`, `robots.txt`).
 - **Journaux** : en production, `MasqueJetonsProcessor` retire les jetons des messages et contextes ; nginx journalise `$uri` sans chaîne de requête et masque le segment de réinitialisation ; FPM ne journalise pas les accès.
-- **Procédures** : déploiement, sauvegardes, planification et liste de contrôle dans [vps-preprod.md](../devops/vps-preprod.md). Mentions légales : **à compléter** (aucune page dans le code).
+- **Procédures** : déploiement, sauvegardes, planification et liste de contrôle dans [vps-preprod.md](../devops/vps-preprod.md). Mentions légales et données personnelles : pages `/mentions-legales` et `/donnees-personnelles` (§ 6.8), à renseigner par `HEBERGEUR_NOM` et `HEBERGEUR_ADRESSE` dans `deploiement.env`.
+
+### 6.8 Internationalisation (en place, étape 14, ADR 0010)
+
+- **Langues** : français sans préfixe (langue source et par défaut), anglais sous `/en/`, japonais sous `/ja/`. Source unique en PHP : `App\Enum\Langue` (`fr`, `en`, `ja`), miroir de `framework.enabled_locales` (`config/packages/translation.yaml`, `fallbacks: [fr]`, `Content-Language` posé d'après la locale).
+- **Routes localisées** : `config/routes.yaml` importe les contrôleurs avec `prefix: { fr: '', en: '/en', ja: '/ja' }`. Chaque route existe en trois exemplaires (`app_catalogue.fr`, `.en`, `.ja`) ; `path('app_catalogue')` choisit celui de la langue courante. Sous `/en/` et `/ja/`, `_route` porte le **nom canonique** (`app_catalogue`), ce que lisent `LimitesDeDemoSubscriber` et le sélecteur. Exclus du préfixe : le back-office (`/admin`, français seulement) et le rapport CSP (`/csp-rapport`, adresse fixe). Les composants Live sont localisés (`/_components`, `/en/_components`, `/ja/_components`, `config/routes/ux_live_component.yaml`).
+- **Segments de chemin en français** sous le préfixe (`/en/panier`, `/ja/compte`) ; pas de chemins traduits.
+- **Sécurité** : `access_control` en expressions régulières `^/(?:(?:en|ja)/)?compte`, `…commande`, `…paiement` (`config/packages/security.yaml`) ; `^/admin` inchangé. Garde-fou : `tests/Architecture/RegleLangueTest.php` (chaque règle couverte sous chaque préfixe, et `Langue` égal à `enabled_locales`).
+- **Sélecteur et `hreflang`** (`templates/_langues.html.twig`) : trois liens `FR`, `EN`, `日本語` (chacun dans sa langue), la langue courante porte `aria-current`. La cible est la même page dans l'autre langue (`LangueExtension::languesDisponibles()`) ; `<link rel="alternate" hreflang>` pour `fr`, `en`, `ja` et `x-default` (français), absents des pages privées (compte, commande, paiement, jetons). Pas de session pour ces liens.
+- **Cookie `langue`** : posé par le navigateur au clic sur le sélecteur (`assets/controllers/langue_controller.js`, valeur `fr`, `en` ou `ja`, 1 an, `SameSite=Lax`). Il décide de la langue de la page d'accueil (voir ci-dessous).
+- **Détection à l'accueil** (`App\EventSubscriber\RedirectionAccueilSubscriber`) : seule la page `/` (GET, sans chaîne de requête) est redirigée en 302 vers `/en/` ou `/ja/` : un cookie `langue` valide décide (`en` ou `ja` redirige même si `Accept-Language` préfère une autre langue, `fr` ne redirige pas) ; sans cookie valide, `Accept-Language` décide (`fr` par défaut). Les réponses de `/` portent `Vary: Accept-Language, Cookie`. Les autres pages ne sont jamais redirigées. Ne démarre aucune session.
+- **Pages d'erreur** (`LocaleDesErreursSubscriber`) : pour une 404 sans route, la langue vient du premier segment (`/en/…`, `/ja/…`), sinon le français.
+- **Catalogues** (`translations/`) : YAML au format ICU, `messages+intl-icu.{fr,en,ja}.yaml` (site public, flashes, JavaScript), `validators+intl-icu.*` (contraintes), `emails+intl-icu.*` (sujets et corps). Clés sémantiques hiérarchiques, identiques dans les trois langues. Garde-fous : `TraductionsCompletesTest` (mêmes clés et mêmes paramètres ICU), `ClesDeTraductionFrancaisesTest`, `AucunTexteEnDurTest`, et en CI `lint:translations` et `debug:translation en|ja --domain=messages|emails --only-missing`.
+- **Messages hors gabarit** : l'exception `App\Exception\QuotaDemoDepasseException` porte un `TranslatableMessage` ; `App\Enum\OrderStatus::trans()` traduit l'état de commande. Les flashes du site public passent par `TranslatorInterface::trans()`.
+- **Contenu saisi en base** (`ContenuTraduitExtension`, filtres `nom_traduit`, `description_traduite`, fonctions `lang_du_nom`, `lang_de_la_description`) : noms et descriptions des pianos, noms des catégories. Colonnes `name_en`, `name_ja`, `description_en`, `description_ja` (produit) et `name_en`, `name_ja` (catégorie), nullables ; sans traduction, le texte français s'affiche avec `lang="fr"`. Le français reste obligatoire. Le catalogue se trie toujours par nom français (`ProductRepository`). `VoixDePiano` lit la description française (longueur en cm).
+- **Langue des commandes** : `customer_order.locale` (`Langue`, défaut `fr`) est posée à la création de la commande d'après la langue de la requête (`CheckoutService`). Le snapshot `OrderItem::productName` est copié dans cette langue (`Product::getLocalizedName($order->getLocale())`). L'empreinte du panier porte sur les identifiants, quantités et prix, pas sur les noms.
+- **Emails** : `OrderConfirmationMailer` rend sujet, URL et corps dans la langue de la commande (`LocaleSwitcher::runWithLocale()`, `TemplatedEmail::locale()`), donc l'URL porte le préfixe `/en` ou `/ja`. Les emails de compte (vérification, réinitialisation, adresse déjà utilisée) suivent la langue de la requête.
+- **Formats** : le filtre `prix` (`PriceExtension`) reste en arithmétique entière et toujours en euros : « 16 500,00 € » en français, « €16,500.00 » en anglais et en japonais. Dates par `format_date` et `format_datetime` de `twig/intl-extra`, fuseau `Europe/Brussels`.
+- **Pages légales** : un gabarit par langue (`templates/legal/{mentions_legales,donnees_personnelles}.{fr,en,ja}.html.twig`, choisi par `LegalController`). Les versions anglaise et japonaise précisent que seule la version française fait foi. La page « Données personnelles » mentionne le cookie `langue`.
+- **Back-office** : français seulement (`/admin`). Formulaires des pianos et des catégories en onglets « Français », « English », « 日本語» ; colonne « Traductions manquantes » dans la liste. Les flashes et messages d'administration restent en français, en dur.
+- **Traductions et relecture** : anglais et japonais rédigés par Claude ; la relecture de l'anglais par l'éditrice est prévue. **Le japonais n'a pas été relu par un locuteur natif** (mention dans le pied de page japonais et dans le `README.md`).
+- **Noms des notes du clavier** : adaptés à chaque langue (Do Ré Mi, C D E, ド レ ミ ; clés `clavier.notes.0` à `11`), numérotation d'octave inchangée.
 
 ## 7. Règles et conventions transverses
 
@@ -482,7 +504,7 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 - **Statut de commande** : uniquement via le workflow, jamais de `setStatus()` direct.
 - **Emails** : passer par `EnvoyeurEmail` (rendu avant envoi) ; aucune entité dans le contexte d'un `TemplatedEmail`.
 - **Entités et `readonly`** : jamais de `readonly` sur une propriété Doctrine de type objet (identifiant, date, association) ; l'immuabilité passe par l'encapsulation (écriture dans le constructeur, aucun setter). `readonly` reste permis sur les scalaires immuables, comme le snapshot de `OrderItem`. Garde-fou : test d'architecture (ADR 0005).
-- **Langue** : français pour le code (commentaires, messages), la documentation et les commits.
+- **Langue** : français pour le code (commentaires, messages), la documentation et les commits. Textes visibles du site traduits par clés (§ 6.8) : aucun texte français en dur dans les gabarits publics, garde-fou `tests/Architecture/AucunTexteEnDurTest.php`.
 - **Montants** : `int` en centimes, jamais `float`.
 - **CSS et JavaScript (ADR 0008)** : ne jamais importer de CSS depuis un module JavaScript (`import './styles/...css'`) : la feuille doit rester un `<link>` dans `base.html.twig`. Pas d'attribut `style=` dans les gabarits (hors `templates/emails/` et surcharges du bundle) ; pour une valeur variable, passer par une donnée (`data-*`) lue par un contrôleur Stimulus, qui pose la propriété avec `style.setProperty()`. Pas de script en ligne : le JavaScript passe par `importmap` (avec nonce) ou par un fichier statique. Garde-fou : `tests/Architecture/RegleCspTest.php`.
 
@@ -522,7 +544,7 @@ Source : `PLAN.md`.
 | 11 | Back-office EasyAdmin (tableau de bord, pianos, catégories, commandes, comptes ; ADR 0007) | En place |
 | 12 | Qualité, sécurité et documentation (CSP par nonce, en Report-Only à cette étape puis bloquante à l'étape 13, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En place (2026-12-04 ; PHPStan niveau 6, PHP-CS-Fixer, pcov) |
 | 13 | CI GitHub Actions et préproduction VPS (ADR 0009) | CI et image GHCR en place ; stack de préproduction, scripts et procédure prêts (`docs/devops/vps-preprod.md`) ; **VPS et domaine : à venir** |
-| 14 | Traduction en anglais et japonais (ADR 0010 acceptée le 2026-12-08, cinq lots) | Prévu |
+| 14 | Traduction en anglais et japonais (ADR 0010 acceptée le 2026-12-08, cinq lots : socle de langue, extraction du français, anglais et japonais, contenu et commandes, pages légales et détection) | En place (lots 1 à 5) |
 
 ## 9. Documents liés
 
@@ -538,6 +560,6 @@ Source : `PLAN.md`.
   - [0007 — Back-office EasyAdmin](decisions/0007-back-office.md)
   - [0008 — Politique de sécurité du contenu (CSP) par nonce](decisions/0008-politique-securite-contenu-csp.md)
   - [0009 — Préproduction sur VPS](decisions/0009-preproduction-sur-vps.md)
-  - [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md) (Prévu)
+  - [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md)
 - [Préproduction sur VPS](../devops/vps-preprod.md) et [CI GitHub Actions](../devops/github-actions.md).
 - [Plan de travail](../../PLAN.md) et [README](../../README.md).
