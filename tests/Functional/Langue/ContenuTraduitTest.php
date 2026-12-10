@@ -62,7 +62,7 @@ final class ContenuTraduitTest extends WebTestCase
         $client = static::createClient();
         $piano = $this->piano();
 
-        $crawler = $client->request('GET', $prefixe.'/');
+        $crawler = $client->request('GET', $prefixe.'/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertResponseIsSuccessful();
         self::assertSame($nom, trim($crawler->filter('.card__title')->text()));
 
@@ -111,7 +111,7 @@ final class ContenuTraduitTest extends WebTestCase
             'stock' => 3,
         ]);
 
-        $crawler = $client->request('GET', $prefixe.'/');
+        $crawler = $client->request('GET', $prefixe.'/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertSame('Grand queue', trim($crawler->filter('.card__title')->text()));
         self::assertSame('fr', $crawler->filter('.card__title')->attr('lang'), 'Le repli se signale par lang="fr".');
 
@@ -153,7 +153,7 @@ final class ContenuTraduitTest extends WebTestCase
         ProductFactory::createOne(['category' => $categorie, 'name' => 'B piano', 'nameEn' => 'Alpha', 'nameJa' => 'アルファ']);
 
         foreach (['/en/' => ['Zeta', 'Alpha'], '/ja/' => ['ゼータ', 'アルファ'], '/' => ['A piano', 'B piano']] as $url => $attendus) {
-            $crawler = $client->request('GET', $url);
+            $crawler = $client->request('GET', $url, [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
             self::assertSame($attendus, $crawler->filter('.card__title')->each(static fn ($n): string => trim($n->text())), $url);
         }
     }

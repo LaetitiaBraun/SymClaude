@@ -34,6 +34,7 @@ pied:
   informations_legales: "法的情報"
   mentions_legales: "法的表示"
   donnees_personnelles: "個人情報"
+  japonais_non_relu: "この日本語訳はネイティブスピーカーによる確認を受けていません。"
 
 pagination:
   page_sur: "{total}ページ中{page}ページ目"

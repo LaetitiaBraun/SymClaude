@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}法的表示 — Maison Clavier{% endblock %}
+
+{% block body %}
+    <section class="panel panel--large legal">
+        <p class="legal__avertissement" role="note">
+            この翻訳は参考情報として提供するものであり、<strong>法的効力を持つのはフランス語版のみ</strong>です。
+            また、この日本語訳はネイティブスピーカーによる確認を受けていません。<br>
+            <a href="{{ path('app_mentions_legales', {_locale: 'fr'}) }}" hreflang="fr" lang="fr">Lire la version française</a>
+        </p>
+
+        <h1>法的表示</h1>
+
+        <h2>サイトの性質</h2>
+        <p>
+            Maison Clavier は、営利活動を一切伴わない<strong>個人の技術デモ用プロジェクト</strong>です。
+            実際の販売は行われません。支払いは模擬であり、実際の決済手段の入力は求められず、商品が配送されることもありません。
+            ピアノ、そのブランド、価格はすべて架空のものです。
+        </p>
+
+        <h2>サイト運営者</h2>
+        <p>
+            {{ editrice_nom }}（個人）、ベルギー在住。<br>
+            連絡先：<a href="mailto:{{ editrice_email }}">{{ editrice_email }}</a>
+        </p>
+        <p>
+            本サイトは事業として運営されていないため、運営者はベルギーの企業データベース（Banque-Carrefour des Entreprises）に登録されておらず、企業番号およびVAT番号も有していません。
+        </p>
+
+        <h2>ホスティング</h2>
+        {% if hebergeur_nom is not empty %}
+            <p>
+                {{ hebergeur_nom }}{% if hebergeur_adresse is not empty %}<br>{{ hebergeur_adresse }}{% endif %}
+            </p>
+        {% else %}
+            <p>ホスティング事業者は選定中です（プレプロダクション環境はまだ公開されていません）。</p>
+        {% endif %}
+
+        <h2>知的財産</h2>
+        <p>
+            ピアノの画像はサイト自体がプログラムで描画したものであり、実在する楽器、ブランド、写真を再現したものではありません。
+            サイトの文章、レイアウト、コード、グラフィック要素は運営者の著作物です。
+            法律で認められている場合を除き、運営者の同意なく複製または再利用することを禁じます。
+        </p>
+
+        <h2>責任</h2>
+        <p>
+            本サイトはデモ用として現状のまま提供されます。サイトは、いつでも変更、中断、初期化される場合があります（たとえば、デモ用の在庫は定期的に補充されます）。
+            また、入力されたデータは消去される場合があります。ここで行われた注文は、売買契約を構成しません。
+        </p>
+
+        <h2>個人情報</h2>
+        <p>
+            お客様のデータの取り扱い、お客様の権利、およびその行使方法については、<a href="{{ path('app_donnees_personnelles') }}">個人情報</a>のページをご覧ください。
+        </p>
+
+        <h2>準拠法</h2>
+        <p>本サイトはベルギー法に準拠します。</p>
+    </section>
+{% endblock %}

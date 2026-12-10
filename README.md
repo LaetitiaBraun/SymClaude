@@ -32,11 +32,15 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Public cible** : Passionnés de musique et de piano.
 
-**Langue du projet** : Ce projet se fait entièrement en français : code (commentaires, messages de validation, noms de commits), documentation, et échanges. Par contre, il sera dans un second temps mis dans des langues étrangères : 
-- anglais
-- japonais
+**Langues du site** : français (par défaut), anglais et japonais. Le code (commentaires, messages de validation, noms de commits), la documentation et les échanges restent en français.
 
-Les traductions anglaise et japonaise (`translations/*.en.yaml`, `*.ja.yaml`) ont été rédigées par Claude. L'anglais est relu par l'éditrice ; **la traduction japonaise n'a pas été relue par un locuteur natif**. Seule la version française fait foi.
+| Langue | Adresse | Remarque |
+|--------|---------|----------|
+| Français | `/` | Langue source ; seule la version française fait foi. |
+| Anglais | `/en/` | Traduction rédigée par Claude, relecture par l'éditrice prévue. |
+| Japonais | `/ja/` | Traduction rédigée par Claude. **Non relue par un locuteur natif.** |
+
+Les catalogues sont dans `translations/` (`*+intl-icu.{fr,en,ja}.yaml`). Le back-office reste en français. Architecture et choix : [ADR 0010](docs/architecture/decisions/0010-internationalisation.md).
 
 **Stack** : Symfony 7.4 LTS --webapp | PHP 8.5 | MariaDB 11.4 | Docker en development | ImportMap | AssetMapper | Symfony UX.
 
@@ -55,7 +59,7 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 
 **Accès de développement** (données de démo, `docker compose exec php php bin/console doctrine:fixtures:load -n`) :
 
-- Site : `http://localhost:8000`
+- Site : `http://localhost:8000` (français), `http://localhost:8000/en/` (anglais), `http://localhost:8000/ja/` (japonais)
 - Back-office : `http://localhost:8000/admin`, réservé à `ROLE_ADMIN`. Connexion par mot de passe requise (le cookie « se souvenir de moi » ne suffit pas). Compte : `admin@example.com` / `password`.
 - Comptes clientes de démo : `client1@example.com` et `client2@example.com` / `password`.
 - Mot de passe `password` réservé au développement local, jamais en préproduction.
@@ -70,7 +74,15 @@ Ports de développement publiés sur `127.0.0.1` uniquement : site `8000`, phpMy
 - son des pianos : accord égrené au survol des cartes du catalogue (bouton « son » coupé par défaut) ; clavier jouable de 4 octaves sur la fiche d'un piano, au clavier d'ordinateur, à la souris ou au toucher ;
 - modes clair et sombre.
 
-Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office, §6.7 démonstration) et [Docker](docs/devops/docker-setup.md).
+Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office, §6.7 démonstration, §6.8 langues) et [Docker](docs/devops/docker-setup.md).
+
+**Pour les contributeurs : langues**
+
+- Tout test fonctionnel qui appelle `/` doit envoyer `HTTP_ACCEPT_LANGUAGE` à `fr` : sans cet en-tête, `Request::create()` envoie `en-us` et la page d'accueil redirige vers `/en/` :
+  ```php
+  $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+  ```
+- Ajouter une langue : `framework.enabled_locales` (`config/packages/translation.yaml`), `App\Enum\Langue`, les préfixes de `config/routes.yaml` et de `config/routes/ux_live_component.yaml`, les expressions de `access_control` (`config/packages/security.yaml`), les catalogues `translations/` (clés identiques), un gabarit légal par langue (`templates/legal/*.{fr,en,ja}.html.twig`), les colonnes de traduction du contenu et la mise à jour de `tests/Architecture/RegleLangueTest.php`. Les tests `TraductionsCompletesTest` et `AucunTexteEnDurTest` signalent les oublis.
 
 **Déploiement** (préproduction, [guide pas à pas](docs/devops/vps-preprod.md)) : image de production construite et publiée par GitHub Actions, déploiement manuel par `scripts/deployer.sh <sha>`, sauvegardes chiffrées (`scripts/sauvegarder.sh`), limites de la démonstration (bandeau, quota de 3 exemplaires par 24 h, non-indexation). Intégration continue : [github-actions.md](docs/devops/github-actions.md).
 

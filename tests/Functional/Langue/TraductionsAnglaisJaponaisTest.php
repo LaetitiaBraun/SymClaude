@@ -39,7 +39,7 @@ final class TraductionsAnglaisJaponaisTest extends WebTestCase
     public function laPageAfficheSesTextesDansLaLangue(string $url, string $langue, string $texte): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', $url);
+        $crawler = $client->request('GET', $url, [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         self::assertSame($langue, $crawler->filter('html')->attr('lang'));

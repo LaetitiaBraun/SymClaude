@@ -28,7 +28,7 @@ final class CatalogueControllerTest extends WebTestCase
         ProductFactory::createOne(['name' => 'Valdorne Actif', 'category' => $categorie]);
         ProductFactory::createOne(['name' => 'Kerlouan Inactif', 'category' => $categorie, 'active' => false]);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful('Le catalogue doit répondre 200.');
         self::assertSelectorCount(1, 'li.card', 'Seul le produit actif doit être listé.');
@@ -42,7 +42,7 @@ final class CatalogueControllerTest extends WebTestCase
         $client = static::createClient();
         ProductFactory::createOne(['name' => 'Montclair Épuisé', 'priceInCents' => 1_650_000, 'stock' => 0]);
 
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         self::assertSame("16\u{202F}500,00\u{00A0}€", trim($crawler->filter('li.card .price')->text()), 'Le prix doit être formaté depuis les centimes.');
@@ -55,7 +55,7 @@ final class CatalogueControllerTest extends WebTestCase
         $client = static::createClient();
         ProductFactory::createOne(['stock' => 3]);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertSelectorNotExists('li.card .badge--out', 'Pas de badge de rupture pour un produit en stock.');
     }
@@ -69,7 +69,7 @@ final class CatalogueControllerTest extends WebTestCase
             ProductFactory::createOne(['name' => $nom, 'category' => $categorie]);
         }
 
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         $noms = $crawler->filter('li.card .card__title')->each(static fn ($n): string => trim($n->text()));
 
@@ -82,7 +82,7 @@ final class CatalogueControllerTest extends WebTestCase
         $client = static::createClient();
         ProductFactory::createMany(13, ['category' => CategoryFactory::createOne()]);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(12, 'li.card', 'La page 1 doit contenir 12 cartes.');
         self::assertSelectorExists('nav.pagination a[rel="next"]', 'Un lien « Suivant » est attendu.');
@@ -177,7 +177,7 @@ final class CatalogueControllerTest extends WebTestCase
         $client = static::createClient();
         $produit = ProductFactory::createOne(['imageFilename' => null]);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('li.card .placeholder', 'L\'image de remplacement est attendue dans la liste.');
         self::assertSelectorNotExists('li.card img', 'Aucune balise img sans image.');
@@ -193,7 +193,7 @@ final class CatalogueControllerTest extends WebTestCase
         $client = static::createClient();
         ProductFactory::createOne(['imageFilename' => 'inexistant.jpg']);
 
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         $src = (string) $crawler->filter('li.card img')->attr('src');
@@ -208,7 +208,7 @@ final class CatalogueControllerTest extends WebTestCase
         $categorie = CategoryFactory::createOne();
         ProductFactory::createOne(['name' => 'Valdorne Son', 'category' => $categorie, 'description' => 'Piano de 212 cm, finition noir poli.']);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('button.son-toggle[aria-pressed="false"]', 'Le bouton son est coupé par défaut.');

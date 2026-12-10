@@ -16,7 +16,7 @@ Un nouveau push sur la même référence annule l'exécution en cours (`concurre
 |---|---|---|
 | 1 | PHP 8.5 + extensions (intl, pdo_mysql, zip, gd, opcache, pcov) | `shivammathur/setup-php` |
 | 2 | Validation Composer, audit, installation | `composer validate --strict`, `composer audit --locked`, `composer install` |
-| 3 | Lints | `lint:container`, `lint:twig templates/`, `lint:yaml config/` |
+| 3 | Lints | `lint:container`, `lint:twig templates/`, `lint:yaml config/ translations/`, `lint:translations`, puis `debug:translation en` et `debug:translation ja --only-missing` pour les domaines `messages` et `emails` (échec si une clé manque) |
 | 4 | Analyse statique | `cache:warmup --env=dev` puis `composer phpstan` |
 | 5 | Style | `composer cs` (simple vérification, rien n'est modifié) |
 | 6 | Audit des paquets JavaScript | `importmap:audit` |

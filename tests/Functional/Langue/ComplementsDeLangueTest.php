@@ -175,7 +175,7 @@ final class ComplementsDeLangueTest extends WebTestCase
     {
         $client = static::createClient();
         ProductFactory::createOne(['category' => CategoryFactory::createOne()]);
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseIsSuccessful();
         $crawler->filter('.lang-switch')->each(static function ($noeud): void {

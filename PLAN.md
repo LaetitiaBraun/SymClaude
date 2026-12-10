@@ -167,10 +167,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [x] ADR 0010 : conception de l'internationalisation (Symfony Translation) — acceptée le 2026-12-08 (toutes les recommandations du § 9 retenues).
 - [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0010 § 6, chacun `dev-symfony` → `testeur` → `verificateur`) :
   - [x] Lot 1 — Socle de langue : `enabled_locales`, enum `Langue`, routes localisées (`/en/`, `/ja/`, admin et `/csp-rapport` exclus), route Live localisée, `access_control` (regex par préfixe, `RegleLangueTest`) et `LimitesDeDemoSubscriber` (inchangé : `_route` est canonique, ADR 0010 amendement 1) sous chaque préfixe, `<html lang>`, sélecteur, `hreflang`, locale des pages d'erreur ; puis `auditeur-securite`. Fait le 2026-12-08 (707 tests verts).
-  - [ ] Lot 2 — Extraction du français : clés (`messages`, `validators`, `emails`), gabarits, flashes, exceptions en `TranslatableMessage`, `OrderStatus` traduisible, valeurs Stimulus ; test `AucunTexteEnDurTest`.
-  - [ ] Lot 3 — Anglais et japonais : fichiers `en`/`ja`, typographie japonaise, filtre `prix` et dates par langue (`twig/intl-extra`), noms de notes ; `TraductionsCompletesTest`, `lint:translations` et `debug:translation --only-missing` (aussi en CI).
-  - [ ] Lot 4 — Contenu et commandes : migration (colonnes `*_en`/`*_ja`, `customer_order.locale`), snapshot dans la langue de la commande, onglets EasyAdmin, démo traduite, emails de commande par `LocaleSwitcher`.
-  - [ ] Lot 5 — Pages légales et détection : gabarits légaux par langue, cookie `langue`, redirection de l'accueil selon `Accept-Language`, documentation (`redacteur-docs`).
+  - [x] Lot 2 — Extraction du français : clés (`messages`, `validators`, `emails`), gabarits, flashes, exceptions en `TranslatableMessage`, `OrderStatus` traduisible, valeurs Stimulus ; test `AucunTexteEnDurTest`.
+  - [x] Lot 3 — Anglais et japonais : fichiers `en`/`ja`, typographie japonaise, filtre `prix` et dates par langue (`twig/intl-extra`), noms de notes ; `TraductionsCompletesTest`, `lint:translations` et `debug:translation --only-missing` (aussi en CI).
+  - [x] Lot 4 — Contenu et commandes : migration (colonnes `*_en`/`*_ja`, `customer_order.locale`), snapshot dans la langue de la commande, onglets EasyAdmin, démo traduite, emails de commande par `LocaleSwitcher`.
+  - [x] Lot 5 — Pages légales et détection : gabarits légaux par langue, cookie `langue`, redirection de l'accueil selon `Accept-Language`, documentation (`redacteur-docs`).
 
 ## Plus tard
 
