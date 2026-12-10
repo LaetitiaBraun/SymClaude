@@ -1,0 +1,14 @@
+# Validation constraint messages of the public site (ADR 0010 § 3), "validators" domain
+# read automatically by the validator. ICU parameters: {limit} replaces {{ limit }} in the constraints.
+
+email:
+  obligatoire: "Please enter your email address."
+  invalide: "This email address is not valid."
+  utilisee: "This email address is already in use."
+
+mot_de_passe:
+  obligatoire: "Please enter a password."
+  trop_court: "The password must contain at least {limit} characters."
+  trop_faible: "This password is too weak: mix upper-case and lower-case letters, digits and symbols."
+  compromis: "This password appears in a known data breach: please choose another one."
+  different: "The two passwords do not match."

@@ -81,7 +81,7 @@ final class ComplementsDeLangueTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertSame(self::codeDe($prefixe), $crawler->filter('html')->attr('lang'), 'La page 404 doit porter la langue du préfixe.');
         self::assertSelectorExists('.lang-switch');
-        self::assertSelectorTextContains('h1', 'Page introuvable', 'Gabarit error404 de l\'application attendu.');
+        self::assertSelectorTextContains('h1', ['/en' => 'Page not found', '/ja' => 'ページが見つかりません'][$prefixe] ?? 'Page introuvable', 'Gabarit error404 de l\'application attendu.');
     }
 
     #[Test]
@@ -97,7 +97,7 @@ final class ComplementsDeLangueTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(429);
         self::assertSame(self::codeDe($prefixe), $crawler->filter('html')->attr('lang'));
-        self::assertSelectorTextContains('h1', 'Trop de requêtes');
+        self::assertSelectorTextContains('h1', ['/en' => 'Too many requests', '/ja' => 'リクエストが多すぎます'][$prefixe] ?? 'Trop de requêtes');
     }
 
     // 2. Limiteurs de paiement

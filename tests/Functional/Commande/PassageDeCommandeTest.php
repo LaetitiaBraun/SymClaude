@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Translation\Translator;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -72,7 +73,7 @@ final class PassageDeCommandeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.order-line__name', 'Piano Valdorne Concert');
-        self::assertSelectorTextContains('.cart__subtotal', (new PriceExtension())->formatPrice(3_300_000), 'Le total doit être 2 × 16 500,00 €.');
+        self::assertSelectorTextContains('.cart__subtotal', (new PriceExtension(new Translator('fr')))->formatPrice(3_300_000), 'Le total doit être 2 × 16 500,00 €.');
         self::assertCount(1, $crawler->filter('form.checkout-form button[type="submit"]'), 'Le bouton de validation doit être présent.');
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $crawler->filter('input[name="empreinte"]')->attr('value'), 'Empreinte attendue dans le formulaire.');
     }

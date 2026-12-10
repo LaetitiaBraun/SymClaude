@@ -207,7 +207,7 @@ final class SocleDeLangueTest extends WebTestCase
         UserFactory::createOne(['email' => $email]);
 
         $crawler = $client->request('GET', $prefixe.'/connexion');
-        $client->submit($crawler->selectButton('Se connecter')->form(['_username' => $email, '_password' => 'password']));
+        $client->submit($crawler->selectButton(['/en' => 'Log in', '/ja' => 'ログイン'][$prefixe] ?? 'Se connecter')->form(['_username' => $email, '_password' => 'password']));
         self::assertResponseRedirects($prefixe.'/compte');
 
         $crawler = $client->followRedirect();
