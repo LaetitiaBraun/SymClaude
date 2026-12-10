@@ -20,6 +20,12 @@ enum Langue: string
         return self::Francais;
     }
 
+    /** Langue d'un code de locale ; le français pour un code inconnu ou absent. */
+    public static function depuisCode(?string $code): self
+    {
+        return self::tryFrom((string) $code) ?? self::parDefaut();
+    }
+
     /** Libellé du sélecteur : chaque langue s'écrit dans sa propre langue. */
     public function libelle(): string
     {

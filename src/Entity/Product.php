@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\Langue;
 use App\Repository\ProductRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -39,6 +40,24 @@ class Product
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
+
+    /**
+     * Traductions facultatives (ADR 0010 § 2) : vides, le texte français s'affiche. Le tri du catalogue reste
+     * fait sur `name` (français) pour une pagination déterministe.
+     */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $nameEn = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $nameJa = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $descriptionEn = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $descriptionJa = null;
 
     /** Prix en centimes (jamais de float). */
     #[ORM\Column]
@@ -120,6 +139,125 @@ class Product
         $this->description = $description;
 
         return $this;
+    }
+
+    public function getNameEn(): ?string
+    {
+        return $this->nameEn;
+    }
+
+    public function setNameEn(?string $nameEn): static
+    {
+        $this->nameEn = $nameEn;
+
+        return $this;
+    }
+
+    public function getNameJa(): ?string
+    {
+        return $this->nameJa;
+    }
+
+    public function setNameJa(?string $nameJa): static
+    {
+        $this->nameJa = $nameJa;
+
+        return $this;
+    }
+
+    public function getDescriptionEn(): ?string
+    {
+        return $this->descriptionEn;
+    }
+
+    public function setDescriptionEn(?string $descriptionEn): static
+    {
+        $this->descriptionEn = $descriptionEn;
+
+        return $this;
+    }
+
+    public function getDescriptionJa(): ?string
+    {
+        return $this->descriptionJa;
+    }
+
+    public function setDescriptionJa(?string $descriptionJa): static
+    {
+        $this->descriptionJa = $descriptionJa;
+
+        return $this;
+    }
+
+    /**
+     * Nom dans la langue demandée ; repli sur le français si la traduction est absente ou vide.
+     */
+    public function getLocalizedName(Langue $langue): ?string
+    {
+        return Langue::Francais === $this->getLangueDuNom($langue) ? $this->name : $this->traductionDuNom($langue);
+    }
+
+    /**
+     * Description dans la langue demandée ; repli sur le français si la traduction est absente ou vide.
+     */
+    public function getLocalizedDescription(Langue $langue): ?string
+    {
+        return Langue::Francais === $this->getLangueDeLaDescription($langue) ? $this->description : $this->traductionDeLaDescription($langue);
+    }
+
+    /** Langue réellement affichée pour le nom (français en cas de repli) : sert à l'attribut `lang`. */
+    public function getLangueDuNom(Langue $langue): Langue
+    {
+        return self::renseigne($this->traductionDuNom($langue)) ? $langue : Langue::Francais;
+    }
+
+    /** Langue réellement affichée pour la description (français en cas de repli). */
+    public function getLangueDeLaDescription(Langue $langue): Langue
+    {
+        return self::renseigne($this->traductionDeLaDescription($langue)) ? $langue : Langue::Francais;
+    }
+
+    /**
+     * Langues (hors français) auxquelles il manque une traduction : le nom, ou la description quand le français
+     * en a une. Sert à la colonne « Traductions manquantes » du back-office.
+     *
+     * @return list<Langue>
+     */
+    public function getLanguesSansTraduction(): array
+    {
+        $manquantes = [];
+        foreach ([Langue::Anglais, Langue::Japonais] as $langue) {
+            $nomManquant = !self::renseigne($this->traductionDuNom($langue));
+            $descriptionManquante = self::renseigne($this->description) && !self::renseigne($this->traductionDeLaDescription($langue));
+            if ($nomManquant || $descriptionManquante) {
+                $manquantes[] = $langue;
+            }
+        }
+
+        return $manquantes;
+    }
+
+    private function traductionDuNom(Langue $langue): ?string
+    {
+        return match ($langue) {
+            Langue::Anglais => $this->nameEn,
+            Langue::Japonais => $this->nameJa,
+            Langue::Francais => null,
+        };
+    }
+
+    private function traductionDeLaDescription(Langue $langue): ?string
+    {
+        return match ($langue) {
+            Langue::Anglais => $this->descriptionEn,
+            Langue::Japonais => $this->descriptionJa,
+            Langue::Francais => null,
+        };
+    }
+
+    private static function renseigne(?string $texte): bool
+    {
+        return null !== $texte && '' !== trim($texte);
     }
 
     public function getPriceInCents(): int

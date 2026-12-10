@@ -115,6 +115,10 @@ final class OrderCrudController extends AbstractCrudController
 
         yield DateTimeField::new('createdAt', 'Date');
 
+        // Langue vue par la cliente à la commande, en lecture seule (ADR 0010 § 2) : celle du snapshot des lignes.
+        yield Field::new('locale', 'Langue')
+            ->setTemplatePath('admin/field/langue.html.twig');
+
         yield Field::new('items', 'Lignes')
             ->setTemplatePath('admin/field/lignes_commande.html.twig')
             ->onlyOnDetail();

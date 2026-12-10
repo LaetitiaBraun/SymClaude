@@ -7,6 +7,7 @@ namespace App\Controller\Admin;
 use App\Dto\Admin\AjustementStockData;
 use App\Entity\Product;
 use App\Entity\User;
+use App\Enum\Langue;
 use App\Form\Admin\AjustementStockType;
 use App\Form\Type\PrixEnEurosType;
 use App\Service\Admin\StockAdjuster;
@@ -21,6 +22,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
@@ -64,7 +66,7 @@ final class ProductCrudController extends AbstractCrudController
             ->setEntityLabelInSingular('piano')
             ->setEntityLabelInPlural('pianos')
             ->setDefaultSort(['name' => 'ASC'])
-            ->setSearchFields(['name', 'description'])
+            ->setSearchFields(['name', 'nameEn', 'nameJa', 'description'])
             ->setPaginatorPageSize(30)
             ->setDateTimeFormat(DateTimeField::FORMAT_SHORT, DateTimeField::FORMAT_SHORT);
     }
@@ -90,6 +92,10 @@ final class ProductCrudController extends AbstractCrudController
 
     public function configureFields(string $pageName): iterable
     {
+        // Onglets de langue (ADR 0010 § 2) : le français porte les champs communs, l'anglais et le japonais
+        // seulement les traductions, facultatives (vides, le texte français s'affiche sur le site).
+        yield FormField::addTab('Français');
+
         yield TextField::new('id', 'Identifiant')
             ->onlyOnDetail();
 
@@ -115,6 +121,13 @@ final class ProductCrudController extends AbstractCrudController
         yield TextareaField::new('description', 'Description')
             ->hideOnIndex();
 
+        // Colonne d'index : langues dont une traduction manque (nom, ou description quand le français en a une).
+        yield Field::new('languesSansTraduction', 'Traductions manquantes')
+            ->onlyOnIndex()
+            ->formatValue(static fn (mixed $langues): string => \is_array($langues) && [] !== $langues
+                ? implode(', ', array_map(static fn (Langue $l): string => $l->libelle(), $langues))
+                : '—');
+
         yield BooleanField::new('active', 'Actif')
             ->renderAsSwitch(false);
 
@@ -133,6 +146,26 @@ final class ProductCrudController extends AbstractCrudController
 
         yield DateTimeField::new('updatedAt', 'Modifié le')
             ->hideOnForm();
+
+        yield FormField::addTab('English');
+
+        yield TextField::new('nameEn', 'Nom (anglais)')
+            ->setRequired(false)
+            ->hideOnIndex();
+
+        yield TextareaField::new('descriptionEn', 'Description (anglais)')
+            ->setRequired(false)
+            ->hideOnIndex();
+
+        yield FormField::addTab('日本語');
+
+        yield TextField::new('nameJa', 'Nom (japonais)')
+            ->setRequired(false)
+            ->hideOnIndex();
+
+        yield TextareaField::new('descriptionJa', 'Description (japonais)')
+            ->setRequired(false)
+            ->hideOnIndex();
     }
 
     /**

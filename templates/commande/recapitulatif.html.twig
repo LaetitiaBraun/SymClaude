@@ -12,7 +12,7 @@
                     {% include 'catalogue/_image.html.twig' with {product: line.product, filter: 'product_thumb', width: 150, height: 150} %}
                 </div>
                 <div class="order-line__info">
-                    <h2 class="order-line__name">{{ line.product.name }}</h2>
+                    <h2 class="order-line__name">{{ line.product|nom_traduit }}</h2>
                     <p class="order-line__unit">{{ line.quantity }} × {{ line.product.priceInCents|prix }}</p>
                 </div>
                 <p class="order-line__total price">{{ line.lineTotalInCents|prix }}</p>

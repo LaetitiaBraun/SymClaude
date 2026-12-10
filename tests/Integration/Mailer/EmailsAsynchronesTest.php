@@ -6,6 +6,8 @@ namespace App\Tests\Integration\Mailer;
 
 use App\Dto\RegistrationData;
 use App\Entity\Order;
+use App\Enum\Langue;
+use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
@@ -98,7 +100,7 @@ final class EmailsAsynchronesTest extends KernelTestCase
             $this->mailerAsynchrone($transport),
             $conteneur->get(BodyRendererInterface::class),
         );
-        $confirmation = new OrderConfirmationMailer($envoyeur, $conteneur->get('router'), 'http://localhost:8000', $conteneur->get('translator'));
+        $confirmation = new OrderConfirmationMailer($envoyeur, $conteneur->get('router'), 'http://localhost:8000', $conteneur->get('translator'), $conteneur->get('translation.locale_switcher'));
         $connexion = $conteneur->get(Connection::class);
 
         // Transaction annulée : rien ne doit rester en file (donc rien ne sera envoyé).
@@ -124,6 +126,41 @@ final class EmailsAsynchronesTest extends KernelTestCase
         $corps = $connexion->fetchOne('SELECT body FROM messenger_messages WHERE queue_name = :f', ['f' => self::FILE]);
         self::assertStringNotContainsString('App\\Entity', (string) $corps);
         self::assertStringNotContainsString('Proxies', (string) $corps);
+        $transport->ack($envelopes[0]);
+    }
+
+    #[Test]
+    public function en_production_l_email_d_une_commande_japonaise_est_rendu_en_japonais_avant_la_mise_en_file(): void
+    {
+        self::bootKernel();
+        $conteneur = self::getContainer();
+        // Locale courante du processus (worker ou webhook) : le français, différente de celle de la commande.
+        $conteneur->get('translator')->setLocale('fr');
+        $client = UserFactory::createOne(['email' => 'cliente@exemple.test']);
+        $piano = ProductFactory::createOne(['category' => CategoryFactory::createOne(), 'name' => 'Grand queue', 'nameJa' => 'コンサートグランド', 'stock' => 3]);
+        $commande = OrderFactory::new(['locale' => Langue::Japonais])->avecLignes([[$piano, 1]])->payee()->create(['user' => $client]);
+
+        $transport = $this->transportAsynchrone();
+        $transport->setup();
+        $confirmation = new OrderConfirmationMailer(
+            new EnvoyeurEmail($this->mailerAsynchrone($transport), $conteneur->get(BodyRendererInterface::class)),
+            $conteneur->get('router'),
+            'http://localhost:8000',
+            $conteneur->get('translator'),
+            $conteneur->get('translation.locale_switcher'),
+        );
+
+        $confirmation->send($commande);
+
+        $envelopes = iterator_to_array($transport->get());
+        self::assertCount(1, $envelopes);
+        $courriel = $envelopes[0]->getMessage()->getMessage();
+        self::assertInstanceOf(TemplatedEmail::class, $courriel);
+        self::assertStringContainsString('ご注文ありがとうございます', (string) $courriel->getHtmlBody());
+        self::assertStringContainsString('コンサートグランド', (string) $courriel->getHtmlBody(), 'Snapshot dans la langue de la commande.');
+        self::assertStringContainsString('http://localhost:8000/ja/compte/commandes/'.$commande->getId()->toRfc4122(), (string) $courriel->getHtmlBody());
+        self::assertSame([], $courriel->getContext(), 'Aucune entité dans le message en file.');
+        self::assertSame('fr', $conteneur->get('translator')->getLocale());
         $transport->ack($envelopes[0]);
     }
 

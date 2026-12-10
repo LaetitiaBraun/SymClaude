@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\Order;
 use App\Entity\User;
+use App\Enum\Langue;
 use App\Exception\CommandeException;
 use App\Exception\QuotaDemoDepasseException;
 use App\Workflow\OrderTransition;
@@ -13,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Workflow\WorkflowInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Transforme le panier en session en commande « en attente de paiement » (ADR 0006).
@@ -28,6 +30,7 @@ class CheckoutService
         private readonly EntityManagerInterface $entityManager,
         #[Target('order_process')]
         private readonly WorkflowInterface $orderProcess,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -68,8 +71,11 @@ class CheckoutService
             throw new CommandeException(new TranslatableMessage('commande.erreur.montant_maximal'), 'Le montant de la commande dépasse le maximum autorisé.');
         }
 
-        $order = $this->entityManager->wrapInTransaction(function () use ($user, $lines): Order {
-            $order = new Order($user);
+        // Langue de la requête : c'est celle que la cliente a vue (snapshot des lignes, email de confirmation).
+        $langue = Langue::depuisCode($this->translator->getLocale());
+
+        $order = $this->entityManager->wrapInTransaction(function () use ($user, $lines, $langue): Order {
+            $order = new Order($user, $langue);
             foreach ($lines as $line) {
                 $order->addItem($line->product, $line->quantity);
             }

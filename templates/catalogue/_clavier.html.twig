@@ -50,7 +50,7 @@
     </p>
 
     <div class="clavier__defilement" data-clavier-target="defilement">
-        <div class="clavier__touches" role="group" aria-label="{{ 'clavier.groupe'|trans({nom: product.name}) }}">
+        <div class="clavier__touches" role="group" aria-label="{{ 'clavier.groupe'|trans({nom: product|nom_traduit}) }}">
             {% for i in 0..48 %}
                 {% set demiTon = i % 12 %}
                 {% set blanche = blanchesDuDemiTon[demiTon] %}

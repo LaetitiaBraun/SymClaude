@@ -8,6 +8,7 @@ use App\DataFixtures\GardeEnvironnement;
 use App\Demo\CatalogueDeDemo;
 use App\Demo\IdentifiantDeDemo;
 use App\Demo\ProductImageGenerator;
+use App\Enum\Langue;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
@@ -30,8 +31,9 @@ use function Zenstruck\Foundry\force;
  * Identifiants : ceux des pianos et des commandes de client1 sont déterministes (`IdentifiantDeDemo`), pour que
  * les adresses `/piano/{uuid}` et `/compte/commandes/{uuid}` survivent aux rechargements.
  *
+ * Contenu : noms et descriptions des pianos et nom de la catégorie en français, anglais et japonais (ADR 0010).
  * Commandes de démo : client1 en a quatre (en attente de paiement, payée, expédiée, annulée), client2 aucune
- * (historique vide). Elles sont créées par `OrderFactory` : lignes par `Order::addItem()`, statuts par le
+ * (historique vide), toutes en français (`locale` par défaut). Elles sont créées par `OrderFactory` : lignes par `Order::addItem()`, statuts par le
  * workflow `order_process`, jamais posés directement. Le stock des produits n'est volontairement pas
  * décrémenté : il l'est au paiement, par l'abonné de `completed.pay` (étape 10), pas par la fabrique.
  */
@@ -58,7 +60,11 @@ final class AppStory extends Story
         }
 
         // Une seule catégorie.
-        $category = CategoryFactory::createOne(['name' => CatalogueDeDemo::CATEGORIE]);
+        $category = CategoryFactory::createOne([
+            'name' => CatalogueDeDemo::CATEGORIE,
+            'nameEn' => CatalogueDeDemo::categorie(Langue::Anglais),
+            'nameJa' => CatalogueDeDemo::categorie(Langue::Japonais),
+        ]);
 
         /** @var array<string, \App\Entity\Product> $produits indexés par nom */
         $produits = [];
@@ -67,7 +73,11 @@ final class AppStory extends Story
                 // Identifiant stable d'un rechargement à l'autre (force() : affectation par réflexion).
                 'id' => force($piano->id()),
                 'name' => $piano->nom,
+                'nameEn' => $piano->nom(Langue::Anglais),
+                'nameJa' => $piano->nom(Langue::Japonais),
                 'description' => $piano->description(),
+                'descriptionEn' => $piano->description(Langue::Anglais),
+                'descriptionJa' => $piano->description(Langue::Japonais),
                 'priceInCents' => $piano->prixEnCentimes,
                 'stock' => $piano->stock,
                 'active' => $piano->actif,

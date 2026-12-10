@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\Category;
+use App\Enum\Langue;
 use App\Repository\ProductRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -14,6 +15,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Exception\EntityRemoveException;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,7 +61,28 @@ final class CategoryCrudController extends AbstractCrudController
 
     public function configureFields(string $pageName): iterable
     {
+        // Onglets de langue (ADR 0010 § 2) : traductions facultatives, repli sur le français.
+        yield FormField::addTab('Français');
+
         yield TextField::new('name', 'Nom');
+
+        yield Field::new('languesSansTraduction', 'Traductions manquantes')
+            ->onlyOnIndex()
+            ->formatValue(static fn (mixed $langues): string => \is_array($langues) && [] !== $langues
+                ? implode(', ', array_map(static fn (Langue $l): string => $l->libelle(), $langues))
+                : '—');
+
+        yield FormField::addTab('English');
+
+        yield TextField::new('nameEn', 'Nom (anglais)')
+            ->setRequired(false)
+            ->hideOnIndex();
+
+        yield FormField::addTab('日本語');
+
+        yield TextField::new('nameJa', 'Nom (japonais)')
+            ->setRequired(false)
+            ->hideOnIndex();
     }
 
     /**

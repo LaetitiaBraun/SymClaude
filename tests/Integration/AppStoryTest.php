@@ -173,4 +173,31 @@ final class AppStoryTest extends KernelTestCase
         self::assertSame(4, $stocks['Maison Valdorne Petit Crapaud'], 'Stock inchangé : le décrément a lieu au paiement (étape 10).');
         self::assertSame(2, $stocks['Montclair M175'], 'Stock inchangé.');
     }
+
+    #[Test]
+    public function lesPianosEtLaCategorieDeDemoSontTraduitsEnAnglaisEtEnJaponais(): void
+    {
+        /** @var Category $categorie */
+        $categorie = CategoryFactory::first();
+        self::assertSame('Grand pianos', $categorie->getNameEn());
+        self::assertSame('グランドピアノ', $categorie->getNameJa());
+
+        foreach (ProductFactory::all() as $produit) {
+            self::assertNotSame('', trim((string) $produit->getNameEn()), 'Nom anglais de '.$produit->getName());
+            self::assertNotSame('', trim((string) $produit->getNameJa()), 'Nom japonais de '.$produit->getName());
+            self::assertNotSame('', trim((string) $produit->getDescriptionEn()));
+            self::assertMatchesRegularExpression('/\p{Han}|\p{Hiragana}/u', (string) $produit->getDescriptionJa());
+            self::assertSame([], $produit->getLanguesSansTraduction(), $produit->getName().' est complet.');
+        }
+    }
+
+    #[Test]
+    public function lesCommandesDeDemoSontEnFrancais(): void
+    {
+        $commandes = OrderFactory::all();
+        self::assertNotEmpty($commandes);
+        foreach ($commandes as $commande) {
+            self::assertSame(\App\Enum\Langue::Francais, $commande->getLocale());
+        }
+    }
 }
