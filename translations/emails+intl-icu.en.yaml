@@ -1,0 +1,49 @@
+# Email subjects and bodies (ADR 0010 § 3), "emails" domain. ICU format.
+# Expiry dates are formatted by the template and passed as a parameter.
+
+commun:
+  boutique_demo: "Maison Clavier is a demo shop: no real purchase."
+  copier_adresse: "If the button does not work, copy this address into your browser:"
+
+verification:
+  sujet: "Maison Clavier — confirm your email address"
+  titre: "Welcome to Maison Clavier"
+  introduction_html: "Thank you for signing up. To activate your account and be able to order, confirm your email address:"
+  introduction_texte: "Thank you for signing up. To activate your account and be able to order, confirm your email address by opening this link:"
+  bouton: "Confirm my email address"
+  validite: "This link is valid until {date}."
+  ignorer: "If you did not sign up, simply ignore this message."
+
+adresse_existante:
+  sujet: "Maison Clavier — attempt to create an account with your address"
+  titre: "Attempt to create an account"
+  constat: "Someone tried to create a Maison Clavier account with your email address, which already has an account."
+  si_vous: "If it was you, {connexion} or use {oubli}."
+  lien_connexion: "log in"
+  lien_oubli: "“Forgot your password?”"
+  texte_connexion: "If it was you, log in: {url}"
+  texte_oubli: "Forgot your password? Reset it here: {url}"
+  ignorer: "Otherwise, simply ignore this message: no account was created and your account is unchanged."
+
+reset_password:
+  sujet: "Maison Clavier — reset your password"
+  titre: "Reset your password"
+  demande_html: "You asked to reset the password of your Maison Clavier account."
+  demande_texte: "You asked to reset the password of your Maison Clavier account. Open this link to choose a new one:"
+  bouton: "Choose a new password"
+  validite: "This link is valid until {date} and can only be used once."
+  ignorer: "If you did not make this request, ignore this message: your password is unchanged."
+
+commande_confirmation:
+  sujet: "Maison Clavier — your order confirmation"
+  titre: "Thank you for your order"
+  paiement_recu: "Your payment has been received."
+  recapitulatif_html: "Here is the summary of order {reference}."
+  recapitulatif_texte: "Summary of order {reference}:"
+  colonne_piano: "Piano"
+  colonne_quantite: "Qty"
+  colonne_prix_unitaire: "Unit price"
+  total: "Total"
+  total_texte: "Total: {montant}"
+  voir: "View my order"
+  consulter: "View your order: {url}"

@@ -5,7 +5,7 @@
 
 {{ signedUrl }}
 
-{{ 'verification.validite'|trans({date: expiresAt|date('d/m/Y à H:i')}) }}
+{{ 'verification.validite'|trans({date: expiresAt|format_datetime('medium', 'short', timezone: 'Europe/Brussels')}) }}
 
 {{ 'verification.ignorer'|trans }}
 {{ 'commun.boutique_demo'|trans }}

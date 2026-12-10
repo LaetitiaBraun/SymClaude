@@ -20,6 +20,11 @@ use Twig\Token;
  *
  * Exclus : back-office (`admin/`, `bundles/EasyAdminBundle/`, `src/Controller/Admin/`), qui reste en français en dur
  * (ADR 0010 § 5), et pages légales (`legal/`), un gabarit par langue au lot 5.
+ *
+ * Restent aussi en français en dur, hors catalogue `validators`, les messages de validation propres au back-office
+ * (ADR 0010 § 5) : `src/Dto/Admin/`, `src/Service/Admin/` (création d'administrateur en console) et la contrainte
+ * `UniqueEntity` de `src/Entity/Category.php`, les catégories n'étant saisies qu'en back-office. Ce test ne les
+ * contrôle pas ; `debug:translation` les signale comme manquants, ce qui est attendu.
  */
 final class AucunTexteEnDurTest extends TestCase
 {

@@ -1,0 +1,49 @@
+# メールの件名と本文（ADR 0010 § 3）。ドメイン「emails」。ICU 形式。
+# 有効期限の日時はテンプレートで整形され、パラメータとして渡されます。
+
+commun:
+  boutique_demo: "Maison Clavier はデモ用ショップです。実際のご購入はできません。"
+  copier_adresse: "ボタンが動作しない場合は、次のアドレスをブラウザにコピーしてください。"
+
+verification:
+  sujet: "Maison Clavier — メールアドレスの確認"
+  titre: "Maison Clavier へようこそ"
+  introduction_html: "ご登録ありがとうございます。アカウントを有効にしてご注文いただくために、メールアドレスを確認してください。"
+  introduction_texte: "ご登録ありがとうございます。アカウントを有効にしてご注文いただくために、次のリンクを開いてメールアドレスを確認してください。"
+  bouton: "メールアドレスを確認する"
+  validite: "このリンクは{date}まで有効です。"
+  ignorer: "ご登録にお心当たりがない場合は、このメールを無視してください。"
+
+adresse_existante:
+  sujet: "Maison Clavier — お客様のアドレスでのアカウント作成の試行"
+  titre: "アカウント作成の試行"
+  constat: "何者かが、既にアカウントのあるお客様のメールアドレスで Maison Clavier のアカウントを作成しようとしました。"
+  si_vous: "お客様ご本人の場合は、{connexion}か、{oubli}をご利用ください。"
+  lien_connexion: "ログイン"
+  lien_oubli: "「パスワードをお忘れですか？」"
+  texte_connexion: "お客様ご本人の場合は、ログインしてください：{url}"
+  texte_oubli: "パスワードをお忘れの場合は、こちらから再設定してください：{url}"
+  ignorer: "そうでない場合は、このメールを無視してください。アカウントは作成されておらず、お客様のアカウントも変更されていません。"
+
+reset_password:
+  sujet: "Maison Clavier — パスワードの再設定"
+  titre: "パスワードの再設定"
+  demande_html: "Maison Clavier のアカウントのパスワード再設定のご請求を受け付けました。"
+  demande_texte: "Maison Clavier のアカウントのパスワード再設定のご請求を受け付けました。次のリンクを開いて、新しいパスワードを設定してください。"
+  bouton: "新しいパスワードを設定する"
+  validite: "このリンクは{date}まで有効で、1回のみ使用できます。"
+  ignorer: "このご請求にお心当たりがない場合は、このメールを無視してください。パスワードは変更されません。"
+
+commande_confirmation:
+  sujet: "Maison Clavier — ご注文の確認"
+  titre: "ご注文ありがとうございます"
+  paiement_recu: "お支払いを確認いたしました。"
+  recapitulatif_html: "注文 {reference} の内容は次のとおりです。"
+  recapitulatif_texte: "注文 {reference} の内容："
+  colonne_piano: "ピアノ"
+  colonne_quantite: "数量"
+  colonne_prix_unitaire: "単価"
+  total: "合計"
+  total_texte: "合計：{montant}"
+  voir: "注文を見る"
+  consulter: "ご注文を確認する：{url}"

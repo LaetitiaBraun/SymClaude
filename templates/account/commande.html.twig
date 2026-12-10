@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'commande.detail.titre_onglet'|trans({date: order.createdAt|date('d/m/Y')}) }}{% endblock %}
+{% block title %}{{ 'commande.detail.titre_onglet'|trans({date: order.createdAt|format_date('medium', timezone: 'Europe/Brussels')}) }}{% endblock %}
 
 {% block body %}
     <p class="back-link"><a href="{{ path('app_compte_commandes') }}">&larr; {{ 'commande.detail.retour'|trans }}</a></p>
-    <h1>{{ 'commande.detail.titre'|trans({date: order.createdAt|date('d/m/Y')}) }}</h1>
+    <h1>{{ 'commande.detail.titre'|trans({date: order.createdAt|format_date('medium', timezone: 'Europe/Brussels')}) }}</h1>
 
     <dl class="details">
         <dt>{{ 'commande.detail.reference'|trans }}</dt>

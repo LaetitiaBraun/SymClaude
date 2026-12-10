@@ -100,7 +100,15 @@ jobs:
         run: |
           php bin/console lint:container
           php bin/console lint:twig templates/
-          php bin/console lint:yaml config/
+          php bin/console lint:yaml config/ translations/
+          php bin/console lint:translations
+          # Domaines du site public seulement : les messages du back-office (validators) restent en français en dur,
+          # et le domaine validators est couvert par TraductionsCompletesTest.
+          for langue in en ja; do
+            for domaine in messages emails; do
+              php bin/console debug:translation "$langue" --domain="$domaine" --only-missing
+            done
+          done
 
       # PHPStan lit le conteneur compilé de dev (phpstan.dist.neon : containerXmlPath).
       - name: Réchauffer le cache de dev

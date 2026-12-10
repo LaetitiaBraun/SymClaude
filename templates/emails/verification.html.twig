@@ -5,7 +5,7 @@
     <p>
         <a href="{{ signedUrl }}" style="display: inline-block; background: #7a5c1e; color: #ffffff; padding: 10px 18px; border-radius: 6px; text-decoration: none;">{{ 'verification.bouton'|trans }}</a>
     </p>
-    <p>{{ 'verification.validite'|trans({date: expiresAt|date('d/m/Y à H:i')}) }} {{ 'commun.copier_adresse'|trans }}<br>
+    <p>{{ 'verification.validite'|trans({date: expiresAt|format_datetime('medium', 'short', timezone: 'Europe/Brussels')}) }} {{ 'commun.copier_adresse'|trans }}<br>
         <span style="word-break: break-all;">{{ signedUrl }}</span></p>
     <p style="color: #55555e; font-size: .9rem;">{{ 'verification.ignorer'|trans }}<br>
         {{ 'commun.boutique_demo'|trans }}</p>

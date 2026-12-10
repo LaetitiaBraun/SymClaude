@@ -777,3 +777,24 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .lang-switch a:hover { color: var(--text); text-decoration: underline; }
 .lang-switch a[aria-current="true"] { color: var(--text); font-weight: 700; }
+
+/* Japonais (ADR 0010 § 4) : polices système seulement (aucune police distante, CSP). Les noms Palatino et de
+   la linéale restent en tête, de sorte que chiffres et lettres latines (prix, marques) gardent la police
+   habituelle et que seuls les caractères japonais passent à une police japonaise. */
+:root:lang(ja) {
+    --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia,
+        "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif;
+    --sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Ubuntu,
+        "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo,
+        "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+}
+
+/* Pas d'espacement de lettres ni d'italique synthétique sur du japonais ; césures plus naturelles. */
+:lang(ja) :is(h1, h2, h3, p, li, label, button, a, td, th, dt, dd, kbd):not(.site-title) {
+    letter-spacing: 0;
+    font-style: normal;
+}
+:root:lang(ja) body {
+    line-break: strict;
+    word-break: auto-phrase;
+}

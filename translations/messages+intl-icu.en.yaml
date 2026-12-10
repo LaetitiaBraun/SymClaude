@@ -1,0 +1,264 @@
+# Site text in English (ADR 0010 § 3). ICU MessageFormat. Same keys as the French source file.
+# Translation written by Claude; to be reviewed by the project owner.
+# Beware: in ICU an apostrophe followed by "{" or "#" opens a literal passage; do not write one there.
+
+meta:
+  titre_defaut: "Maison Clavier — Grand Pianos"
+
+navigation:
+  aller_contenu: "Skip to content"
+  principale: "Main navigation"
+  catalogue: "Catalogue"
+  compte: "My account"
+  deconnexion: "Log out"
+  connexion: "Log in"
+  inscription: "Sign up"
+  panier: "Cart"
+
+demo:
+  bandeau: "Demo site: no real payment, no delivery."
+  quota_depasse: "Demo site: {quota, plural, one {# piano} other {# pianos}} at most per 24-hour period."
+  limite_atteinte: "Too many requests: the demo limit has been reached. Please try again later."
+
+son:
+  activer: "Turn on piano sound"
+  couper: "Turn off piano sound"
+
+theme:
+  changer: "Change display mode"
+  passer_clair: "Switch to light mode"
+  passer_sombre: "Switch to dark mode"
+
+pied:
+  demo: "Maison Clavier — demo shop (sandbox), no real purchases."
+  informations_legales: "Legal information"
+  mentions_legales: "Legal notice"
+  donnees_personnelles: "Personal data"
+
+pagination:
+  page_sur: "Page {page} of {total}"
+
+erreur:
+  introuvable:
+    titre_onglet: "Page not found — Maison Clavier"
+    titre: "Page not found"
+    texte: "This piano or page does not exist (or no longer exists)."
+    retour: "Back to the catalogue"
+  trop_de_requetes:
+    titre_onglet: "Too many requests — Maison Clavier"
+    titre: "Too many requests"
+    texte: "You have reached the demo limit (simulated orders and payments per hour). Please try again a little later."
+    retour: "Back to the catalogue"
+
+catalogue:
+  titre_onglet: "Catalogue — Maison Clavier"
+  titre: "Our grand pianos"
+  intro: "From the baby grand to the concert grand, each piano has its own page: description, price and availability."
+  aucun_piano: "No piano is available at the moment."
+  en_stock: "In stock"
+  rupture: "Out of stock"
+  pagination: "Pagination"
+  precedent: "Previous"
+  suivant: "Next"
+  retour: "Back to the catalogue"
+  detail:
+    titre_onglet: "{nom} — Maison Clavier"
+  image:
+    alt: "{nom} grand piano"
+    absente: "No photo for {nom}"
+
+clavier:
+  titre: "Play this piano"
+  activer: "Enable the keyboard"
+  active: "Keyboard enabled"
+  pedale: "Pedal"
+  groupe: "Keyboard of the {nom} piano"
+  maj: "Shift"
+  espace: "Space"
+  echap: "Esc"
+  aide:
+    texte: "Keys {chiffres} (top row or numeric keypad), {lettres_haut} and {lettres_bas} (depending on your keyboard): white keys; {maj} + key: the black note above it, if there is one; {espace}: pedal; {echap}: stop. With the mouse or a finger, the whole range is playable (scroll if needed)."
+    plage: "{debut} to {fin}"
+  # Note names for the twelve semitones of an octave (C, C sharp, D…); written out so that screen readers read them well.
+  notes:
+    - "C"
+    - "C sharp"
+    - "D"
+    - "D sharp"
+    - "E"
+    - "F"
+    - "F sharp"
+    - "G"
+    - "G sharp"
+    - "A"
+    - "A sharp"
+    - "B"
+
+panier:
+  titre_onglet: "Your cart — Maison Clavier"
+  titre: "Your cart"
+  vide: "Your cart is empty."
+  decouvrir: "Discover our grand pianos"
+  prix_unitaire: "{prix} each"
+  quantite_de: "Quantity of {nom}"
+  retirer_un: "Remove one {nom}"
+  ajouter_un: "Add one {nom}"
+  retirer: "Remove"
+  retirer_du_panier: "Remove {nom} from the cart"
+  sous_total: "Subtotal"
+  commander: "Order"
+  compte_necessaire: "An account is required to place the order."
+  articles: "{n, plural, one {item} other {items}}"
+  ajouter: "Add to cart"
+  voir: "View cart"
+  ajoute: "Added to cart"
+  rupture: "This piano is out of stock: it cannot be added to the cart."
+  quantite_maximale: "You already have the maximum quantity of this piano in your cart (available stock or demo limit)."
+  erreur:
+    quantite_minimale: "The quantity must be at least 1."
+    indisponible: "This piano is not available for purchase."
+
+commande:
+  statut:
+    cart: "Cart"
+    pending_payment: "Awaiting payment"
+    paid: "Paid"
+    shipped: "Shipped"
+    cancelled: "Cancelled"
+    refunded: "Refunded"
+  total: "Total"
+  recapitulatif:
+    titre_onglet: "Order summary — Maison Clavier"
+    titre: "Your order summary"
+    paiement_suite: "Payment takes place at the next step. No real purchase."
+    valider: "Confirm the order"
+    modifier_panier: "Edit my cart"
+    retour_panier: "Back to the cart"
+    email_non_confirme: "You must confirm your email address before confirming an order."
+    aller_compte: "{lien} to confirm your address or request a new email."
+    lien_compte: "Go to “My account”"
+  erreur:
+    email_non_confirme: "You must confirm your email address before ordering."
+    panier_vide: "Your cart is empty."
+    quantite_max: "You can only order {max, plural, one {# unit} other {# units}} of each piano."
+    panier_modifie: "Your cart has changed since the summary was displayed (price, quantity or availability). Please check it and confirm again."
+    montant_maximal: "The order total exceeds the maximum allowed."
+  flash:
+    deja_enregistree: "Your order has already been recorded."
+    enregistree: "Your order has been recorded. It still has to be paid."
+    requete_invalide: "Invalid request, please try again."
+  detail:
+    titre: "Order of {date}"
+    titre_onglet: "Order of {date} — Maison Clavier"
+    retour: "My orders"
+    reference: "Reference"
+    statut: "Status"
+    paiement: "Payment"
+    attente_reglement: "This order is awaiting payment."
+    payer: "Pay"
+
+compte:
+  titre_onglet: "My account — Maison Clavier"
+  titre: "My account"
+  adresse_email: "Email address"
+  statut_adresse: "Address status"
+  adresse_confirmee: "Address confirmed"
+  adresse_non_confirmee: "Address not confirmed"
+  confirmer_avant_commander: "You must confirm your email address before you can order. Click the link you received by email, or request a new one."
+  renvoyer_email: "Resend the confirmation email"
+  dernieres_commandes: "My latest orders"
+  aucune_commande: "You have not placed any orders yet."
+  toutes_commandes: "View all my orders"
+  flash:
+    requete_invalide: "Invalid request, please try again."
+    deja_confirmee: "Your email address is already confirmed."
+    trop_de_demandes: "Too many confirmation email requests. Please try again in an hour."
+    email_renvoye: "A new confirmation email has just been sent to you."
+  commandes:
+    titre_onglet: "My orders — Maison Clavier"
+    titre: "My orders"
+    retour: "My account"
+    pagination: "Order pagination"
+    precedente: "Previous page"
+    suivante: "Next page"
+
+paiement:
+  titre_onglet: "Secure payment (simulation) — Maison Clavier"
+  banque: "Conservatoire Bank"
+  titre: "Card payment"
+  simulation: "Simulation, no real payment."
+  consigne: "Choose the payment outcome to simulate."
+  commande: "Order"
+  montant: "Amount due"
+  succes: "Simulate success"
+  echec: "Simulate failure (insufficient funds)"
+  abandon: "Simulate abandonment"
+  retour: "Back to the order"
+  erreur:
+    stock_insuffisant: "“{produit}” has just been sold or is no longer available in sufficient quantity."
+  flash:
+    accepte: "Payment accepted. You will receive a confirmation email."
+    deja_traitee: "This order has already been processed."
+    stock: "An item in your order is no longer available in sufficient quantity: the payment was not made and the order has been cancelled."
+    quota: "Demo site: {quota, plural, one {# piano} other {# pianos}} at most per 24-hour period. The payment was not made; the order remains pending."
+    refuse: "Payment declined: insufficient funds. You can try again."
+    abandonne: "Payment abandoned: the order has been cancelled."
+    requete_invalide: "Invalid request, please try again."
+
+formulaire:
+  email: "Email address"
+  mot_de_passe: "Password"
+  mot_de_passe_aide: "At least 12 characters."
+  mot_de_passe_confirmation: "Confirm password"
+  nouveau_mot_de_passe: "New password"
+  nouveau_mot_de_passe_confirmation: "Confirm new password"
+  conditions: "I have read the terms of use (demo shop)"
+
+inscription:
+  titre_onglet: "Sign up — Maison Clavier"
+  titre: "Create an account"
+  introduction: "An account is required to order. You will receive an email to confirm your address."
+  donnees: "Your email address is used only to manage your account and your demo orders: see the {lien} page."
+  lien_donnees: "Personal data"
+  soumettre: "Create my account"
+  deja_inscrit: "Already registered? {lien}"
+  lien_connexion: "Log in"
+  flash:
+    envoyee: "If this address can be used, you will receive an email: follow the link it contains to confirm your address, then log in."
+    trop_de_tentatives: "Too many sign-up attempts. Please try again later."
+    lien_expire: "This confirmation link has expired. Log in to request a new one from “My account”."
+    lien_invalide: "This confirmation link is invalid. Log in to request a new one from “My account”."
+    confirmee: "Your email address is confirmed. You can now place orders."
+
+connexion:
+  titre_onglet: "Log in — Maison Clavier"
+  titre: "Log in"
+  email: "Email address"
+  mot_de_passe: "Password"
+  se_souvenir: "Remember me"
+  soumettre: "Log in"
+  oublie: "Forgot your password?"
+  pas_de_compte: "No account yet? {lien}"
+  creer_compte: "Create an account"
+
+mot_de_passe:
+  retour_connexion: "Back to log in"
+  demande:
+    titre_onglet: "Forgot your password — Maison Clavier"
+    titre: "Forgot your password"
+    introduction: "Enter your account’s email address: if it matches an account, you will receive a reset link."
+    soumettre: "Send the link"
+  confirmation:
+    titre_onglet: "Email sent — Maison Clavier"
+    titre: "Check your inbox"
+    texte_1: "If the address you entered matches an account, an email containing a reset link has just been sent to it. This link is valid for 1 hour."
+    texte_2: "Nothing received? Remember to check your spam folder. A new request will only be possible one hour after the previous one."
+  nouveau:
+    titre_onglet: "New password — Maison Clavier"
+    titre: "Choose a new password"
+    soumettre: "Save the password"
+  flash:
+    trop_de_demandes: "Too many requests. Please try again in a few minutes."
+    lien_introuvable: "Reset link not found. Please make a new request."
+    lien_invalide: "This reset link is invalid or has expired. Please make a new request."
+    modifie: "Your password has been changed. You can now log in."

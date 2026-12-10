@@ -1,0 +1,264 @@
+# 日本語のサイト文言（ADR 0010 § 3）。ICU MessageFormat。キーはフランス語の原本ファイルと同一。
+# 翻訳は Claude が作成。日本語のネイティブスピーカーによる確認は行われていません。
+# 注意：ICU では「{」や「#」の直前のアポストロフィは引用の開始になるため、そこには書かないこと。
+
+meta:
+  titre_defaut: "Maison Clavier — グランドピアノ"
+
+navigation:
+  aller_contenu: "本文へ移動"
+  principale: "メインナビゲーション"
+  catalogue: "カタログ"
+  compte: "マイアカウント"
+  deconnexion: "ログアウト"
+  connexion: "ログイン"
+  inscription: "新規登録"
+  panier: "カート"
+
+demo:
+  bandeau: "デモサイトです。実際のお支払いや配送は行われません。"
+  quota_depasse: "デモサイトです。24時間あたり{quota, plural, other {#台}}までです。"
+  limite_atteinte: "リクエストが多すぎます。デモの上限に達しました。しばらくしてからもう一度お試しください。"
+
+son:
+  activer: "ピアノの音をオンにする"
+  couper: "ピアノの音をオフにする"
+
+theme:
+  changer: "表示モードを切り替える"
+  passer_clair: "ライトモードに切り替える"
+  passer_sombre: "ダークモードに切り替える"
+
+pied:
+  demo: "Maison Clavier — デモ用ショップ（サンドボックス）。実際のご購入はできません。"
+  informations_legales: "法的情報"
+  mentions_legales: "法的表示"
+  donnees_personnelles: "個人情報"
+
+pagination:
+  page_sur: "{total}ページ中{page}ページ目"
+
+erreur:
+  introuvable:
+    titre_onglet: "ページが見つかりません — Maison Clavier"
+    titre: "ページが見つかりません"
+    texte: "このピアノまたはページは存在しません（または既に存在しません）。"
+    retour: "カタログに戻る"
+  trop_de_requetes:
+    titre_onglet: "リクエストが多すぎます — Maison Clavier"
+    titre: "リクエストが多すぎます"
+    texte: "デモの上限（1時間あたりの模擬注文および模擬決済）に達しました。しばらくしてからもう一度お試しください。"
+    retour: "カタログに戻る"
+
+catalogue:
+  titre_onglet: "カタログ — Maison Clavier"
+  titre: "グランドピアノのご紹介"
+  intro: "ベビーグランドからコンサートグランドまで、各ピアノに専用ページがあります。説明、価格、在庫状況をご覧いただけます。"
+  aucun_piano: "現在ご案内できるピアノはありません。"
+  en_stock: "在庫あり"
+  rupture: "在庫切れ"
+  pagination: "ページ送り"
+  precedent: "前へ"
+  suivant: "次へ"
+  retour: "カタログに戻る"
+  detail:
+    titre_onglet: "{nom} — Maison Clavier"
+  image:
+    alt: "グランドピアノ {nom}"
+    absente: "{nom}の写真はありません"
+
+clavier:
+  titre: "このピアノを弾く"
+  activer: "鍵盤を有効にする"
+  active: "鍵盤が有効です"
+  pedale: "ペダル"
+  groupe: "ピアノ {nom} の鍵盤"
+  maj: "Shift"
+  espace: "スペース"
+  echap: "Esc"
+  aide:
+    texte: "{chiffres}（上段の数字キーまたはテンキー）、{lettres_haut}、{lettres_bas}（お使いのキーボードによります）：白鍵　{maj} + キー：その上にある黒鍵（ある場合）　{espace}：ペダル　{echap}：停止。マウスや指では全音域を演奏できます（必要に応じてスクロールしてください）。"
+    plage: "{debut}〜{fin}"
+  # 1オクターブ12半音の音名（ド、ド♯、レ…）。
+  notes:
+    - "ド"
+    - "ド♯"
+    - "レ"
+    - "レ♯"
+    - "ミ"
+    - "ファ"
+    - "ファ♯"
+    - "ソ"
+    - "ソ♯"
+    - "ラ"
+    - "ラ♯"
+    - "シ"
+
+panier:
+  titre_onglet: "カート — Maison Clavier"
+  titre: "カート"
+  vide: "カートは空です。"
+  decouvrir: "グランドピアノを見る"
+  prix_unitaire: "1台あたり{prix}"
+  quantite_de: "{nom}の数量"
+  retirer_un: "{nom}を1台減らす"
+  ajouter_un: "{nom}を1台増やす"
+  retirer: "削除"
+  retirer_du_panier: "{nom}をカートから削除"
+  sous_total: "小計"
+  commander: "注文へ進む"
+  compte_necessaire: "ご注文を確定するにはアカウントが必要です。"
+  articles: "{n, plural, other {点}}"
+  ajouter: "カートに入れる"
+  voir: "カートを見る"
+  ajoute: "カートに追加しました"
+  rupture: "このピアノは在庫切れのため、カートに追加できません。"
+  quantite_maximale: "このピアノは既にカートに入れられる最大数量に達しています（在庫数またはデモの上限）。"
+  erreur:
+    quantite_minimale: "数量は1以上にしてください。"
+    indisponible: "このピアノはご購入いただけません。"
+
+commande:
+  statut:
+    cart: "カート"
+    pending_payment: "お支払い待ち"
+    paid: "支払い済み"
+    shipped: "発送済み"
+    cancelled: "キャンセル済み"
+    refunded: "返金済み"
+  total: "合計"
+  recapitulatif:
+    titre_onglet: "注文内容の確認 — Maison Clavier"
+    titre: "ご注文内容の確認"
+    paiement_suite: "お支払いは次のステップで行います。実際の購入にはなりません。"
+    valider: "注文を確定する"
+    modifier_panier: "カートを修正する"
+    retour_panier: "カートに戻る"
+    email_non_confirme: "注文を確定する前に、メールアドレスの確認が必要です。"
+    aller_compte: "{lien}、メールアドレスの確認または確認メールの再送をお願いします。"
+    lien_compte: "「マイアカウント」へ移動して"
+  erreur:
+    email_non_confirme: "ご注文の前に、メールアドレスの確認が必要です。"
+    panier_vide: "カートは空です。"
+    quantite_max: "各ピアノのご注文は{max, plural, other {#台}}までです。"
+    panier_modifie: "注文内容の確認画面を表示してから、カートの内容（価格、数量または在庫状況）が変更されました。ご確認のうえ、もう一度確定してください。"
+    montant_maximal: "注文金額が上限を超えています。"
+  flash:
+    deja_enregistree: "ご注文は既に登録されています。"
+    enregistree: "ご注文を登録しました。続いてお支払いをお願いします。"
+    requete_invalide: "リクエストが無効です。もう一度お試しください。"
+  detail:
+    titre: "{date}のご注文"
+    titre_onglet: "{date}のご注文 — Maison Clavier"
+    retour: "注文履歴"
+    reference: "注文番号"
+    statut: "状況"
+    paiement: "お支払い"
+    attente_reglement: "このご注文はお支払い待ちです。"
+    payer: "支払う"
+
+compte:
+  titre_onglet: "マイアカウント — Maison Clavier"
+  titre: "マイアカウント"
+  adresse_email: "メールアドレス"
+  statut_adresse: "アドレスの状況"
+  adresse_confirmee: "確認済み"
+  adresse_non_confirmee: "未確認"
+  confirmer_avant_commander: "ご注文の前に、メールアドレスの確認が必要です。届いたメールのリンクをクリックするか、新しいメールをご請求ください。"
+  renvoyer_email: "確認メールを再送する"
+  dernieres_commandes: "最近のご注文"
+  aucune_commande: "まだご注文はありません。"
+  toutes_commandes: "すべての注文を見る"
+  flash:
+    requete_invalide: "リクエストが無効です。もう一度お試しください。"
+    deja_confirmee: "メールアドレスは既に確認済みです。"
+    trop_de_demandes: "確認メールのご請求が多すぎます。1時間後にもう一度お試しください。"
+    email_renvoye: "新しい確認メールを送信しました。"
+  commandes:
+    titre_onglet: "注文履歴 — Maison Clavier"
+    titre: "注文履歴"
+    retour: "マイアカウント"
+    pagination: "注文履歴のページ送り"
+    precedente: "前のページ"
+    suivante: "次のページ"
+
+paiement:
+  titre_onglet: "安全なお支払い（シミュレーション） — Maison Clavier"
+  banque: "コンセルヴァトワール銀行"
+  titre: "カードでのお支払い"
+  simulation: "シミュレーションです。実際のお支払いは行われません。"
+  consigne: "シミュレーションするお支払いの結果を選んでください。"
+  commande: "注文"
+  montant: "お支払い金額"
+  succes: "成功をシミュレートする"
+  echec: "失敗（残高不足）をシミュレートする"
+  abandon: "中止をシミュレートする"
+  retour: "注文に戻る"
+  erreur:
+    stock_insuffisant: "「{produit}」は売り切れたか、必要な数量の在庫がなくなりました。"
+  flash:
+    accepte: "お支払いが完了しました。確認メールが届きます。"
+    deja_traitee: "このご注文は既に処理されています。"
+    stock: "ご注文の商品の一部が必要な数量の在庫がなくなったため、お支払いは行われず、ご注文はキャンセルされました。"
+    quota: "デモサイトです。24時間あたり{quota, plural, other {#台}}までです。お支払いは行われず、ご注文は保留のままです。"
+    refuse: "お支払いが拒否されました（残高不足）。もう一度お試しください。"
+    abandonne: "お支払いを中止しました。ご注文はキャンセルされました。"
+    requete_invalide: "リクエストが無効です。もう一度お試しください。"
+
+formulaire:
+  email: "メールアドレス"
+  mot_de_passe: "パスワード"
+  mot_de_passe_aide: "12文字以上で入力してください。"
+  mot_de_passe_confirmation: "パスワード（確認）"
+  nouveau_mot_de_passe: "新しいパスワード"
+  nouveau_mot_de_passe_confirmation: "新しいパスワード（確認）"
+  conditions: "利用条件（デモ用ショップ）を確認しました"
+
+inscription:
+  titre_onglet: "新規登録 — Maison Clavier"
+  titre: "アカウントを作成する"
+  introduction: "ご注文にはアカウントが必要です。メールアドレスを確認するためのメールをお送りします。"
+  donnees: "メールアドレスは、アカウントとデモ用ご注文の管理のみに使用します。詳しくは{lien}のページをご覧ください。"
+  lien_donnees: "個人情報"
+  soumettre: "アカウントを作成する"
+  deja_inscrit: "登録済みの方は{lien}"
+  lien_connexion: "ログイン"
+  flash:
+    envoyee: "このアドレスをご利用いただける場合は、メールが届きます。メール内のリンクからアドレスを確認し、ログインしてください。"
+    trop_de_tentatives: "登録の試行が多すぎます。しばらくしてからもう一度お試しください。"
+    lien_expire: "この確認リンクは有効期限が切れています。ログインして、「マイアカウント」から新しいリンクをご請求ください。"
+    lien_invalide: "この確認リンクは無効です。ログインして、「マイアカウント」から新しいリンクをご請求ください。"
+    confirmee: "メールアドレスを確認しました。ご注文いただけます。"
+
+connexion:
+  titre_onglet: "ログイン — Maison Clavier"
+  titre: "ログイン"
+  email: "メールアドレス"
+  mot_de_passe: "パスワード"
+  se_souvenir: "ログイン状態を保持する"
+  soumettre: "ログイン"
+  oublie: "パスワードをお忘れですか？"
+  pas_de_compte: "アカウントをお持ちでない方は{lien}"
+  creer_compte: "アカウントを作成"
+
+mot_de_passe:
+  retour_connexion: "ログインに戻る"
+  demande:
+    titre_onglet: "パスワードをお忘れの方 — Maison Clavier"
+    titre: "パスワードをお忘れの方"
+    introduction: "アカウントのメールアドレスを入力してください。アカウントが存在する場合は、再設定用のリンクをお送りします。"
+    soumettre: "リンクを送信する"
+  confirmation:
+    titre_onglet: "メールを送信しました — Maison Clavier"
+    titre: "メールをご確認ください"
+    texte_1: "入力されたアドレスのアカウントが存在する場合は、再設定用のリンクを記載したメールを送信しました。このリンクの有効期間は1時間です。"
+    texte_2: "メールが届かない場合は、迷惑メールフォルダをご確認ください。次のご請求は、前回から1時間後にできます。"
+  nouveau:
+    titre_onglet: "新しいパスワード — Maison Clavier"
+    titre: "新しいパスワードを設定する"
+    soumettre: "パスワードを保存する"
+  flash:
+    trop_de_demandes: "リクエストが多すぎます。数分後にもう一度お試しください。"
+    lien_introuvable: "再設定リンクが見つかりません。もう一度お手続きください。"
+    lien_invalide: "この再設定リンクは無効か、有効期限が切れています。もう一度お手続きください。"
+    modifie: "パスワードを変更しました。ログインできます。"

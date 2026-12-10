@@ -36,6 +36,8 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 - anglais
 - japonais
 
+Les traductions anglaise et japonaise (`translations/*.en.yaml`, `*.ja.yaml`) ont été rédigées par Claude. L'anglais est relu par l'éditrice ; **la traduction japonaise n'a pas été relue par un locuteur natif**. Seule la version française fait foi.
+
 **Stack** : Symfony 7.4 LTS --webapp | PHP 8.5 | MariaDB 11.4 | Docker en development | ImportMap | AssetMapper | Symfony UX.
 
 **Stack Docker de dev** : 

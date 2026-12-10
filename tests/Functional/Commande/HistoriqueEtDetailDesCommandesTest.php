@@ -16,6 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Translation\Translator;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -139,7 +140,7 @@ final class HistoriqueEtDetailDesCommandesTest extends WebTestCase
         self::assertSelectorTextContains('dl.details', 'En attente de paiement');
         self::assertSelectorTextContains('dl.details', $commande->getId()->toRfc4122());
         self::assertSelectorTextContains('.order-line__name', 'Piano Valdorne Concert');
-        self::assertSelectorTextContains('.cart__subtotal', (new PriceExtension())->formatPrice(3_300_000));
+        self::assertSelectorTextContains('.cart__subtotal', (new PriceExtension(new Translator('fr')))->formatPrice(3_300_000));
     }
 
     #[Test]
@@ -159,7 +160,7 @@ final class HistoriqueEtDetailDesCommandesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.order-line__name', 'Piano Valdorne Concert', 'Le nom du snapshot doit être affiché.');
-        self::assertSelectorTextContains('.order-line__unit', (new PriceExtension())->formatPrice(1_650_000), "L'ancien prix doit être affiché.");
+        self::assertSelectorTextContains('.order-line__unit', (new PriceExtension(new Translator('fr')))->formatPrice(1_650_000), "L'ancien prix doit être affiché.");
         self::assertSelectorTextNotContains('body', 'Piano renommé', 'Le nouveau nom ne doit pas apparaître.');
     }
 
