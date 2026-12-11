@@ -4,7 +4,7 @@
 # Attention : en ICU, une apostrophe suivie de « { » ou de « # » ouvrirait un passage littéral ; ne pas en écrire là.
 
 meta:
-  titre_defaut: "Maison Clavier — Pianos à queue"
+  titre_defaut: "Maison Clavier — Pianos à queue et pianos droits"
 
 navigation:
   aller_contenu: "Aller au contenu"
@@ -54,19 +54,26 @@ erreur:
 
 catalogue:
   titre_onglet: "Catalogue — Maison Clavier"
-  titre: "Nos pianos à queue"
-  intro: "Du crapaud au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité."
+  titre: "Nos pianos"
+  intro: "Du piano droit d'étude au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité."
+  intro_categorie: "{forme, select, droit {De la console au piano droit de concert, chaque piano a sa fiche : description, prix et disponibilité.} other {Du crapaud au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité.}}"
   aucun_piano: "Aucun piano n'est disponible pour le moment."
+  aucun_piano_categorie: "Aucun piano dans cette catégorie pour le moment."
   en_stock: "En stock"
   rupture: "En rupture de stock"
   pagination: "Pagination"
   precedent: "Précédent"
   suivant: "Suivant"
   retour: "Retour au catalogue"
+  retour_categorie: "{categorie}"
+  titre_onglet_categorie: "{categorie} — Maison Clavier"
+  filtre:
+    libelle: "Catégories"
+    tous: "Tous les pianos"
   detail:
     titre_onglet: "{nom} — Maison Clavier"
   image:
-    alt: "Piano à queue {nom}"
+    alt: "Piano {nom}"
     absente: "Pas de photo pour {nom}"
 
 clavier:
@@ -100,7 +107,7 @@ panier:
   titre_onglet: "Votre panier — Maison Clavier"
   titre: "Votre panier"
   vide: "Votre panier est vide."
-  decouvrir: "Découvrir nos pianos à queue"
+  decouvrir: "Découvrir nos pianos"
   prix_unitaire: "{prix} l'unité"
   quantite_de: "Quantité de {nom}"
   retirer_un: "Retirer un exemplaire de {nom}"

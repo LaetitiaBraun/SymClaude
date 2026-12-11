@@ -3,7 +3,7 @@
 {% block title %}{{ 'catalogue.detail.titre_onglet'|trans({nom: product|nom_traduit}) }}{% endblock %}
 
 {% block body %}
-    <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; {{ 'catalogue.retour'|trans }}</a></p>
+    <p class="back-link"><a href="{{ path('app_catalogue') }}">&larr; {{ 'catalogue.retour'|trans }}</a> <span aria-hidden="true">·</span> <a href="{{ path('app_catalogue', {categorie: product.category.slug}) }}" lang="{{ lang_du_nom(product.category) }}">&larr; {{ 'catalogue.retour_categorie'|trans({categorie: product.category|nom_traduit}) }}</a></p>
 
     {# Ordre du document = ordre de lecture sur mobile (image, informations, clavier) ; sur ordinateur, les zones de grille placent le clavier sous l'image. #}
     <article class="detail">

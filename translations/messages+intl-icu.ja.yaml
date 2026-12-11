@@ -3,7 +3,7 @@
 # 注意：ICU では「{」や「#」の直前のアポストロフィは引用の開始になるため、そこには書かないこと。
 
 meta:
-  titre_defaut: "Maison Clavier — グランドピアノ"
+  titre_defaut: "Maison Clavier — グランドピアノとアップライトピアノ"
 
 navigation:
   aller_contenu: "本文へ移動"
@@ -53,19 +53,26 @@ erreur:
 
 catalogue:
   titre_onglet: "カタログ — Maison Clavier"
-  titre: "グランドピアノのご紹介"
-  intro: "ベビーグランドからコンサートグランドまで、各ピアノに専用ページがあります。説明、価格、在庫状況をご覧いただけます。"
+  titre: "ピアノのご紹介"
+  intro: "スタジオアップライトからコンサートグランドまで、各ピアノに専用ページがあります。説明、価格、在庫状況をご覧いただけます。"
+  intro_categorie: "{forme, select, droit {コンソールからコンサートアップライトまで、各ピアノに専用ページがあります。説明、価格、在庫状況をご覧いただけます。} other {ベビーグランドからコンサートグランドまで、各ピアノに専用ページがあります。説明、価格、在庫状況をご覧いただけます。}}"
   aucun_piano: "現在ご案内できるピアノはありません。"
+  aucun_piano_categorie: "現在このカテゴリーのピアノはありません。"
   en_stock: "在庫あり"
   rupture: "在庫切れ"
   pagination: "ページ送り"
   precedent: "前へ"
   suivant: "次へ"
   retour: "カタログに戻る"
+  retour_categorie: "{categorie}"
+  titre_onglet_categorie: "{categorie} — Maison Clavier"
+  filtre:
+    libelle: "カテゴリー"
+    tous: "すべてのピアノ"
   detail:
     titre_onglet: "{nom} — Maison Clavier"
   image:
-    alt: "グランドピアノ {nom}"
+    alt: "ピアノ {nom}"
     absente: "{nom}の写真はありません"
 
 clavier:
@@ -99,7 +106,7 @@ panier:
   titre_onglet: "カート — Maison Clavier"
   titre: "カート"
   vide: "カートは空です。"
-  decouvrir: "グランドピアノを見る"
+  decouvrir: "ピアノを見る"
   prix_unitaire: "1台あたり{prix}"
   quantite_de: "{nom}の数量"
   retirer_un: "{nom}を1台減らす"

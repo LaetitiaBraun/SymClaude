@@ -20,14 +20,17 @@ final class CategoryFactory extends PersistentObjectFactory
     }
 
     /**
-     * Le nom est unique en base (contrainte UNIQ_CATEGORY_NAME) : valeur par défaut unique.
+     * Le nom et le slug sont uniques en base (UNIQ_CATEGORY_NAME, UNIQ_CATEGORY_SLUG) : valeurs par défaut uniques.
      *
      * @return array<string, mixed>
      */
     protected function defaults(): array
     {
+        $numero = self::faker()->unique()->numerify('###');
+
         return [
-            'name' => self::faker()->unique()->numerify('Catégorie ###'),
+            'name' => 'Catégorie '.$numero,
+            'slug' => 'categorie-'.$numero,
         ];
     }
 }

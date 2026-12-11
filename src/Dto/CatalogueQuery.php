@@ -7,7 +7,7 @@ namespace App\Dto;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Paramètres de la liste du catalogue (`?page=N`), validés par #[MapQueryString].
+ * Paramètres de la liste du catalogue (`?page=N&categorie=slug`), validés par #[MapQueryString].
  */
 readonly class CatalogueQuery
 {
@@ -15,6 +15,9 @@ readonly class CatalogueQuery
         #[Assert\Positive]
         #[Assert\LessThanOrEqual(100000)]
         public int $page = 1,
+        #[Assert\Length(max: 100)]
+        #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/')]
+        public ?string $categorie = null,
     ) {
     }
 }

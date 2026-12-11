@@ -172,6 +172,17 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
   - [x] Lot 4 — Contenu et commandes : migration (colonnes `*_en`/`*_ja`, `customer_order.locale`), snapshot dans la langue de la commande, onglets EasyAdmin, démo traduite, emails de commande par `LocaleSwitcher`.
   - [x] Lot 5 — Pages légales et détection : gabarits légaux par langue, cookie `langue`, redirection de l'accueil selon `Accept-Language`, documentation (`redacteur-docs`).
 
+## Étape 15 — Pianos droits et filtre par catégorie
+
+**Agents :** `architecte` → `dev-symfony` → `migrations` → `testeur` → `verificateur` (+ `redacteur-docs`)
+
+- [x] [ADR 0011](docs/architecture/decisions/0011-pianos-droits-et-filtre-par-categorie.md) : pianos droits, filtre par catégorie, image et son du piano droit, démo — acceptée le 2026-12-11 (toutes les recommandations du § 12 retenues).
+- [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0011 § 11, chacun suivi de `verificateur` ; pas d'audit de sécurité obligatoire) :
+  - [ ] Lot 1 — Catégorie et filtre : enum `FormeDePiano`, `Category::$forme` et `$slug` (migration, slug `pianos-a-queue` sur la catégorie existante), filtre `/?categorie=<slug>` validé par `CatalogueQuery` (inconnu → 404, sans piano actif → 200 avec message), liens simples avec `aria-current` masqués s'il n'y a qu'une catégorie, `LangueExtension` (paramètre `categorie` gardé), textes généralisés fr/en/ja (titre « Maison Clavier — Pianos à queue et pianos droits », texte alternatif « Piano {nom} »), lien de retour vers la catégorie sur la fiche, forme et slug (verrouillé en modification) dans le back-office des catégories ; `dev-symfony` → `migrations` → `testeur`.
+  - [ ] Lot 2 — Image du piano droit : empreintes de non-régression des pianos à queue relevées **avant** l'extraction du code commun, `DessinPianoDroit`, paramètre `forme` de `generate()` ; contrôle visuel par l'utilisatrice.
+  - [ ] Lot 3 — Son : `VoixDePiano` (bornes et défaut par forme), fonction Twig, `piano.js` (résonance plus courte, attaque plus directe), survol et clavier jouable ; écoute par l'utilisatrice.
+  - [ ] Lot 4 — Démo et documentation : 12 pianos droits (rangs 12 à 23, UUID des pianos à queue figés par test), deuxième catégorie, `InstallateurDeDemo`, `AppStory`, rechargement de la démo en dev ; puis `redacteur-docs` (schéma, vue d'ensemble, `vps-preprod.md` : relancer `app:demo:installer`).
+
 ## Plus tard
 
 - [ ] Mise en service de la préproduction sur VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md` (reportée de l'étape 13).
