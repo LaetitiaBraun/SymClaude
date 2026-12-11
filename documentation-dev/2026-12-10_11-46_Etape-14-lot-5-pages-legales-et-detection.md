@@ -16,6 +16,8 @@
 | auditeur-securite | opus | aucune faille critique, haute ou moyenne ; défaut Turbo (préchargement du lien « FR » qui affichait `/en/`), B1 (retour au français sans JavaScript ou par clic du milieu), B2 (cookie fixable par un sous-domaine voisin ou avant HSTS), 2 infos |
 | dev-symfony | sonnet | `data-turbo="false"` et `data-turbo-prefetch="false"` sur chaque lien du sélecteur (un ancêtre ne suffit pas dans la version installée), test |
 | verificateur | haiku | verdict OK : **880 tests verts** |
+| session principale | opus (Opus 5.5) | contrôles de traduction ajoutés à `.claude/agents/verificateur.md` (accord de l'utilisatrice) |
+| architecte | opus | ADR 0010, amendement 14 : risques B1 et B2 acceptés par l'utilisatrice, correctif Turbo, contrôles de `verificateur` |
 
 **Échecs et reprises** : `dev-symfony` a constaté que `Request::create()` envoie `Accept-Language: en-us,en;q=0.5` : tous les tests sur `/` étaient redirigés vers `/en/` ; `HTTP_ACCEPT_LANGUAGE => 'fr'` ajouté dans 9 fichiers de tests (aucun code de production adapté). `BandeauEtNonIndexationTest` corrigé puis relancé. `redacteur-docs` affirmait l'anglais « relu par l'éditrice » et les noms de notes « à définir » : corrigé par la session principale.
 
@@ -56,6 +58,7 @@
 - `tests/Architecture/PagesLegalesParLangueTest.php` — créé
 - `tests/Functional/Langue/DetectionDeLangueTest.php` — créé
 - `PLAN.md` — modifié
+- `.claude/agents/verificateur.md` — modifié
 - `.claude/MEMORY.md` — modifié
 - `documentation-dev/2026-12-10_11-46_Etape-14-lot-5-pages-legales-et-detection.md` — créé
 
@@ -74,7 +77,7 @@ Lot 5 de l'ADR 0010, dernier lot de l'étape 14 : pages légales lisibles dans c
 
 ## Vérification
 
-`verificateur` : **OK** — lint conteneur, Twig (46), YAML (44), `lint:translations` ; PHPStan sans erreur (212 fichiers) ; PHP-CS-Fixer 0 fichier sur 217 ; PHPUnit **876 tests verts** (161 + 410 + 305, fichier racine de `tests/Functional` compris) ; aucun `fetch(` ni script en ligne. Après les corrections (cookie décisif, Turbo), nouveau passage : **OK, 880 tests verts** (161 + 410 + 309), `debug:translation --only-missing` vide pour en et ja (`messages`, `emails`). Audit : risques B1 et B2 en attente de décision de l'utilisatrice. Non vérifié : rendu dans un navigateur, relecture juridique des ajouts.
+`verificateur` : **OK** — lint conteneur, Twig (46), YAML (44), `lint:translations` ; PHPStan sans erreur (212 fichiers) ; PHP-CS-Fixer 0 fichier sur 217 ; PHPUnit **876 tests verts** (161 + 410 + 305, fichier racine de `tests/Functional` compris) ; aucun `fetch(` ni script en ligne. Après les corrections (cookie décisif, Turbo), nouveau passage : **OK, 880 tests verts** (161 + 410 + 309), `debug:translation --only-missing` vide pour en et ja (`messages`, `emails`). Audit : risques B1 et B2 acceptés par l'utilisatrice (ADR 0010, amendement 14). Modifications postérieures à la vérification : Markdown seul (ADR, définition de `verificateur`). Non vérifié : rendu dans un navigateur, relecture juridique des ajouts.
 
 ## Mémoire
 
