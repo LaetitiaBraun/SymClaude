@@ -14,6 +14,7 @@ use App\Enum\Langue;
 final class CatalogueDeDemo
 {
     public const CATEGORIE = 'Pianos à queue';
+    public const CATEGORIE_SLUG = 'pianos-a-queue';
     public const CATEGORIE_EN = 'Grand pianos';
     public const CATEGORIE_JA = 'グランドピアノ';
 
