@@ -20,9 +20,9 @@ adresse_existante:
   constat: "Someone tried to create a Maison Clavier account with your email address, which already has an account."
   si_vous: "If it was you, {connexion} or use {oubli}."
   lien_connexion: "log in"
-  lien_oubli: "“Forgot your password?”"
+  lien_oubli: "“Forgotten your password?”"
   texte_connexion: "If it was you, log in: {url}"
-  texte_oubli: "Forgot your password? Reset it here: {url}"
+  texte_oubli: "Forgotten your password? Reset it here: {url}"
   ignorer: "Otherwise, simply ignore this message: no account was created and your account is unchanged."
 
 reset_password:

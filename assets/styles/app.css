@@ -347,16 +347,25 @@ img { max-width: 100%; height: auto; display: block; }
  * Fiche d'un piano
  * ------------------------------------------------------------- */
 .back-link { margin: 0 0 var(--space-4); font-size: .95rem; }
-.detail { display: grid; gap: var(--space-4); }
+/* minmax(0, …) : sans cela, une colonne ne descend pas sous la largeur du clavier jouable (défilant), et l'image s'élargit avec elle. */
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .detail__media { border-radius: var(--radius-xl); overflow: hidden; background: var(--surface-2); }
 .detail__media img, .detail__media .placeholder { width: 100%; }
-.detail__main { display: grid; gap: var(--space-4); min-width: 0; }
 .detail__info h1 { margin-bottom: var(--space-1); }
 .detail__category { margin: 0; color: var(--muted); }
 .description { max-width: 34em; border-top: 1px solid var(--border); padding-top: var(--space-3); margin-top: var(--space-4); line-height: 1.7; }
 
 @media (min-width: 52rem) {
-    .detail { grid-template-columns: 3fr 2fr; gap: var(--space-5); align-items: start; }
+    .detail {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        grid-template-areas: "media info" "clavier info";
+        grid-template-rows: auto 1fr; /* si les informations dépassent l'image, l'espace va sous le clavier, pas entre l'image et lui */
+        gap: var(--space-4) var(--space-5);
+        align-items: start;
+    }
+    .detail__media { grid-area: media; }
+    .detail__info { grid-area: info; }
+    .detail > .clavier { grid-area: clavier; }
 }
 
 /* ---------------------------------------------------------------
