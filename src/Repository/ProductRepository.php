@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Category;
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -23,11 +24,11 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * Produits actifs, triés par nom puis par id (ordre total, donc pagination stable).
+     * Produits actifs (d'une catégorie si elle est donnée), triés par nom puis par id (ordre total, donc pagination stable).
      *
      * @return Paginator<Product>
      */
-    public function findActivePaginated(int $page, int $perPage): Paginator
+    public function findActivePaginated(int $page, int $perPage, ?Category $categorie = null): Paginator
     {
         $query = $this->createQueryBuilder('p')
             ->addSelect('c')
@@ -36,8 +37,14 @@ class ProductRepository extends ServiceEntityRepository
             ->orderBy('p.name', 'ASC')
             ->addOrderBy('p.id', 'ASC')
             ->setFirstResult(($page - 1) * $perPage)
-            ->setMaxResults($perPage)
-            ->getQuery();
+            ->setMaxResults($perPage);
+
+        if (null !== $categorie) {
+            // Identifiant passé avec son type : une entité en paramètre serait liée comme chaîne RFC 4122 sur la colonne BINARY(16) (aucun résultat).
+            $query->andWhere('p.category = :categorie')->setParameter('categorie', $categorie->getId(), UuidType::NAME);
+        }
+
+        $query = $query->getQuery();
 
         return new Paginator($query);
     }

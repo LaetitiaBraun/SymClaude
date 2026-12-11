@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Dto\CatalogueQuery;
 use App\Entity\Product;
+use App\Repository\CategoryRepository;
 use App\Repository\ProductRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,14 +20,22 @@ final class CatalogueController extends AbstractController
 {
     private const PER_PAGE = 12;
 
-    public function __construct(private readonly ProductRepository $products)
-    {
+    public function __construct(
+        private readonly ProductRepository $products,
+        private readonly CategoryRepository $categories,
+    ) {
     }
 
     #[Route('/', name: 'app_catalogue', methods: ['GET'])]
     public function index(#[MapQueryString] CatalogueQuery $query = new CatalogueQuery()): Response
     {
-        $paginator = $this->products->findActivePaginated($query->page, self::PER_PAGE);
+        $categorie = null;
+        if (null !== $query->categorie) {
+            $categorie = $this->categories->findOneBySlug($query->categorie)
+                ?? throw new NotFoundHttpException('Catégorie inexistante.');
+        }
+
+        $paginator = $this->products->findActivePaginated($query->page, self::PER_PAGE, $categorie);
         $pageCount = max(1, (int) ceil(\count($paginator) / self::PER_PAGE));
 
         // Page hors bornes : 404 (sauf la première, qui peut être vide).
@@ -36,6 +45,8 @@ final class CatalogueController extends AbstractController
 
         return $this->render('catalogue/index.html.twig', [
             'products' => $paginator,
+            'categorie' => $categorie,
+            'categories' => $this->categories->findAvecPianosActifs(),
             'page' => $query->page,
             'pageCount' => $pageCount,
         ]);

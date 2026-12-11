@@ -3,7 +3,7 @@
 # Beware: in ICU an apostrophe followed by "{" or "#" opens a literal passage; do not write one there.
 
 meta:
-  titre_defaut: "Maison Clavier — Grand Pianos"
+  titre_defaut: "Maison Clavier — Grand and Upright Pianos"
 
 navigation:
   aller_contenu: "Skip to content"
@@ -53,19 +53,26 @@ erreur:
 
 catalogue:
   titre_onglet: "Catalogue — Maison Clavier"
-  titre: "Our grand pianos"
-  intro: "From the baby grand to the concert grand, each piano has its own page: description, price and availability."
+  titre: "Our pianos"
+  intro: "From the studio upright to the concert grand, each piano has its own page: description, price and availability."
+  intro_categorie: "{forme, select, droit {From the console to the concert upright, each piano has its own page: description, price and availability.} other {From the baby grand to the concert grand, each piano has its own page: description, price and availability.}}"
   aucun_piano: "No piano is available at the moment."
+  aucun_piano_categorie: "No piano in this category at the moment."
   en_stock: "In stock"
   rupture: "Out of stock"
   pagination: "Pagination"
   precedent: "Previous"
   suivant: "Next"
   retour: "Back to the catalogue"
+  retour_categorie: "{categorie}"
+  titre_onglet_categorie: "{categorie} — Maison Clavier"
+  filtre:
+    libelle: "Categories"
+    tous: "All pianos"
   detail:
     titre_onglet: "{nom} — Maison Clavier"
   image:
-    alt: "{nom} grand piano"
+    alt: "{nom} piano"
     absente: "No photo for {nom}"
 
 clavier:
@@ -99,7 +106,7 @@ panier:
   titre_onglet: "Your basket — Maison Clavier"
   titre: "Your basket"
   vide: "Your basket is empty."
-  decouvrir: "Discover our grand pianos"
+  decouvrir: "Discover our pianos"
   prix_unitaire: "{prix} each"
   quantite_de: "Quantity of {nom}"
   retirer_un: "Remove one {nom}"

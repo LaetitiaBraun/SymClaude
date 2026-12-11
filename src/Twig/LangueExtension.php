@@ -32,7 +32,7 @@ final class LangueExtension
      * Seuls paramètres de requête recopiés dans les liens de langue (ceux des DTO `#[MapQueryString]`
      * publics). Tout le reste (`_fragment`, paramètres inconnus) est écarté.
      */
-    private const PARAMETRES_DE_REQUETE_AUTORISES = ['page'];
+    private const PARAMETRES_DE_REQUETE_AUTORISES = ['page', 'categorie'];
 
     private const PREFIXES_PRIVES = ['app_compte', 'app_commande', 'app_paiement'];
 
