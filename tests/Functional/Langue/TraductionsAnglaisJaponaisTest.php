@@ -25,13 +25,13 @@ final class TraductionsAnglaisJaponaisTest extends WebTestCase
      */
     public static function pages(): iterable
     {
-        yield 'accueil en' => ['/en/', 'en', 'Our grand pianos'];
-        yield 'accueil ja' => ['/ja/', 'ja', 'グランドピアノのご紹介'];
+        yield 'accueil en' => ['/en/', 'en', 'Our pianos'];
+        yield 'accueil ja' => ['/ja/', 'ja', 'ピアノのご紹介'];
         yield 'panier en' => ['/en/panier', 'en', 'Your basket is empty.'];
         yield 'panier ja' => ['/ja/panier', 'ja', 'カートは空です。'];
         yield 'connexion en' => ['/en/connexion', 'en', 'Forgotten your password?'];
         yield 'connexion ja' => ['/ja/connexion', 'ja', 'パスワードをお忘れですか？'];
-        yield 'accueil fr' => ['/', 'fr', 'Nos pianos à queue'];
+        yield 'accueil fr' => ['/', 'fr', 'Nos pianos'];
     }
 
     #[Test]

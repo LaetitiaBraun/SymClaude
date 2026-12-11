@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\Category;
+use App\Enum\FormeDePiano;
 use App\Enum\Langue;
 use App\Repository\ProductRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
@@ -15,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Exception\EntityRemoveException;
+use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -65,6 +67,26 @@ final class CategoryCrudController extends AbstractCrudController
         yield FormField::addTab('Français');
 
         yield TextField::new('name', 'Nom');
+
+        // Le slug est l'adresse du filtre du catalogue : posé à la création (vide = calculé depuis le nom),
+        // verrouillé ensuite (changer le slug casserait les liens partagés, ADR 0011 § 1).
+        $slug = TextField::new('slug', 'Slug')
+            ->setRequired(false)
+            ->setHelp(Crud::PAGE_EDIT === $pageName
+                ? 'Le slug ne se modifie pas : le changer casserait les liens partagés vers le filtre du catalogue.'
+                : 'Adresse du filtre du catalogue (minuscules, chiffres et tirets). Laissez vide pour le calculer depuis le nom.');
+        if (Crud::PAGE_EDIT === $pageName) {
+            $slug->setFormTypeOption('disabled', true);
+        }
+        yield $slug;
+
+        yield ChoiceField::new('forme', 'Forme')
+            ->setChoices(array_combine(
+                array_map(static fn (FormeDePiano $f): string => $f->libelle(), FormeDePiano::cases()),
+                FormeDePiano::cases(),
+            ))
+            ->renderAsBadges()
+            ->setHelp('Détermine le son des pianos de cette catégorie.');
 
         yield Field::new('languesSansTraduction', 'Traductions manquantes')
             ->onlyOnIndex()

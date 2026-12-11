@@ -1,12 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'catalogue.titre_onglet'|trans }}{% endblock %}
+{% block title %}{% if categorie %}{{ 'catalogue.titre_onglet_categorie'|trans({categorie: categorie|nom_traduit}) }}{% else %}{{ 'catalogue.titre_onglet'|trans }}{% endif %}{% endblock %}
 
 {% block body %}
     <div class="intro">
-        <h1>{{ 'catalogue.titre'|trans }}</h1>
-        <p class="intro__lede">{{ 'catalogue.intro'|trans }}</p>
+        {% if categorie %}
+            <h1 lang="{{ lang_du_nom(categorie) }}">{{ categorie|nom_traduit }}</h1>
+            <p class="intro__lede">{{ 'catalogue.intro_categorie'|trans({forme: categorie.forme.value}) }}</p>
+        {% else %}
+            <h1>{{ 'catalogue.titre'|trans }}</h1>
+            <p class="intro__lede">{{ 'catalogue.intro'|trans }}</p>
+        {% endif %}
     </div>
+
+    {% if categories|length > 1 %}
+        <nav class="filtre-categories" aria-label="{{ 'catalogue.filtre.libelle'|trans }}">
+            <ul role="list">
+                <li><a href="{{ path('app_catalogue') }}"{% if not categorie %} aria-current="page"{% endif %}>{{ 'catalogue.filtre.tous'|trans }}</a></li>
+                {% for c in categories %}
+                    <li><a href="{{ path('app_catalogue', {categorie: c.slug}) }}" lang="{{ lang_du_nom(c) }}"{% if categorie and categorie.id == c.id %} aria-current="page"{% endif %}>{{ c|nom_traduit }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
 
     {% if products|length > 0 %}
         <ul class="grid" role="list">
@@ -30,12 +46,12 @@
 
         {% if pageCount > 1 %}
             <nav class="pagination" aria-label="{{ 'catalogue.pagination'|trans }}">
-                {% if page > 1 %}<a rel="prev" href="{{ path('app_catalogue', {page: page - 1}) }}">&larr; {{ 'catalogue.precedent'|trans }}</a>{% endif %}
+                {% if page > 1 %}<a rel="prev" href="{{ path('app_catalogue', {page: page - 1, categorie: categorie ? categorie.slug : null}) }}">&larr; {{ 'catalogue.precedent'|trans }}</a>{% endif %}
                 <span>{{ 'pagination.page_sur'|trans({page: page, total: pageCount}) }}</span>
-                {% if page < pageCount %}<a rel="next" href="{{ path('app_catalogue', {page: page + 1}) }}">{{ 'catalogue.suivant'|trans }} &rarr;</a>{% endif %}
+                {% if page < pageCount %}<a rel="next" href="{{ path('app_catalogue', {page: page + 1, categorie: categorie ? categorie.slug : null}) }}">{{ 'catalogue.suivant'|trans }} &rarr;</a>{% endif %}
             </nav>
         {% endif %}
     {% else %}
-        <p>{{ 'catalogue.aucun_piano'|trans }}</p>
+        <p>{{ (categorie ? 'catalogue.aucun_piano_categorie' : 'catalogue.aucun_piano')|trans }}</p>
     {% endif %}
 {% endblock %}

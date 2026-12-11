@@ -6,6 +6,7 @@ namespace App\Demo;
 
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Enum\FormeDePiano;
 use App\Enum\Langue;
 use App\Repository\CategoryRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,10 +27,14 @@ class InstallateurDeDemo
 
     public function installer(): ResultatInstallationDeDemo
     {
-        $categorie = $this->categories->findOneBy(['name' => CatalogueDeDemo::CATEGORIE]);
+        $categorie = $this->categories->findOneBySlug(CatalogueDeDemo::CATEGORIE_SLUG)
+            ?? $this->categories->findOneBy(['name' => CatalogueDeDemo::CATEGORIE]);
         $categoriesCreees = 0;
         if (null === $categorie) {
-            $categorie = (new Category())->setName(CatalogueDeDemo::CATEGORIE);
+            $categorie = (new Category())
+                ->setName(CatalogueDeDemo::CATEGORIE)
+                ->setSlug(CatalogueDeDemo::CATEGORIE_SLUG)
+                ->setForme(FormeDePiano::Queue);
             $this->entityManager->persist($categorie);
             $categoriesCreees = 1;
         }

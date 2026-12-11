@@ -8,6 +8,7 @@ use App\DataFixtures\GardeEnvironnement;
 use App\Demo\CatalogueDeDemo;
 use App\Demo\IdentifiantDeDemo;
 use App\Demo\ProductImageGenerator;
+use App\Enum\FormeDePiano;
 use App\Enum\Langue;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
@@ -62,6 +63,8 @@ final class AppStory extends Story
         // Une seule catégorie.
         $category = CategoryFactory::createOne([
             'name' => CatalogueDeDemo::CATEGORIE,
+            'slug' => CatalogueDeDemo::CATEGORIE_SLUG,
+            'forme' => FormeDePiano::Queue,
             'nameEn' => CatalogueDeDemo::categorie(Langue::Anglais),
             'nameJa' => CatalogueDeDemo::categorie(Langue::Japonais),
         ]);
