@@ -184,7 +184,7 @@ final class ComplementsDeLangueTest extends WebTestCase
         $texte = $crawler->filter('body')->text();
 
         self::assertDoesNotMatchRegularExpression('/[\x{3040}-\x{30FF}\x{4E00}-\x{9FFF}]/u', $texte, 'Aucun caractère japonais hors du sélecteur.');
-        foreach (['Add to cart', 'Shopping cart', 'Log in', 'Sign up', 'Legal notice', 'Cart'] as $anglais) {
+        foreach (['Add to basket', 'Basket', 'Log in', 'Sign up', 'Legal notice', 'Privacy policy'] as $anglais) {
             self::assertStringNotContainsString($anglais, $texte, 'Texte anglais inattendu : '.$anglais);
         }
     }

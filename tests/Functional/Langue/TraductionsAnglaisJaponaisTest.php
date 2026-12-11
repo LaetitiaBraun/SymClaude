@@ -27,9 +27,9 @@ final class TraductionsAnglaisJaponaisTest extends WebTestCase
     {
         yield 'accueil en' => ['/en/', 'en', 'Our grand pianos'];
         yield 'accueil ja' => ['/ja/', 'ja', 'グランドピアノのご紹介'];
-        yield 'panier en' => ['/en/panier', 'en', 'Your cart is empty.'];
+        yield 'panier en' => ['/en/panier', 'en', 'Your basket is empty.'];
         yield 'panier ja' => ['/ja/panier', 'ja', 'カートは空です。'];
-        yield 'connexion en' => ['/en/connexion', 'en', 'Forgot your password?'];
+        yield 'connexion en' => ['/en/connexion', 'en', 'Forgotten your password?'];
         yield 'connexion ja' => ['/ja/connexion', 'ja', 'パスワードをお忘れですか？'];
         yield 'accueil fr' => ['/', 'fr', 'Nos pianos à queue'];
     }
