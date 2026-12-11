@@ -80,7 +80,7 @@ final readonly class PianoDeDemo
                 $this->finition,
             ),
             Langue::Anglais => \sprintf(
-                '%s, %d cm, %s finish. A carefully crafted instrument, with its action regulated in the workshop and delivered tuned. 5-year warranty.',
+                '%s, %d cm, %s finish. A carefully crafted instrument: action regulated in our workshop, delivered tuned. 5-year warranty.',
                 $typeEn,
                 $this->longueurCm,
                 $finitionEn,
