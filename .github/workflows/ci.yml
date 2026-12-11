@@ -121,8 +121,30 @@ jobs:
         run: composer cs
 
       # --- Audit des paquets JavaScript (l'audit Composer est fait avant l'installation) ---
+      # importmap:audit interroge https://api.github.com/advisories : sans jeton, 60 requêtes par heure et par IP,
+      # partagées entre les runners (échecs intermittents en 403/429). Le jeton du workflow (lecture seule) est
+      # envoyé à cette seule API par App\HttpClient\JetonApiGithubHttpClient. Jusqu'à 3 essais si l'API ne répond
+      # pas ; une sortie JSON valide est le verdict de l'audit (vulnérabilité trouvée = échec immédiat, sans nouvel essai).
       - name: Audit des paquets de l'importmap
-        run: php bin/console importmap:audit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for essai in 1 2 3; do
+            if php bin/console importmap:audit --format=json > "$RUNNER_TEMP/audit.json" 2> "$RUNNER_TEMP/audit.err"; then
+              cat "$RUNNER_TEMP/audit.json"
+              exit 0
+            fi
+            if jq -e '.summary' "$RUNNER_TEMP/audit.json" > /dev/null 2>&1; then
+              echo "::error::Vulnérabilité trouvée dans les paquets de l'importmap."
+              php bin/console importmap:audit || true
+              exit 1
+            fi
+            echo "::warning::Audit de l'importmap indisponible (essai $essai sur 3) :"
+            cat "$RUNNER_TEMP/audit.err"
+            [ "$essai" -lt 3 ] && sleep 30
+          done
+          echo "::error::L'API d'audit de GitHub n'a pas répondu après 3 essais."
+          exit 1
 
       # --- Migrations sur base vierge (objectif de l'étape 13) ---
       - name: Créer la base de test (vierge)

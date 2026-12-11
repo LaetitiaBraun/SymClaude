@@ -19,7 +19,7 @@ Un nouveau push sur la même référence annule l'exécution en cours (`concurre
 | 3 | Lints | `lint:container`, `lint:twig templates/`, `lint:yaml config/ translations/`, `lint:translations`, puis `debug:translation en` et `debug:translation ja --only-missing` pour les domaines `messages` et `emails` (échec si une clé manque) |
 | 4 | Analyse statique | `cache:warmup --env=dev` puis `composer phpstan` |
 | 5 | Style | `composer cs` (simple vérification, rien n'est modifié) |
-| 6 | Audit des paquets JavaScript | `importmap:audit` |
+| 6 | Audit des paquets JavaScript | `importmap:audit --format=json`, avec jeton et nouvelles tentatives (voir ci-dessous) |
 | 7 | Migrations sur base vierge | `doctrine:database:create`, `doctrine:migrations:migrate -n`, `doctrine:schema:validate` (env `test`) |
 | 8 | Tests avec couverture | `bin/phpunit --coverage-text --coverage-clover var/coverage/clover.xml` |
 
@@ -40,6 +40,20 @@ Durée attendue : environ 10 à 15 minutes (la suite PHPUnit seule dure de 4 à 
 - **Valeurs jetables** : les valeurs de la CI (mot de passe root du service MariaDB, `APP_SECRET` de test) sont jetables : ne jamais les reprendre en préproduction ou en production.
 - Extension `pcov` : fournie par `coverage: pcov` (plus répétée dans `extensions:`).
 - Limiteurs de débit : cache sur disque, vidé par les tests, rien à configurer.
+
+## Audit des paquets de l'importmap
+
+`importmap:audit` interroge `https://api.github.com/advisories`. Sans jeton, l'API limite à **60 requêtes par heure et par adresse IP** ; les runners GitHub partagent leurs adresses, d'où des échecs intermittents (403 ou 429) sans rapport avec le code. Un échec ponctuel de ce type a été constaté le 2026-12-07 (push `88bd7a3`).
+
+Pour éviter cela, l'étape ne fait pas de réglage global :
+
+- le jeton du workflow (`github.token`, permissions `contents: read`) est passé en variable `GITHUB_TOKEN` **à cette seule étape** ;
+- le décorateur `App\HttpClient\JetonApiGithubHttpClient` (sur le client HTTP d'AssetMapper) ajoute `Authorization: Bearer` **uniquement** aux requêtes vers `https://api.github.com/` ;
+- hors CI (dev, test, production), la variable n'existe pas : le client est inchangé et aucun jeton n'est envoyé.
+
+Le script de l'étape fait jusqu'à **3 essais espacés de 30 secondes** si l'API ne répond pas. Une sortie JSON valide (clé `summary`) est le verdict de l'audit : une vulnérabilité trouvée fait **échouer immédiatement**, sans nouvel essai.
+
+Si l'étape échoue avec « indisponible » après 3 essais, relancer l'exécution (voir « Relancer »). Si elle échoue sur une vulnérabilité, mettre à jour le paquet concerné ; ne pas désactiver l'étape.
 
 ## Jobs d'image (ADR 0009)
 
