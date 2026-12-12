@@ -165,23 +165,25 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 **Agents :** `architecte` → `dev-symfony` → `testeur` → `verificateur` (+ `redacteur-docs`)
 
 - [x] ADR 0010 : conception de l'internationalisation (Symfony Translation) — acceptée le 2026-12-08 (toutes les recommandations du § 9 retenues).
-- [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0010 § 6, chacun `dev-symfony` → `testeur` → `verificateur`) :
+- [x] Mise en œuvre, tests et documentation (lots de l'ADR 0010 § 6, chacun `dev-symfony` → `testeur` → `verificateur`), faits du 2026-12-08 au 2026-12-10 ; PR #23 fusionnée dans `main` le 2026-12-11 :
   - [x] Lot 1 — Socle de langue : `enabled_locales`, enum `Langue`, routes localisées (`/en/`, `/ja/`, admin et `/csp-rapport` exclus), route Live localisée, `access_control` (regex par préfixe, `RegleLangueTest`) et `LimitesDeDemoSubscriber` (inchangé : `_route` est canonique, ADR 0010 amendement 1) sous chaque préfixe, `<html lang>`, sélecteur, `hreflang`, locale des pages d'erreur ; puis `auditeur-securite`. Fait le 2026-12-08 (707 tests verts).
   - [x] Lot 2 — Extraction du français : clés (`messages`, `validators`, `emails`), gabarits, flashes, exceptions en `TranslatableMessage`, `OrderStatus` traduisible, valeurs Stimulus ; test `AucunTexteEnDurTest`.
   - [x] Lot 3 — Anglais et japonais : fichiers `en`/`ja`, typographie japonaise, filtre `prix` et dates par langue (`twig/intl-extra`), noms de notes ; `TraductionsCompletesTest`, `lint:translations` et `debug:translation --only-missing` (aussi en CI).
   - [x] Lot 4 — Contenu et commandes : migration (colonnes `*_en`/`*_ja`, `customer_order.locale`), snapshot dans la langue de la commande, onglets EasyAdmin, démo traduite, emails de commande par `LocaleSwitcher`.
   - [x] Lot 5 — Pages légales et détection : gabarits légaux par langue, cookie `langue`, redirection de l'accueil selon `Accept-Language`, documentation (`redacteur-docs`).
+- [ ] Contrôle dans le navigateur par l'utilisatrice : sélecteur de langue, CSP, polices japonaises, onglets EasyAdmin.
 
 ## Étape 15 — Pianos droits et filtre par catégorie
 
 **Agents :** `architecte` → `dev-symfony` → `migrations` → `testeur` → `verificateur` (+ `redacteur-docs`)
 
 - [x] [ADR 0011](docs/architecture/decisions/0011-pianos-droits-et-filtre-par-categorie.md) : pianos droits, filtre par catégorie, image et son du piano droit, démo — acceptée le 2026-12-11 (toutes les recommandations du § 12 retenues).
-- [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0011 § 11, chacun suivi de `verificateur` ; pas d'audit de sécurité obligatoire) :
-  - [ ] Lot 1 — Catégorie et filtre : enum `FormeDePiano`, `Category::$forme` et `$slug` (migration, slug `pianos-a-queue` sur la catégorie existante), filtre `/?categorie=<slug>` validé par `CatalogueQuery` (inconnu → 404, sans piano actif → 200 avec message), liens simples avec `aria-current` masqués s'il n'y a qu'une catégorie, `LangueExtension` (paramètre `categorie` gardé), textes généralisés fr/en/ja (titre « Maison Clavier — Pianos à queue et pianos droits », texte alternatif « Piano {nom} »), lien de retour vers la catégorie sur la fiche, forme et slug (verrouillé en modification) dans le back-office des catégories ; `dev-symfony` → `migrations` → `testeur`.
-  - [ ] Lot 2 — Image du piano droit : empreintes de non-régression des pianos à queue relevées **avant** l'extraction du code commun, `DessinPianoDroit`, paramètre `forme` de `generate()` ; contrôle visuel par l'utilisatrice.
-  - [ ] Lot 3 — Son : `VoixDePiano` (bornes et défaut par forme), fonction Twig, `piano.js` (résonance plus courte, attaque plus directe), survol et clavier jouable ; écoute par l'utilisatrice.
-  - [ ] Lot 4 — Démo et documentation : 12 pianos droits (rangs 12 à 23, UUID des pianos à queue figés par test), deuxième catégorie, `InstallateurDeDemo`, `AppStory`, rechargement de la démo en dev ; puis `redacteur-docs` (schéma, vue d'ensemble, `vps-preprod.md` : relancer `app:demo:installer`).
+- [x] Mise en œuvre, tests et documentation (lots de l'ADR 0011 § 11, chacun suivi de `verificateur` ; pas d'audit de sécurité obligatoire), faits les 2026-12-11 et 2026-12-12 ; PR #26 fusionnée dans `main` le 2026-12-12 (991 tests verts, CI verte, image GHCR publiée) :
+  - [x] Lot 1 — Catégorie et filtre : enum `FormeDePiano`, `Category::$forme` et `$slug` (migration, slug `pianos-a-queue` sur la catégorie existante), filtre `/?categorie=<slug>` validé par `CatalogueQuery` (inconnu → 404, sans piano actif → 200 avec message), liens simples avec `aria-current` masqués s'il n'y a qu'une catégorie, `LangueExtension` (paramètre `categorie` gardé), textes généralisés fr/en/ja (titre « Maison Clavier — Pianos à queue et pianos droits », texte alternatif « Piano {nom} »), lien de retour vers la catégorie sur la fiche, forme et slug (verrouillé en modification) dans le back-office des catégories ; `dev-symfony` → `migrations` → `testeur`. Fait le 2026-12-11.
+  - [x] Lot 2 — Image du piano droit : empreintes de non-régression des pianos à queue relevées **avant** l'extraction du code commun, `DessinPianoDroit`, paramètre `forme` de `generate()` ; contrôle visuel par l'utilisatrice. Fait et validé le 2026-12-12.
+  - [x] Lot 3 — Son : `VoixDePiano` (bornes et défaut par forme), fonction Twig, `piano.js` (résonance plus courte, attaque plus directe), survol et clavier jouable ; écoute par l'utilisatrice. Fait le 2026-12-12.
+  - [x] Lot 4 — Démo et documentation : 12 pianos droits (rangs 12 à 23, UUID des pianos à queue figés par test), deuxième catégorie, `InstallateurDeDemo`, `AppStory`, rechargement de la démo en dev ; puis `redacteur-docs` (schéma, vue d'ensemble, `vps-preprod.md` : relancer `app:demo:installer`). Fait le 2026-12-12 ; nelmio/security-bundle 3.9.1 au passage (avis du 2026-12-08).
+- [ ] Contrôle visuel et écoute des pianos droits, relecture de l'anglais des nouveaux textes — par l'utilisatrice ; en préproduction, `app:demo:installer` après le déploiement.
 
 ## Plus tard
 
