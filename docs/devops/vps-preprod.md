@@ -310,11 +310,13 @@ export COMPOSE_ENV_FILES=/srv/maison-clavier/deploiement.env
 
 Compose lit sinon `.env` (absent) et ne trouve pas `compose.yaml` (absent sur le serveur) : d'où `-f compose.prod.yaml` dans chaque commande.
 
-**Catalogue de démonstration** (catégorie « Pianos à queue » et 12 pianos avec images, **aucun compte**, idempotent) :
+**Catalogue de démonstration** (catégories « Pianos à queue » et « Pianos droits », 24 pianos avec images, **aucun compte**, idempotent) :
 
 ```bash
 docker compose -f compose.prod.yaml exec php php bin/console app:demo:installer
 ```
+
+Sur une préproduction déjà installée, après le déploiement de la version qui ajoute les pianos droits (migration `Version20261211103448`, qui donne à la catégorie existante la forme `queue` et le slug `pianos-a-queue`), lancer la même commande : elle crée la catégorie « Pianos droits » et ses 12 pianos. Les pianos déjà présents ne sont pas modifiés.
 
 **Premier administrateur** (rôle `ROLE_ADMIN`, email marqué vérifié) : le mot de passe est généré et **affiché une seule fois** ; le noter dans un gestionnaire de mots de passe. Remplacer `<email-admin>` par l'adresse de l'exploitante.
 

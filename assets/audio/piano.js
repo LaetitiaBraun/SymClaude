@@ -132,17 +132,38 @@ function chaineDeSortie() {
     return sortie;
 }
 
-/** Profil sonore d'un piano de `longueurCm` centimètres (borné) : registre, résonance, richesse. */
-function profil(longueurCm) {
-    const l = Math.min(310, Math.max(140, Number(longueurCm) || 212));
+/*
+ * Piano droit (ADR 0011 § 5) : la cote est la hauteur H (100 à 140 cm). Elle donne une longueur
+ * équivalente de 140 à 200 cm (registre et partiels), un son plus court et plus direct.
+ * Valeurs à régler à l'oreille.
+ */
+const DROIT_HAUTEUR_MIN = 100;
+const DROIT_HAUTEUR_MAX = 140;
+const DROIT_LONGUEUR_EQUIVALENTE_MIN = 140;
+const DROIT_LONGUEUR_EQUIVALENTE_ETENDUE = 60;
+const DROIT_FACTEUR_DECLIN = 0.75;
+const DROIT_AFFAIBLISSEMENT_EN_MOINS = 0.15; // retranché de l'exposant : harmoniques un peu plus présentes
+
+/** Profil sonore d'un piano de cote `cote` cm (bornée) et de forme `forme` : registre, résonance, richesse. */
+function profil(cote, forme = 'queue') {
+    const droit = forme === 'droit';
+    let l;
+    if (droit) {
+        const h = Number(cote) || 120;
+        const hauteur = Math.min(1, Math.max(0, (h - DROIT_HAUTEUR_MIN) / (DROIT_HAUTEUR_MAX - DROIT_HAUTEUR_MIN)));
+        l = DROIT_LONGUEUR_EQUIVALENTE_MIN + DROIT_LONGUEUR_EQUIVALENTE_ETENDUE * hauteur;
+    } else {
+        l = Math.min(310, Math.max(140, Number(cote) || 212));
+    }
     const t = (l - 140) / 170; // 0 = crapaud, 1 = grand queue
     return {
         l,
         t,
         fondamentale: 130.81 * 2 ** ((280 - l) / 130),
-        declin: 3 + t * 3, // s
+        declin: (3 + t * 3) * (droit ? DROIT_FACTEUR_DECLIN : 1), // s
         nbPartiels: 4 + Math.round(t * 2),
-        affaiblissement: 2.2 - t * 0.5, // harmoniques discrètes : son rond
+        // harmoniques discrètes : son rond
+        affaiblissement: 2.2 - t * 0.5 - (droit ? DROIT_AFFAIBLISSEMENT_EN_MOINS : 0),
     };
 }
 
@@ -214,17 +235,17 @@ function creerCorde(destination, f0, t0, p, {
 }
 
 /**
- * Joue un accord égrené d'un piano de `longueurCm` centimètres : plus il est long, plus c'est
+ * Joue un accord égrené d'un piano de cote `cote` cm et de forme `forme` (`queue` ou `droit`) : plus il est long, plus c'est
  * grave, résonant et riche en harmoniques graves. Attaque feutrée, son qui s'assombrit en
  * résonant, deux cordes légèrement désaccordées par note.
  */
-export function jouerArpege(longueurCm) {
+export function jouerArpege(cote, forme = 'queue') {
     if (!estActif() || !contexte || contexte.state !== 'running') {
         return;
     }
     couper();
 
-    const p = profil(longueurCm);
+    const p = profil(cote, forme);
     const accord = ACCORDS[Math.round(p.l) % ACCORDS.length];
     const ecart = 0.15; // s entre deux notes
     const debut = contexte.currentTime + 0.02;
@@ -275,17 +296,17 @@ const NOTE_MUETTE = { relacher() {} };
 const voixActives = []; // notes non étouffées, de la plus ancienne à la plus récente
 
 /**
- * Joue une note de `frequence` Hz sur un piano de `longueurCm` cm ; elle résonne jusqu'à
+ * Joue une note de `frequence` Hz sur un piano de cote `cote` cm et de forme `forme` ; elle résonne jusqu'à
  * `relacher(amortissement)` (étouffoir : extinction en `amortissement` secondes, 0,3 par défaut)
  * ou, à défaut, jusqu'à la fin de sa résonance naturelle. Doit être appelée pendant un geste.
  */
-export function jouerNote(frequence, longueurCm, { velocite = 0.8 } = {}) {
+export function jouerNote(frequence, cote, { velocite = 0.8, forme = 'queue' } = {}) {
     const f0 = Number(frequence);
     if (!(f0 > 0) || !debloquer()) {
         return NOTE_MUETTE;
     }
 
-    const p = profil(longueurCm);
+    const p = profil(cote, forme);
     const v = Math.min(1, Math.max(0.05, Number(velocite) || 0.8));
     const t0 = contexte.currentTime + 0.005;
     // Les graves résonnent plus longtemps que les aigus.

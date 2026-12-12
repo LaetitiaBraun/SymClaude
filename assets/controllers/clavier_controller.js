@@ -58,6 +58,7 @@ export default class extends Controller {
     static targets = ['bouton', 'libelle', 'touche', 'etiquette', 'lettre', 'pedale', 'defilement'];
     static values = {
         longueur: { type: Number, default: 212 },
+        forme: { type: String, default: 'queue' },
         libelleActive: String,
         libelleInactive: String,
         libelleMaj: String,
@@ -255,7 +256,7 @@ export default class extends Controller {
         }
         const midi = Number(touche.dataset.note);
         const frequence = 440 * 2 ** ((midi - 69) / 12);
-        const note = jouerNote(frequence, this.longueurValue, { velocite: VELOCITE });
+        const note = jouerNote(frequence, this.longueurValue, { velocite: VELOCITE, forme: this.formeValue });
         touche.classList.add('is-active');
         this.tenues.set(id, { note, touche });
     }

@@ -23,7 +23,7 @@
     'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP',
     'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL'] %}
 
-<section class="clavier" aria-labelledby="clavier-titre" data-controller="clavier" data-clavier-longueur-value="{{ longueur_piano(product) }}"
+<section class="clavier" aria-labelledby="clavier-titre" data-controller="clavier" data-clavier-longueur-value="{{ longueur_piano(product) }}" data-clavier-forme-value="{{ forme_piano(product) }}"
          data-clavier-notes-value="{{ noms|json_encode }}"
          data-clavier-libelle-active-value="{{ 'clavier.active'|trans }}" data-clavier-libelle-inactive-value="{{ 'clavier.activer'|trans }}"
          data-clavier-libelle-maj-value="{{ 'clavier.maj'|trans }}">

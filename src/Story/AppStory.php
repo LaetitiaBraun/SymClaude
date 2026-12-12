@@ -8,7 +8,6 @@ use App\DataFixtures\GardeEnvironnement;
 use App\Demo\CatalogueDeDemo;
 use App\Demo\IdentifiantDeDemo;
 use App\Demo\ProductImageGenerator;
-use App\Enum\FormeDePiano;
 use App\Enum\Langue;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
@@ -32,7 +31,7 @@ use function Zenstruck\Foundry\force;
  * Identifiants : ceux des pianos et des commandes de client1 sont déterministes (`IdentifiantDeDemo`), pour que
  * les adresses `/piano/{uuid}` et `/compte/commandes/{uuid}` survivent aux rechargements.
  *
- * Contenu : noms et descriptions des pianos et nom de la catégorie en français, anglais et japonais (ADR 0010).
+ * Contenu : noms et descriptions des pianos et noms des catégories en français, anglais et japonais (ADR 0010).
  * Commandes de démo : client1 en a quatre (en attente de paiement, payée, expédiée, annulée), client2 aucune
  * (historique vide), toutes en français (`locale` par défaut). Elles sont créées par `OrderFactory` : lignes par `Order::addItem()`, statuts par le
  * workflow `order_process`, jamais posés directement. Le stock des produits n'est volontairement pas
@@ -60,14 +59,18 @@ final class AppStory extends Story
             $this->purgeGeneratedImages();
         }
 
-        // Une seule catégorie.
-        $category = CategoryFactory::createOne([
-            'name' => CatalogueDeDemo::CATEGORIE,
-            'slug' => CatalogueDeDemo::CATEGORIE_SLUG,
-            'forme' => FormeDePiano::Queue,
-            'nameEn' => CatalogueDeDemo::categorie(Langue::Anglais),
-            'nameJa' => CatalogueDeDemo::categorie(Langue::Japonais),
-        ]);
+        // Deux catégories : pianos à queue et pianos droits.
+        /** @var array<string, \App\Entity\Category> $categories indexées par slug */
+        $categories = [];
+        foreach (CatalogueDeDemo::categories() as $demo) {
+            $categories[$demo->slug] = CategoryFactory::createOne([
+                'name' => $demo->nom,
+                'slug' => $demo->slug,
+                'forme' => $demo->forme,
+                'nameEn' => $demo->nom(Langue::Anglais),
+                'nameJa' => $demo->nom(Langue::Japonais),
+            ]);
+        }
 
         /** @var array<string, \App\Entity\Product> $produits indexés par nom */
         $produits = [];
@@ -84,11 +87,11 @@ final class AppStory extends Story
                 'priceInCents' => $piano->prixEnCentimes,
                 'stock' => $piano->stock,
                 'active' => $piano->actif,
-                'category' => $category,
+                'category' => $categories[CatalogueDeDemo::slugDeLaForme($piano->forme)],
             ];
             if ($withImages) {
                 // Vich copie ce fichier temporaire dans public/uploads/products/ au flush.
-                $attributes['imageFile'] = $this->imageGenerator->generate($piano->longueurCm, $piano->finition);
+                $attributes['imageFile'] = $this->imageGenerator->generate($piano->coteCm, $piano->finition, $piano->forme);
             }
             $produits[$piano->nom] = ProductFactory::createOne($attributes);
         }

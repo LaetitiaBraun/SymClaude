@@ -9,7 +9,8 @@ use App\Entity\Product;
 use Twig\Attribute\AsTwigFunction;
 
 /**
- * Expose `longueur_piano(product)` aux gabarits : longueur en cm pour la synthèse sonore.
+ * Expose `longueur_piano(product)` aux gabarits : cote en cm pour la synthèse sonore (bornée selon la forme),
+ * et `forme_piano(product)` : forme (`queue` ou `droit`) de la catégorie.
  */
 final class VoixDePianoExtension
 {
@@ -21,5 +22,11 @@ final class VoixDePianoExtension
     public function longueur(Product $product): int
     {
         return $this->voixDePiano->longueurEnCm($product);
+    }
+
+    #[AsTwigFunction('forme_piano')]
+    public function forme(Product $product): string
+    {
+        return $product->getCategory()->getForme()->value;
     }
 }

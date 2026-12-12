@@ -6,7 +6,6 @@ namespace App\Demo;
 
 use App\Entity\Category;
 use App\Entity\Product;
-use App\Enum\FormeDePiano;
 use App\Enum\Langue;
 use App\Repository\CategoryRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,23 +26,28 @@ class InstallateurDeDemo
 
     public function installer(): ResultatInstallationDeDemo
     {
-        $categorie = $this->categories->findOneBySlug(CatalogueDeDemo::CATEGORIE_SLUG)
-            ?? $this->categories->findOneBy(['name' => CatalogueDeDemo::CATEGORIE]);
         $categoriesCreees = 0;
-        if (null === $categorie) {
-            $categorie = (new Category())
-                ->setName(CatalogueDeDemo::CATEGORIE)
-                ->setSlug(CatalogueDeDemo::CATEGORIE_SLUG)
-                ->setForme(FormeDePiano::Queue);
-            $this->entityManager->persist($categorie);
-            $categoriesCreees = 1;
-        }
-        // Complète seulement les traductions vides (catégorie installée avant l'étape 14) : jamais d'écrasement.
-        if (null === $categorie->getNameEn()) {
-            $categorie->setNameEn(CatalogueDeDemo::categorie(Langue::Anglais));
-        }
-        if (null === $categorie->getNameJa()) {
-            $categorie->setNameJa(CatalogueDeDemo::categorie(Langue::Japonais));
+        /** @var array<string, Category> $parSlug catégories retrouvées ou créées, indexées par slug de démo */
+        $parSlug = [];
+        foreach (CatalogueDeDemo::categories() as $demo) {
+            $categorie = $this->categories->findOneBySlug($demo->slug)
+                ?? $this->categories->findOneBy(['name' => $demo->nom]);
+            if (null === $categorie) {
+                $categorie = (new Category())
+                    ->setName($demo->nom)
+                    ->setSlug($demo->slug)
+                    ->setForme($demo->forme);
+                $this->entityManager->persist($categorie);
+                ++$categoriesCreees;
+            }
+            // Complète seulement les traductions vides : jamais d'écrasement ; slug et forme existants non réécrits.
+            if (null === $categorie->getNameEn()) {
+                $categorie->setNameEn($demo->nom(Langue::Anglais));
+            }
+            if (null === $categorie->getNameJa()) {
+                $categorie->setNameJa($demo->nom(Langue::Japonais));
+            }
+            $parSlug[$demo->slug] = $categorie;
         }
 
         $pianosCrees = 0;
@@ -56,6 +60,7 @@ class InstallateurDeDemo
                 continue;
             }
 
+            $categorie = $parSlug[CatalogueDeDemo::slugDeLaForme($piano->forme)];
             $produit = (new Product())
                 ->setName($piano->nom)
                 ->setNameEn($piano->nom(Langue::Anglais))
@@ -68,7 +73,7 @@ class InstallateurDeDemo
                 ->setActive($piano->actif)
                 ->setCategory($categorie)
                 // Vich copie ce fichier temporaire dans public/uploads/products/ au flush.
-                ->setImageFile($this->imageGenerator->generate($piano->longueurCm, $piano->finition));
+                ->setImageFile($this->imageGenerator->generate($piano->coteCm, $piano->finition, $piano->forme));
             $this->forcerIdentifiant($produit, $piano);
             $this->entityManager->persist($produit);
             ++$pianosCrees;
