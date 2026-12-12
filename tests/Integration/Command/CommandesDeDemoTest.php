@@ -46,10 +46,10 @@ final class CommandesDeDemoTest extends KernelTestCase
 
         $em = $this->entityManager();
         $em->clear();
-        self::assertSame(1, $em->getRepository(Category::class)->count([]), 'Une seule catégorie.');
-        self::assertSame(12, $em->getRepository(Product::class)->count([]), 'Douze pianos après deux passages.');
+        self::assertSame(2, $em->getRepository(Category::class)->count([]), 'Deux catégories.');
+        self::assertSame(24, $em->getRepository(Product::class)->count([]), 'Vingt-quatre pianos après deux passages.');
         self::assertSame(0, $em->getRepository(User::class)->count([]), 'Aucun compte ne doit être créé.');
-        self::assertSame(CatalogueDeDemo::CATEGORIE, $em->getRepository(Category::class)->findAll()[0]->getName());
+        self::assertSame(CatalogueDeDemo::CATEGORIE, $em->getRepository(Category::class)->findOneBy(['slug' => CatalogueDeDemo::CATEGORIE_SLUG])?->getName());
 
         foreach (CatalogueDeDemo::pianos() as $piano) {
             $produit = $em->find(Product::class, $piano->id());
@@ -105,7 +105,7 @@ final class CommandesDeDemoTest extends KernelTestCase
         $apres = array_map(static fn (Product $p): ?string => $p->getImageFilename(), $em->getRepository(Product::class)->findAll());
 
         self::assertEqualsCanonicalizing($avant, $apres, 'Aucune image supplémentaire au second passage.');
-        self::assertStringContainsString('0 piano(s) créé(s), 12 déjà présent(s)', (string) preg_replace('/\\s+/', ' ', $sortie));
+        self::assertStringContainsString('0 piano(s) créé(s), 24 déjà présent(s)', (string) preg_replace('/\\s+/', ' ', $sortie));
     }
 
     #[Test]
@@ -128,7 +128,7 @@ final class CommandesDeDemoTest extends KernelTestCase
         }
         self::assertSame($demo->stock, $em->find(Product::class, $demo->id())?->getStock());
         self::assertSame(0, $em->find(Product::class, $autre->getId())?->getStock(), 'Le piano du back-office n\'est pas touché.');
-        // 12 pianos de démo, dont 3 à stock initial 0 (non modifiés par l'UPDATE).
+        // 24 pianos de démo, dont 4 à stock initial 0 (non modifiés par l'UPDATE).
         $attendu = \count(array_filter(CatalogueDeDemo::pianos(), static fn ($p): bool => $p->stock > 0));
         self::assertStringContainsString(\sprintf('%d ligne(s) modifiée(s)', $attendu), (string) preg_replace('/\\s+/', ' ', $sortie));
     }
@@ -136,7 +136,7 @@ final class CommandesDeDemoTest extends KernelTestCase
     #[Test]
     public function le_catalogue_ne_contient_que_des_prix_en_entiers_positifs(): void
     {
-        self::assertCount(12, CatalogueDeDemo::pianos());
+        self::assertCount(24, CatalogueDeDemo::pianos());
         foreach (CatalogueDeDemo::pianos() as $piano) {
             self::assertGreaterThan(0, $piano->prixEnCentimes);
         }

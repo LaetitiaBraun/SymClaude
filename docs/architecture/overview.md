@@ -57,7 +57,7 @@ flowchart LR
 | PHP | `>= 8.5` (`composer.json`), image `php:8.5-fpm` | Langage. `declare(strict_types=1);` dans chaque fichier PHP | En place |
 | Symfony (framework, console, etc.) | 7.4 LTS, `symfony/framework-bundle` v7.4.24 (lock) | Squelette `--webapp` | En place |
 | Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (6 entités) |
-| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (4 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13), `Version20261210095330` (traductions des pianos et catégories, `customer_order.locale`, étape 14)) |
+| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (5 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13), `Version20261210095330` (traductions des pianos et catégories, `customer_order.locale`, étape 14), `Version20261211103448` (`category.forme` et `category.slug`, étape 15)) |
 | AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
 | Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
 | UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
@@ -95,8 +95,8 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | Chemin | Contenu | État |
 |--------|---------|------|
 | `src/Kernel.php` | Noyau Symfony | En place |
-| `src/Controller/CatalogueController.php` | Catalogue public : `app_catalogue` (`/`, liste paginée des produits actifs, tri par nom) et `app_piano_detail` (`/piano/{uuid}`, 404 si inactif) | En place (étape 6) |
-| `src/Dto/CatalogueQuery.php` | DTO `readonly` validé du paramètre `page` (`#[MapQueryString]`) | En place (étape 6) |
+| `src/Controller/CatalogueController.php` | Catalogue public : `app_catalogue` (`/`, liste paginée des produits actifs, tri par nom, filtre `?categorie=<slug>` à l'étape 15) et `app_piano_detail` (`/piano/{uuid}`, 404 si inactif) | En place (étapes 6 et 15) |
+| `src/Dto/CatalogueQuery.php` | DTO `readonly` validé des paramètres `page` et `categorie` (slug, `#[MapQueryString]`) | En place (étapes 6 et 15) |
 | `src/Twig/PriceExtension.php` | Filtre Twig `prix` : centimes → « 16 500,00 € », calcul entier, sans float | En place (étape 6) |
 | `src/Service/CartService.php` | Panier en session (`RequestStack`, clé `panier`, contenu `[uuid => int]`), empreinte `getEmpreinte()`, voir §6.1 | En place (étapes 8 et 9) |
 | `src/Cart/CartLine.php` | Ligne de panier calculée à la lecture (`product`, `quantity`, `lineTotalInCents`), `final readonly` | En place (étape 8) |
@@ -133,11 +133,12 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `config/packages/rate_limiter.yaml` | Limiteurs `inscription`, `mot_de_passe_oublie`, `verification_email` | En place (étape 7) |
 | `config/packages/workflow.yaml` | Machine à états `order_process` (voir §6.2) | En place (étape 9) |
 | `src/Entity/` | 6 entités : `Category`, `Order`, `OrderItem`, `Product`, `ResetPasswordRequest`, `User` | En place (étapes 4, 7 et 9) |
-| `src/Repository/` | 5 repositories Doctrine : `CategoryRepository`, `OrderRepository` (`findForUserPaginated()` pour l'historique, `findLatestForUser()` pour « Mon compte », étape 9), `ProductRepository` (dont `findActiveByIds`, étape 8), `ResetPasswordRequestRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étapes 4, 7, 8 et 9) |
+| `src/Repository/` | 5 repositories Doctrine : `CategoryRepository` (`findOneBySlug()` et `findAvecPianosActifs()`, étape 15), `OrderRepository` (`findForUserPaginated()` pour l'historique, `findLatestForUser()` pour « Mon compte », étape 9), `ProductRepository` (dont `findActiveByIds`, étape 8, et `findActivePaginated()` filtrable par catégorie, étape 15), `ResetPasswordRequestRepository`, `UserRepository`. Aucun pour `OrderItem` | En place (étapes 4, 7, 8 et 9) |
+| `src/Enum/FormeDePiano.php` | `BackedEnum` `queue` (piano à queue) et `droit` (piano droit) : forme des pianos d'une catégorie, pilote l'image de démo et le son (ADR 0011) | En place (étape 15) |
 | `src/Enum/OrderStatus.php` | `BackedEnum` des états de commande (`cart` à `refunded`), méthode `label()` en français pour l'affichage | En place (étapes 4 et 9) |
 | `src/DataFixtures/AppFixtures.php`, `GardeEnvironnement.php` | Fixtures Doctrine (dev et test seulement) : `AppFixtures` charge `AppStory` ; `GardeEnvironnement` refuse tout autre environnement | En place |
-| `src/Story/AppStory.php` | Story Foundry de démo (catégorie « Pianos à queue », 12 pianos du catalogue `App\Demo\CatalogueDeDemo`, admin + 2 clients, 4 commandes de démo pour un client) | En place (étapes 5, 9 et 13) |
-| `src/Demo/` | Démonstration, hors `DataFixtures` (dépendances GD et Vich seulement, donc présentes en production) : `CatalogueDeDemo` (12 pianos, prix en centimes `int`), `InstallateurDeDemo` (`app:demo:installer`, idempotent, sans compte), `ReinitialisationStockDeDemo` (remise à niveau des seuls pianos de démo), `ProductImageGenerator`, `PianoCamera`, `PianoCanvas` (images GD), `IdentifiantDeDemo` (UUIDv7 déterministes) | En place (étape 13, ADR 0009 § 7) |
+| `src/Story/AppStory.php` | Story Foundry de démo (deux catégories, « Pianos à queue » et « Pianos droits », 24 pianos du catalogue `App\Demo\CatalogueDeDemo`, admin + 2 clients, 4 commandes de démo pour un client) | En place (étapes 5, 9 et 13) |
+| `src/Demo/` | Démonstration, hors `DataFixtures` (dépendances GD et Vich seulement, donc présentes en production) : `CatalogueDeDemo` (deux catégories, 24 pianos : rangs 0 à 11 à queue, 12 à 23 droits ; prix en centimes `int`), `CategorieDeDemo`, `DessinCommun`, `DessinPianoDroit` (étape 15), `InstallateurDeDemo` (`app:demo:installer`, idempotent, sans compte), `ReinitialisationStockDeDemo` (remise à niveau des seuls pianos de démo), `ProductImageGenerator`, `PianoCamera`, `PianoCanvas` (images GD), `IdentifiantDeDemo` (UUIDv7 déterministes) | En place (étape 13, ADR 0009 § 7) |
 | `src/Command/` | `app:demo:installer`, `app:demo:reinitialiser-stock` (cron horaire), `app:admin:creer <email> [--aleatoire]` (mot de passe saisi masqué, ou généré et affiché une fois), `app:comptes:purger-non-confirmes [--jours=7] [--dry-run]` (cron 4 h 30) | En place (étape 13) |
 | `src/Service/QuotaDemoService.php`, `src/Exception/QuotaDemoDepasseException.php` | Quota de la démo : 3 exemplaires payés par compte sur 24 h glissantes (`customer_order.paid_at`), vérifié à la commande (`CheckoutService`) et au paiement (`OrderPaidSubscriber`, sous verrou du compte) | En place (étape 13) |
 | `src/EventSubscriber/LimitesDeDemoSubscriber.php`, `NonIndexationDemoSubscriber.php` | Limites par compte (validation de commande et actions de paiement, réponse 429) ; en-tête `X-Robots-Tag: noindex, nofollow` | En place (étape 13) |
@@ -162,8 +163,8 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `src/Dto/Admin/` | `ActionAdminData` (jeton CSRF des actions) et `AjustementStockData` (variation signée) | En place (étape 11) |
 | `src/Enum/ResultatAdministrationCompte.php` | Issue d'une action sur un compte (effectuée, déjà dans cet état, email non vérifié, auto-rétrogradation, dernier administrateur) | En place (étape 11) |
 | `templates/admin/` (`dashboard`, `confirmation`, `field/`), `templates/bundles/EasyAdminBundle/flash_messages.html.twig` | Tableau de bord, page de confirmation des actions sensibles, surcharge des messages flash (texte échappé) | En place (étape 11) |
-| `src/Catalogue/VoixDePiano.php`, `src/Twig/VoixDePianoExtension.php` | Longueur du piano (cm) pour la synthèse sonore : première mention « NNN cm » de la description, bornée à 140-310 ; à défaut, valeur stable de 150 à 280 dérivée de l'identifiant. Fonction Twig `longueur_piano(product)` | En place (étape 12) |
-| `assets/audio/piano.js` | Synthèse Web Audio : accord égrené au survol, note tenue du clavier, réverbération générée. État « son » mémorisé (`localStorage`, clé `son`, coupé par défaut) et un seul `AudioContext` par page | En place (étape 12) |
+| `src/Catalogue/VoixDePiano.php`, `src/Twig/VoixDePianoExtension.php` | Longueur du piano (cm) pour la synthèse sonore : première mention « NNN cm » de la description, bornée à 140-310 pour un piano à queue, 100-140 pour un piano droit (forme de la catégorie) ; à défaut, valeur stable dérivée de l'identifiant. Fonctions Twig `longueur_piano(product)` et `forme_piano(product)` | En place (étapes 12 et 15) |
+| `assets/audio/piano.js` | Synthèse Web Audio : accord égrené au survol, note tenue du clavier, réverbération générée. Profil du piano droit (`forme` `droit` : déclin raccourci, harmoniques un peu plus présentes, étape 15). État « son » mémorisé (`localStorage`, clé `son`, coupé par défaut) et un seul `AudioContext` par page | En place (étape 12) |
 | `assets/controllers/son_controller.js`, `piano_son_controller.js` | Bouton « son » de l'en-tête (`son`) ; arpège au survol ou au focus des cartes du catalogue (`piano-son`, rien si le son est coupé ou si le clavier de la page est actif) | En place (étape 12) |
 | `assets/controllers/clavier_controller.js`, `templates/catalogue/_clavier.html.twig` | Clavier jouable de la page détail : 49 touches (Do 2 à Do 6), relié au clavier d'ordinateur par position physique (Maj = dièse, espace = pédale, Échap = arrêt), à la souris et au toucher | En place (étape 12) |
 | `src/Demo/PianoCamera.php`, `PianoCanvas.php` | Scène 3D de démo : caméra en perspective (plongée légère, trois quarts) et surface de dessin GD qui projette polygones, segments et boîtes en cm. Déplacées de `DataFixtures` vers `Demo` à l'étape 13 | En place (étapes 12 et 13) |
@@ -179,7 +180,7 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 - **En-tête** (`templates/base.html.twig`, `assets/styles/app.css`) : barre fine (`.fallboard`) avec le nom de la maison, la navigation, le bouton « son » et le bouton de mode, puis une fine bande de clavier décorative.
 - **Modes clair et sombre** : le mode du système s'applique par défaut ; le bouton lune/soleil pose `data-theme` sur `<html>` et mémorise le choix (`localStorage`, clé `theme`, `assets/controllers/theme_controller.js`). `public/js/theme-init.js` applique ce choix avant l'affichage. Les couleurs passent par `light-dark()`.
 - **Style** : coins arrondis (variables `--radius-*`), boutons en pilule. Palatino pour les titres et les prix, police système pour le texte. Pas de police distante.
-- **Images de démo** : piano à queue en perspective (trois quarts, couvercle relevé), dessiné avec GD par `ProductImageGenerator` (`src/Demo/`), sans texte ni téléchargement.
+- **Images de démo** : piano à queue en perspective (trois quarts, couvercle relevé), dessiné avec GD par `ProductImageGenerator` (`src/Demo/`), sans texte ni téléchargement. Piano droit dans le même style, couvercle fermé, dessiné par `DessinPianoDroit` (étape 15).
 
 ### Dossiers : statut des propositions
 
@@ -207,7 +208,7 @@ Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelet
 | `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat. Créé seulement par `Order::addItem()` | En place (étapes 4 et 9) |
 | `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe, `isVerified` (confirmation de l'email) | En place (étapes 4 et 7) |
 | `ResetPasswordRequest` (`reset_password_request`) | UUIDv7 | Demande de réinitialisation : sélecteur et jeton haché, expiration, compte lié (`CASCADE`) | En place (étape 7) |
-| `Category` (`category`) | UUIDv7 (ADR 0001) | Nom français unique, gérée dans le back-office (ADR 0004) ; noms anglais et japonais facultatifs (étape 14) | En place (étapes 4 et 14) |
+| `Category` (`category`) | UUIDv7 (ADR 0001) | Nom français unique, gérée dans le back-office (ADR 0004) ; noms anglais et japonais facultatifs (étape 14) ; `slug` unique, adresse du filtre, et `forme` (`queue` ou `droit`) (étape 15) | En place (étapes 4, 14 et 15) |
 
 Règles transverses :
 
@@ -427,7 +428,7 @@ Décision : [ADR 0007](decisions/0007-back-office.md).
 |-------|--------|------------------|---------|
 | Tableau de bord | `/admin` | `admin` | Nombre de commandes par statut, pianos actifs en rupture de stock |
 | Pianos | `/admin/pianos` | `admin_piano_` | Index, détail, création, édition. Pas de suppression (retrait par `active`, ADR 0004). Action « Ajuster le stock » |
-| Catégories | `/admin/categories` | `admin_categorie_` | Création, édition. Suppression refusée tant qu'un piano la référence |
+| Catégories | `/admin/categories` | `admin_categorie_` | Création, édition (nom, forme, slug verrouillé en modification : étape 15). Suppression refusée tant qu'un piano la référence |
 | Commandes | `/admin/commandes` | `admin_commande_` | Index filtrable par statut, détail (lignes lues dans le snapshot). Pas de création, d'édition ni de suppression |
 | Comptes | `/admin/comptes` | `admin_compte_` | Index, détail. Pas de création, de mot de passe ni de suppression |
 
@@ -494,6 +495,21 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 - **Traductions et relecture** : anglais et japonais rédigés par Claude ; la relecture de l'anglais par l'éditrice est prévue. **Le japonais n'a pas été relu par un locuteur natif** (mention dans le pied de page japonais et dans le `README.md`).
 - **Noms des notes du clavier** : adaptés à chaque langue (Do Ré Mi, C D E, ド レ ミ ; clés `clavier.notes.0` à `11`), numérotation d'octave inchangée.
 
+### 6.9 Catégories, pianos droits et filtre du catalogue (en place, étape 15, ADR 0011)
+
+- **Forme** : `Category.forme` (`App\Enum\FormeDePiano`, `queue` ou `droit`, défaut `queue`). Elle choisit le dessin de démo et le profil sonore. La cote de la description (« NNN cm ») est la longueur d'un piano à queue et la hauteur d'un piano droit.
+- **Slug** : `Category.slug`, unique. Posé à la création (calculé depuis le nom français si le champ est vide), verrouillé en modification dans le back-office : un renommage ne change jamais le lien.
+- **Filtre** : `/?categorie=<slug>`, aussi sous `/en/` et `/ja/`.
+  - Sans paramètre : tous les pianos actifs, 12 par page.
+  - Slug mal formé ou inconnu : 404.
+  - Catégorie sans piano actif : 200 avec le message « aucun piano dans cette catégorie ».
+  - La pagination est calculée sur la liste filtrée et garde le filtre.
+  - Le filtre n'est affiché que s'il y a au moins deux catégories avec un piano actif. Il est fait de liens simples (`aria-current` sur l'entrée courante), sans JavaScript.
+- **Langue** : `categorie` fait partie des paramètres conservés par le sélecteur de langue (liste blanche de `LangueExtension`, avec `page`).
+- **Fiche** : lien de retour vers la catégorie du piano.
+- **Démo** : deux catégories, `pianos-a-queue` et `pianos-droits`, 24 pianos (rangs 0 à 11 à queue, 12 à 23 droits). Les identifiants des pianos à queue restent inchangés ; ceux des pianos droits sont déterministes (`IdentifiantDeDemo`).
+- **Installation sur une base existante** : `app:demo:installer` est idempotent. Il crée la catégorie « Pianos droits » et ses 12 pianos, sans modifier les pianos déjà présents (seules leurs traductions vides sont complétées).
+
 ## 7. Règles et conventions transverses
 
 - **`declare(strict_types=1);`** en tête de chaque fichier PHP. Exception : les fichiers régénérés automatiquement par Symfony, comme `config/reference.php`, qui perdent toute modification manuelle.
@@ -545,6 +561,7 @@ Source : `PLAN.md`.
 | 12 | Qualité, sécurité et documentation (CSP par nonce, en Report-Only à cette étape puis bloquante à l'étape 13, garde des fixtures, inscription à réponse neutre, son et clavier des pianos, documentation) | En place (2026-12-04 ; PHPStan niveau 6, PHP-CS-Fixer, pcov) |
 | 13 | CI GitHub Actions et préproduction VPS (ADR 0009) | CI et image GHCR en place ; stack de préproduction, scripts et procédure prêts (`docs/devops/vps-preprod.md`) ; **VPS et domaine : à venir** |
 | 14 | Traduction en anglais et japonais (ADR 0010 acceptée le 2026-12-08, cinq lots : socle de langue, extraction du français, anglais et japonais, contenu et commandes, pages légales et détection) | En place (lots 1 à 5) |
+| 15 | Pianos droits et filtre par catégorie (ADR 0011 acceptée le 2026-12-11 : catégorie et filtre, image 3D, son, démo à deux catégories) | En place (lots 1 à 4) ; contrôle visuel par l'utilisatrice à faire |
 
 ## 9. Documents liés
 

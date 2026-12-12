@@ -11,7 +11,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'app:demo:installer', description: 'Installe le catalogue de démo (1 catégorie, 12 pianos avec images), sans aucun compte. Idempotente.')]
+#[AsCommand(name: 'app:demo:installer', description: 'Installe le catalogue de démo (2 catégories, 24 pianos avec images), sans aucun compte. Idempotente.')]
 final class InstallerDemoCommand extends Command
 {
     public function __construct(private readonly InstallateurDeDemo $installateur)

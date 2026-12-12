@@ -37,13 +37,12 @@ final class AppStoryTest extends KernelTestCase
         AppStory::load();
     }
 
-    public function testLaStoryCreeUneSeuleCategorie(): void
+    public function testLaStoryCreeLesDeuxCategories(): void
     {
-        self::assertCount(1, CategoryFactory::repository(), 'Une seule catégorie doit exister.');
+        self::assertCount(2, CategoryFactory::repository(), 'Deux catégories doivent exister.');
 
-        /** @var Category $categorie */
-        $categorie = CategoryFactory::first();
-        self::assertSame('Pianos à queue', $categorie->getName(), 'La catégorie doit s\'appeler « Pianos à queue ».');
+        self::assertSame('Pianos à queue', CategoryFactory::findBy(['slug' => 'pianos-a-queue'])[0]->getName());
+        self::assertSame('Pianos droits', CategoryFactory::findBy(['slug' => 'pianos-droits'])[0]->getName());
     }
 
     public function testLaStoryCreeLesProduitsAttendus(): void
@@ -51,16 +50,16 @@ final class AppStoryTest extends KernelTestCase
         /** @var list<Product> $produits */
         $produits = ProductFactory::all();
 
-        self::assertCount(12, $produits, 'Douze produits sont attendus.');
-        self::assertCount(1, ProductFactory::findBy(['active' => false]), 'Un produit inactif est attendu.');
+        self::assertCount(24, $produits, 'Vingt-quatre produits sont attendus.');
+        self::assertCount(2, ProductFactory::findBy(['active' => false]), 'Deux produits inactifs sont attendus (un par catégorie).');
         self::assertGreaterThanOrEqual(1, \count(ProductFactory::findBy(['stock' => 0])), 'Au moins un produit doit être en rupture.');
 
         foreach ($produits as $produit) {
-            self::assertGreaterThanOrEqual(1_500_000, $produit->getPriceInCents(), 'Prix minimal : 15 000 € (en centimes).');
+            self::assertGreaterThanOrEqual(390_000, $produit->getPriceInCents(), 'Prix minimal : 3 900 € (en centimes).');
             self::assertLessThanOrEqual(18_000_000, $produit->getPriceInCents(), 'Prix maximal : 180 000 € (en centimes).');
             self::assertGreaterThanOrEqual(0, $produit->getStock());
-            self::assertLessThanOrEqual(5, $produit->getStock());
-            self::assertSame('Pianos à queue', $produit->getCategory()?->getName());
+            self::assertLessThanOrEqual(6, $produit->getStock());
+            self::assertContains($produit->getCategory()?->getSlug(), ['pianos-a-queue', 'pianos-droits']);
         }
     }
 
@@ -98,10 +97,10 @@ final class AppStoryTest extends KernelTestCase
     }
 
     #[Test]
-    public function lesDouzeProduitsOntLesUuidV7DeterministesDeLUtilitaire(): void
+    public function lesProduitsOntLesUuidV7DeterministesDeLUtilitaire(): void
     {
         $produits = ProductFactory::all();
-        self::assertCount(12, $produits);
+        self::assertCount(24, $produits);
         foreach ($produits as $produit) {
             self::assertSame(7, (int) $produit->getId()->toRfc4122()[14], \sprintf('UUIDv7 attendu pour « %s ».', $produit->getName()));
         }
@@ -177,10 +176,14 @@ final class AppStoryTest extends KernelTestCase
     #[Test]
     public function lesPianosEtLaCategorieDeDemoSontTraduitsEnAnglaisEtEnJaponais(): void
     {
-        /** @var Category $categorie */
-        $categorie = CategoryFactory::first();
-        self::assertSame('Grand pianos', $categorie->getNameEn());
-        self::assertSame('グランドピアノ', $categorie->getNameJa());
+        /** @var Category $queue */
+        $queue = CategoryFactory::findBy(['slug' => 'pianos-a-queue'])[0];
+        self::assertSame('Grand pianos', $queue->getNameEn());
+        self::assertSame('グランドピアノ', $queue->getNameJa());
+        /** @var Category $droits */
+        $droits = CategoryFactory::findBy(['slug' => 'pianos-droits'])[0];
+        self::assertSame('Upright pianos', $droits->getNameEn());
+        self::assertSame('アップライトピアノ', $droits->getNameJa());
 
         foreach (ProductFactory::all() as $produit) {
             self::assertNotSame('', trim((string) $produit->getNameEn()), 'Nom anglais de '.$produit->getName());
@@ -199,5 +202,24 @@ final class AppStoryTest extends KernelTestCase
         foreach ($commandes as $commande) {
             self::assertSame(\App\Enum\Langue::Francais, $commande->getLocale());
         }
+    }
+
+    #[Test]
+    public function chaqueCategorieCompteDouzePianosDeLaBonneFormeEtLeRangVingtTroisEstInactif(): void
+    {
+        /** @var Category $queue */
+        $queue = CategoryFactory::findBy(['slug' => 'pianos-a-queue'])[0];
+        /** @var Category $droits */
+        $droits = CategoryFactory::findBy(['slug' => 'pianos-droits'])[0];
+
+        self::assertSame(\App\Enum\FormeDePiano::Queue, $queue->getForme());
+        self::assertSame(\App\Enum\FormeDePiano::Droit, $droits->getForme());
+        self::assertCount(12, ProductFactory::findBy(['category' => $queue]), '12 pianos à queue.');
+        self::assertCount(12, ProductFactory::findBy(['category' => $droits]), '12 pianos droits.');
+
+        $dernier = \App\Demo\CatalogueDeDemo::pianos()[23];
+        $produit = ProductFactory::find($dernier->id());
+        self::assertFalse($produit->isActive(), 'Le piano du rang 23 est inactif.');
+        self::assertSame($droits->getId()->toRfc4122(), $produit->getCategory()?->getId()->toRfc4122());
     }
 }

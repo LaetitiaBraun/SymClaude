@@ -2,7 +2,7 @@
 
 [Retour à l'accueil](../../README.md)
 
-Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) et `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
+Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) , `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14) et `Version20261211103448.php` (`category.forme` et `category.slug`, étape 15), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
 
 Décisions associées (ADR) :
 
@@ -13,6 +13,7 @@ Décisions associées (ADR) :
 - [0005 — Propriétés `readonly` des entités et hydratation Doctrine](decisions/0005-readonly-et-hydratation-doctrine.md)
 - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md) (proposée : aucune modification de schéma avec l'option recommandée)
 - [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md) (colonnes de traduction et `customer_order.locale`, migration `Version20261210095330`)
+- [0011 — Pianos droits et filtre par catégorie](decisions/0011-pianos-droits-et-filtre-par-categorie.md) (`category.forme` et `category.slug`, migration `Version20261211103448`)
 
 ## 1. Conventions transverses
 
@@ -55,8 +56,10 @@ Classement des pianos, géré dans le back-office (décision de l'utilisatrice d
 | `name` | `name` | `string(100)` | `VARCHAR(100)` | non | **Unique** (`UNIQ_CATEGORY_NAME`), `NotBlank`, `Length(max: 100)`, `UniqueEntity` |
 | `nameEn` | `name_en` | `string(100)` | `VARCHAR(100)` | oui | Nom anglais, facultatif, sans unicité. Repli sur `name` (ADR 0010 § 2). Migration `Version20261210095330`. |
 | `nameJa` | `name_ja` | `string(100)` | `VARCHAR(100)` | oui | Nom japonais, facultatif, sans unicité. Repli sur `name`. |
+| `forme` | `forme` | `string(16)` + `enumType: FormeDePiano` | `VARCHAR(16)` | non | Défaut `queue`. Valeurs : `queue` (piano à queue) et `droit` (piano droit), enum `App\Enum\FormeDePiano`. Pilote l'image de démo et le son. Migration `Version20261211103448` (étape 15, ADR 0011 § 3). |
+| `slug` | `slug` | `string(100)` | `VARCHAR(100)` | non | **Unique** (`UNIQ_CATEGORY_SLUG`). Adresse du filtre du catalogue (`/?categorie=<slug>`). Minuscules ASCII, chiffres et tirets (`Regex`). Posé à la création (calculé depuis le nom français si vide), verrouillé en modification dans le back-office : il ne change pas au renommage. Migration `Version20261211103448` (étape 15, ADR 0011 § 1) : les catégories existantes reçoivent un slug calculé depuis leur nom. |
 
-Pas de slug ni d'ordre d'affichage : les URL du catalogue utilisent l'UUID (étape 6) et aucun besoin de tri manuel n'est exprimé. Ajout possible plus tard par migration.
+Pas d'ordre d'affichage : aucun besoin de tri manuel n'est exprimé. Les fiches produit utilisent toujours l'UUID du piano.
 
 ### 2.3 `Product` — table `product`
 
@@ -182,6 +185,7 @@ Les relations inverses non listées (`Category.products`, `User.orders`) ne sont
 | `app_user` | `UNIQ_APP_USER_EMAIL` | `email` | unique | Identifiant de connexion |
 | `reset_password_request` | `IDX_RESET_PASSWORD_SELECTOR` | `selector` | index | Recherche de la demande à partir du jeton |
 | `category` | `UNIQ_CATEGORY_NAME` | `name` | unique | Pas de doublon dans le back-office |
+| `category` | `UNIQ_CATEGORY_SLUG` | `slug` | unique | Adresse stable du filtre du catalogue (étape 15) |
 | `customer_order` | `IDX_CUSTOMER_ORDER_STATUS` | `status` | index | Filtres du back-office et traitements par état |
 | `order_item` | `UNIQ_ORDER_ITEM_ORDER_PRODUCT` | `order_id`, `product_id` | unique | Un produit par ligne et par commande |
 | toutes | index de clé étrangère | `category_id`, `user_id`, `order_id`, `product_id` | index | Créés automatiquement |
@@ -221,6 +225,8 @@ erDiagram
         varchar100 name UK
         varchar100 name_en "nullable"
         varchar100 name_ja "nullable"
+        varchar100 slug UK
+        varchar16 forme "queue ou droit"
     }
     PRODUCT {
         binary16 id PK "UUIDv7"
@@ -258,6 +264,8 @@ erDiagram
         int quantity
     }
 ```
+
+Étape 15 (ADR 0011) : `category.forme` (défaut `queue`, donc les catégories existantes restent des pianos à queue) et `category.slug` (unique, `NOT NULL` après remplissage par la migration). Aucune autre table ni colonne touchée. La migration ajoute les colonnes avant de les rendre obligatoires : pas de réécriture de données hors slug.
 
 Étape 14 (ADR 0010) : aucun index ni contrainte nouvelle. Les colonnes de traduction sont nullables et sans unicité ; `customer_order.locale` a un défaut `'fr'`, donc la migration ne réécrit aucune donnée existante et reste compatible avec une bascule (ADR 0009). Le français (`name`, `description`) reste la seule source obligatoire.
 

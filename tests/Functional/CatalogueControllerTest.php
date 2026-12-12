@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Controller\CatalogueController;
+use App\Enum\FormeDePiano;
 use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -244,5 +245,44 @@ final class CatalogueControllerTest extends WebTestCase
         self::assertSelectorTextContains('.clavier__aide', 'pavé numérique');
         self::assertSelectorTextContains('.clavier__aide', "s'il y en a une");
         self::assertSelectorNotExists('[data-controller~="piano-son"]', 'Pas de son au survol sur la page détail (choix de l\'utilisatrice) : on y joue au clavier.');
+    }
+
+    #[Test]
+    public function leCatalogueExposeLaFormeEtLaCoteDesPianosDroitsEtAQueue(): void
+    {
+        $client = static::createClient();
+        $queue = CategoryFactory::createOne(['forme' => FormeDePiano::Queue, 'slug' => 'a-queue']);
+        $droit = CategoryFactory::createOne(['forme' => FormeDePiano::Droit, 'slug' => 'droits']);
+        ProductFactory::createOne(['name' => 'Grand Son', 'category' => $queue, 'description' => 'Piano de 212 cm.']);
+        ProductFactory::createOne(['name' => 'Droit Son', 'category' => $droit, 'description' => 'Piano droit de 121 cm.']);
+
+        $client->request('GET', '/', [], [], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('li.card[data-piano-son-forme-value="queue"][data-piano-son-longueur-value="212"]', 'Le piano à queue expose la forme « queue » et sa cote.');
+        self::assertSelectorExists('li.card[data-piano-son-forme-value="droit"][data-piano-son-longueur-value="121"]', 'Le piano droit expose la forme « droit » et sa cote.');
+    }
+
+    #[Test]
+    #[DataProvider('formesProvider')]
+    public function leDetailExposeLaFormeEtLaCoteDuClavier(FormeDePiano $forme, string $description, string $cote): void
+    {
+        $client = static::createClient();
+        $categorie = CategoryFactory::createOne(['forme' => $forme, 'slug' => 'forme-test']);
+        $produit = ProductFactory::createOne(['category' => $categorie, 'description' => $description]);
+
+        $client->request('GET', '/piano/'.$produit->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(\sprintf('section.clavier[data-clavier-forme-value="%s"][data-clavier-longueur-value="%s"]', $forme->value, $cote));
+    }
+
+    /**
+     * @return iterable<string, array{FormeDePiano, string, string}>
+     */
+    public static function formesProvider(): iterable
+    {
+        yield 'piano à queue' => [FormeDePiano::Queue, 'Piano de 212 cm.', '212'];
+        yield 'piano droit' => [FormeDePiano::Droit, 'Piano droit de 121 cm.', '121'];
     }
 }
