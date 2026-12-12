@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Demo;
 
+use App\Enum\FormeDePiano;
 use Vich\UploaderBundle\FileAbstraction\ReplacingFile;
 
 /**
@@ -31,11 +32,6 @@ use Vich\UploaderBundle\FileAbstraction\ReplacingFile;
  */
 final class ProductImageGenerator
 {
-    private const WIDTH = 1200;
-    private const HEIGHT = 900;
-    /** Facteur de suréchantillonnage pour l'anticrénelage. */
-    private const SCALE = 3;
-
     /** Largeur de la caisse en cm : constante, comme sur un vrai piano. */
     private const CASE_WIDTH_CM = 152.0;
     /** Profondeur du clavier (touches et joues) devant la caisse, en cm. */
@@ -48,52 +44,40 @@ final class ProductImageGenerator
     // Hauteurs en cm.
     private const Z_RIM_BOTTOM = 70.0;
     private const Z_RIM_TOP = 98.0;
-    private const Z_KEYBED = 66.0;
-    private const Z_KEYS = 74.0;
     private const Z_SOUNDBOARD = 88.0;
     private const Z_PLATE = 90.0;
 
-    /** Lumière principale (direction horizontale, vers la source) et reflet dominant de la laque. */
-    private const LIGHT = [0.3, -0.95];
-    private const GLINT = [0.9, -0.42];
-
     /**
-     * Couleurs de caisse [ton moyen, ton éclairé] selon un mot-clé de la finition (premier trouvé).
-     *
-     * @var array<string, array{0: array{int, int, int}, 1: array{int, int, int}}>
+     * @param int          $coteCm Cote en cm : longueur de la caisse d'un piano à queue (148 à 280), hauteur d'un piano droit (100 à 140)
+     * @param string       $finish Finition (ex. : « noir laqué brillant », « acajou verni »)
+     * @param FormeDePiano $forme  Forme du piano : à queue (par défaut) ou droit
      */
-    private const FINISHES = [
-        'noir' => [[26, 24, 25], [82, 80, 90]],
-        'ébène' => [[26, 24, 25], [82, 80, 90]],
-        'ebene' => [[26, 24, 25], [82, 80, 90]],
-        'noyer' => [[104, 68, 42], [176, 128, 88]],
-        'acajou' => [[124, 44, 30], [196, 98, 72]],
-        'palissandre' => [[72, 36, 46], [136, 82, 98]],
-        'blanc' => [[226, 222, 212], [255, 255, 252]],
-    ];
-
-    /**
-     * @param int    $lengthCm Longueur de la caisse en cm (148 à 280)
-     * @param string $finish   Finition (ex. : « noir laqué brillant », « acajou verni »)
-     */
-    public function generate(int $lengthCm, string $finish): ReplacingFile
+    public function generate(int $coteCm, string $finish, FormeDePiano $forme = FormeDePiano::Queue): ReplacingFile
     {
-        $length = (float) max(100, min(320, $lengthCm));
-        $colors = $this->finishColors($finish);
+        $colors = DessinCommun::finishColors($finish);
+        $big = DessinCommun::createBigImage();
 
-        $width = self::WIDTH * self::SCALE;
-        $height = self::HEIGHT * self::SCALE;
-        $big = imagecreatetruecolor($width, $height);
-        if (false === $big) {
-            throw new \RuntimeException('GD : impossible de créer l\'image.');
-        }
-        imagealphablending($big, true);
+        match ($forme) {
+            FormeDePiano::Queue => $this->drawGrandPiano($big, (float) max(100, min(320, $coteCm)), $colors),
+            FormeDePiano::Droit => (new DessinPianoDroit())->draw($big, (float) $coteCm, $colors),
+        };
+
+        return DessinCommun::encode($big);
+    }
+
+    /**
+     * @param array{0: array{int, int, int}, 1: array{int, int, int}} $colors
+     */
+    private function drawGrandPiano(\GdImage $big, float $length, array $colors): void
+    {
+        $width = DessinCommun::WIDTH * DessinCommun::SCALE;
+        $height = DessinCommun::HEIGHT * DessinCommun::SCALE;
 
         $camera = $this->fitCamera($length);
-        $canvas = new PianoCanvas($big, $camera, self::SCALE);
+        $canvas = new PianoCanvas($big, $camera, DessinCommun::SCALE);
         $plan = $this->casePlan($length);
 
-        $this->drawBackground($big, $width, $height);
+        DessinCommun::drawBackground($big, $width, $height);
         $this->drawFloorShadow($canvas, $plan, $length);
         $this->drawLegsAndLyre($canvas, $camera, $colors, $length);
         $this->drawLid($canvas, $plan, $colors, $length);
@@ -101,37 +85,9 @@ final class ProductImageGenerator
         $this->drawInterior($canvas, $plan, $length);
         $this->drawNearWalls($canvas, $camera, $plan, $colors);
         $this->drawFrontBoard($canvas, $plan, $colors);
-        $this->drawKeyboard($canvas, $colors);
+        DessinCommun::drawKeyboard($canvas, $colors, self::CASE_WIDTH_CM, self::KEYBED_CM, self::Z_RIM_TOP - 1.5);
         $this->drawMusicDesk($canvas, $colors);
         $this->drawLidStick($canvas, $plan, $length);
-
-        $image = imagecreatetruecolor(self::WIDTH, self::HEIGHT);
-        if (false === $image) {
-            throw new \RuntimeException('GD : impossible de créer l\'image.');
-        }
-        imagecopyresampled($image, $big, 0, 0, 0, 0, self::WIDTH, self::HEIGHT, $width, $height);
-
-        $path = sys_get_temp_dir().'/piano_'.bin2hex(random_bytes(6)).'.jpg';
-        if (!imagejpeg($image, $path, 88)) {
-            throw new \RuntimeException(\sprintf('GD : écriture impossible dans « %s ».', $path));
-        }
-
-        return new ReplacingFile($path, true, true, true);
-    }
-
-    /**
-     * @return array{0: array{int, int, int}, 1: array{int, int, int}}
-     */
-    private function finishColors(string $finish): array
-    {
-        $finish = mb_strtolower($finish);
-        foreach (self::FINISHES as $keyword => $colors) {
-            if (str_contains($finish, $keyword)) {
-                return $colors;
-            }
-        }
-
-        return self::FINISHES['noir'];
     }
 
     // ------------------------------------------------------------------------------------------
@@ -152,8 +108,8 @@ final class ProductImageGenerator
         $small = max(0.0, min(1.0, (274.0 - $length) / 126.0));
         $scale = min($this->fitScale($bounds), $referenceScale * (1.0 + 0.20 * $small));
 
-        $originX = self::WIDTH * self::SCALE / 2 - $scale * ($bounds[0] + $bounds[1]) / 2;
-        $originY = self::HEIGHT * self::SCALE * 0.52 - $scale * ($bounds[2] + $bounds[3]) / 2;
+        $originX = DessinCommun::WIDTH * DessinCommun::SCALE / 2 - $scale * ($bounds[0] + $bounds[1]) / 2;
+        $originY = DessinCommun::HEIGHT * DessinCommun::SCALE * 0.52 - $scale * ($bounds[2] + $bounds[3]) / 2;
 
         return new PianoCamera($scale, $originX, $originY, $reference);
     }
@@ -167,8 +123,8 @@ final class ProductImageGenerator
         $height = max(1.0, $bounds[3] - $bounds[2]);
 
         return min(
-            0.90 * self::WIDTH * self::SCALE / $width,
-            0.90 * self::HEIGHT * self::SCALE / $height,
+            0.90 * DessinCommun::WIDTH * DessinCommun::SCALE / $width,
+            0.90 * DessinCommun::HEIGHT * DessinCommun::SCALE / $height,
         );
     }
 
@@ -206,44 +162,6 @@ final class ProductImageGenerator
     // ------------------------------------------------------------------------------------------
 
     /**
-     * Fond de scène : mur sombre, sol plus clair, halo de projecteur. Calculé en petite taille puis agrandi
-     * (le dégradé est lisse, inutile de le calculer pixel par pixel en pleine résolution).
-     */
-    private function drawBackground(\GdImage $big, int $width, int $height): void
-    {
-        $w = 200;
-        $h = 150;
-        $small = imagecreatetruecolor($w, $h);
-        if (false === $small) {
-            throw new \RuntimeException('GD : impossible de créer l\'image.');
-        }
-
-        $horizon = 0.56;
-        for ($y = 0; $y < $h; ++$y) {
-            $v = $y / ($h - 1);
-            for ($x = 0; $x < $w; ++$x) {
-                $u = $x / ($w - 1);
-                $base = $v < $horizon
-                    ? $this->mix([9, 8, 13], [30, 26, 33], $v / $horizon)
-                    : $this->mix([30, 26, 30], [13, 11, 13], ($v - $horizon) / (1 - $horizon));
-                // Raccord doux entre le mur et le sol.
-                $base = $this->mix($base, [24, 21, 25], max(0.0, 1 - abs($v - $horizon) / 0.08) * 0.5);
-
-                // Halo du projecteur derrière le piano, puis flaque de lumière au sol.
-                $halo = exp(-((($u - 0.5) ** 2) / 0.10 + (($v - 0.40) ** 2) / 0.12));
-                $pool = exp(-((($u - 0.5) ** 2) / 0.16 + (($v - 0.78) ** 2) / 0.012));
-                $vignette = 1.0 - 0.55 * ((($u - 0.5) * 1.5) ** 2 + (($v - 0.5) * 1.2) ** 2);
-
-                $r = ($base[0] + 62 * $halo + 46 * $pool) * $vignette;
-                $g = ($base[1] + 52 * $halo + 38 * $pool) * $vignette;
-                $b = ($base[2] + 40 * $halo + 28 * $pool) * $vignette;
-                imagesetpixel($small, $x, $y, $this->pack($r, $g, $b));
-            }
-        }
-        imagecopyresampled($big, $small, 0, 0, 0, 0, $width, $height, $w, $h);
-    }
-
-    /**
      * Ombre douce sous le piano : l'emprise de la caisse au sol, agrandie en couches de plus en plus
      * transparentes, plus un point plus dense sous chaque pied.
      *
@@ -264,7 +182,7 @@ final class ProductImageGenerator
         foreach ($this->legPositions($length) as [$x, $y]) {
             for ($i = 0; $i < 4; ++$i) {
                 $r = 14.0 - 3.0 * $i;
-                $canvas->polygon($this->circle($x, $y, $r, 0.0, 14), [0, 0, 0], 112);
+                $canvas->polygon(DessinCommun::circle($x, $y, $r, 0.0, 14), [0, 0, 0], 112);
             }
         }
     }
@@ -289,7 +207,7 @@ final class ProductImageGenerator
     private function drawLegsAndLyre(PianoCanvas $canvas, PianoCamera $camera, array $colors, float $length): void
     {
         $w = self::CASE_WIDTH_CM;
-        $surface = fn (float $nx, float $ny, float $h): array => $this->lacquer($colors, $nx, $ny, $h);
+        $surface = static fn (float $nx, float $ny, float $h): array => DessinCommun::lacquer($colors, $nx, $ny, $h);
         $brass = static fn (float $nx, float $ny, float $h): array => [
             (int) (150 + 80 * max(0.0, $nx * 0.5 - $ny * 0.6) + 20 * $h),
             (int) (112 + 70 * max(0.0, $nx * 0.5 - $ny * 0.6) + 20 * $h),
@@ -311,17 +229,17 @@ final class ProductImageGenerator
         $midX = $w / 2;
         $legs[] = [
             -$midX * cos(deg2rad(38.0)) + (-18.0) * sin(deg2rad(38.0)),
-            function () use ($canvas, $surface, $midX, $colors): void {
-                $canvas->prism($midX - 12, -16.0, 14.0, self::Z_KEYBED + 2, 2.6, 2.6, 4, 45.0, $surface, 4);
-                $canvas->prism($midX + 12, -16.0, 14.0, self::Z_KEYBED + 2, 2.6, 2.6, 4, 45.0, $surface, 4);
-                $canvas->box($midX - 15, -19.0, 10.0, $midX + 15, -13.0, 16.0, fn (string $face): array => $this->lacquer(
+            static function () use ($canvas, $surface, $midX, $colors): void {
+                $canvas->prism($midX - 12, -16.0, 14.0, DessinCommun::Z_KEYBED + 2, 2.6, 2.6, 4, 45.0, $surface, 4);
+                $canvas->prism($midX + 12, -16.0, 14.0, DessinCommun::Z_KEYBED + 2, 2.6, 2.6, 4, 45.0, $surface, 4);
+                $canvas->box($midX - 15, -19.0, 10.0, $midX + 15, -13.0, 16.0, static fn (string $face): array => DessinCommun::lacquer(
                     $colors,
                     'x' === $face ? 1.0 : 0.0,
                     'y' === $face ? -1.0 : 0.0,
                     'z' === $face ? 1.0 : 0.5,
                 ), [226, 190, 110]);
                 foreach ([-8.0, 0.0, 8.0] as $dx) {
-                    $canvas->line([$midX + $dx, -16.0, 14.0], [$midX + $dx, -16.0, self::Z_KEYBED], [150, 118, 56], 1.2);
+                    $canvas->line([$midX + $dx, -16.0, 14.0], [$midX + $dx, -16.0, DessinCommun::Z_KEYBED], [150, 118, 56], 1.2);
                     $canvas->box($midX + $dx - 2.8, -34.0, 5.0, $midX + $dx + 2.8, -15.0, 7.4, static fn (string $face): array => match ($face) {
                         'z' => [236, 202, 118],
                         'y' => [140, 104, 44],
@@ -456,8 +374,8 @@ final class ProductImageGenerator
             $z0 = $bottom + (self::Z_RIM_TOP - $bottom) * $h0;
             $z1 = $bottom + (self::Z_RIM_TOP - $bottom) * $h1;
             $rgb = $inside
-                ? $this->mix($this->scaleColor($colors[0], 0.28), $this->scaleColor($colors[1], 0.5), 0.35 + 0.35 * $h0 + 0.1 * (0.5 + 0.5 * ($nx * self::LIGHT[0] + $ny * self::LIGHT[1])))
-                : $this->lacquer($colors, $nx, $ny, ($h0 + $h1) / 2);
+                ? DessinCommun::mix(DessinCommun::scaleColor($colors[0], 0.28), DessinCommun::scaleColor($colors[1], 0.5), 0.35 + 0.35 * $h0 + 0.1 * (0.5 + 0.5 * ($nx * DessinCommun::LIGHT[0] + $ny * DessinCommun::LIGHT[1])))
+                : DessinCommun::lacquer($colors, $nx, $ny, ($h0 + $h1) / 2);
             $canvas->polygon([[$a[0], $a[1], $z0], [$b[0], $b[1], $z0], [$b[0], $b[1], $z1], [$a[0], $a[1], $z1]], $rgb);
         }
     }
@@ -471,35 +389,8 @@ final class ProductImageGenerator
     private function drawRimTop(PianoCanvas $canvas, array $s, array $colors): void
     {
         $z = self::Z_RIM_TOP;
-        $top = $this->mix($colors[1], [255, 250, 240], 0.45);
+        $top = DessinCommun::mix($colors[1], [255, 250, 240], 0.45);
         $canvas->polygon([[$s['a'][0], $s['a'][1], $z], [$s['b'][0], $s['b'][1], $z], [$s['ib'][0], $s['ib'][1], $z], [$s['ia'][0], $s['ia'][1], $z]], $top);
-    }
-
-    /**
-     * Couleur de laque : ton selon l'orientation de la face, bande de reflet (boîte à lumière) vers les
-     * deux tiers de la hauteur, arête claire en haut, reflet du sol sombre en bas.
-     *
-     * @param array{0: array{int, int, int}, 1: array{int, int, int}} $colors
-     *
-     * @return array{int, int, int}
-     */
-    private function lacquer(array $colors, float $nx, float $ny, float $h): array
-    {
-        $light = max(-1.0, min(1.0, $nx * self::LIGHT[0] + $ny * self::LIGHT[1]));
-        $t = 0.5 + 0.5 * $light;
-        $t = max(0.0, min(1.0, $t * (0.82 + 0.3 * $h) - 0.1 * (1 - $h) ** 2));
-
-        $dark = $this->scaleColor($colors[0], 0.45);
-        $rgb = $t < 0.5
-            ? $this->mix($dark, $colors[0], $t * 2)
-            : $this->mix($colors[0], $colors[1], ($t - 0.5) * 2);
-
-        $glint = max(0.0, $nx * self::GLINT[0] + $ny * self::GLINT[1]) ** 6;
-        $band = exp(-((($h - 0.66) / 0.09) ** 2)) * (0.10 + 0.9 * $glint);
-        $edge = max(0.0, ($h - 0.9) / 0.1) * 0.5;
-        $rgb = $this->mix($rgb, [255, 250, 242], min(0.95, $band * 0.8 + $edge));
-
-        return $this->mix($rgb, [0, 0, 0], max(0.0, 0.2 - $h) / 0.2 * 0.35);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -539,14 +430,14 @@ final class ProductImageGenerator
             }
             $u = ($i + 0.5) / $bands;
             $t = 0.22 + 0.38 * $u;
-            $rgb = $t < 0.5 ? $this->mix($this->scaleColor($colors[0], 0.45), $colors[0], $t * 2) : $this->mix($colors[0], $colors[1], ($t - 0.5) * 2);
-            $rgb = $this->mix($rgb, [214, 168, 92], 0.14 * (1 - $u));
-            $rgb = $this->mix($rgb, [255, 250, 242], 0.62 * exp(-((($u - 0.68) / 0.07) ** 2)) + 0.18 * exp(-((($u - 0.3) / 0.05) ** 2)));
+            $rgb = $t < 0.5 ? DessinCommun::mix(DessinCommun::scaleColor($colors[0], 0.45), $colors[0], $t * 2) : DessinCommun::mix($colors[0], $colors[1], ($t - 0.5) * 2);
+            $rgb = DessinCommun::mix($rgb, [214, 168, 92], 0.14 * (1 - $u));
+            $rgb = DessinCommun::mix($rgb, [255, 250, 242], 0.62 * exp(-((($u - 0.68) / 0.07) ** 2)) + 0.18 * exp(-((($u - 0.3) / 0.05) ** 2)));
             $canvas->polygon(array_map(fn (array $p): array => $this->liftLidPoint($p[0], $p[1]), $piece), $rgb);
         }
 
         // Tranche du couvercle : liseré clair sur le pourtour, sauf le long de la charnière.
-        $edge = $this->mix($colors[1], [255, 250, 240], 0.55);
+        $edge = DessinCommun::mix($colors[1], [255, 250, 240], 0.55);
         $outline = array_map(fn (array $p): array => $this->liftLidPoint($p[0], $p[1]), $lid);
         for ($i = 0, $n = \count($outline); $i < $n; ++$i) {
             $a = $lid[$i];
@@ -604,8 +495,8 @@ final class ProductImageGenerator
                 continue;
             }
             $u = ($i + 0.5) / $bands;
-            $rgb = $this->mix([138, 100, 42], [232, 194, 104], 0.15 + 0.7 * $u);
-            $rgb = $this->mix($rgb, [255, 238, 176], 0.5 * exp(-((($u - 0.72) / 0.07) ** 2)));
+            $rgb = DessinCommun::mix([138, 100, 42], [232, 194, 104], 0.15 + 0.7 * $u);
+            $rgb = DessinCommun::mix($rgb, [255, 238, 176], 0.5 * exp(-((($u - 0.72) / 0.07) ** 2)));
             $canvas->polygon($this->lift($piece, self::Z_PLATE), $rgb);
         }
         $canvas->outline($this->lift($plate, self::Z_PLATE + 0.2), [255, 232, 160], 0.8);
@@ -629,8 +520,8 @@ final class ProductImageGenerator
                 if ($radius < 3.0) {
                     continue;
                 }
-                $canvas->polygon($this->circle($xa + ($xb - $xa) * $f, $mid, $radius, self::Z_PLATE + 0.5, 22), [104, 66, 36]);
-                $canvas->polygon($this->circle($xa + ($xb - $xa) * $f, $mid, $radius * 0.86, self::Z_PLATE + 0.55, 22), [140, 96, 56]);
+                $canvas->polygon(DessinCommun::circle($xa + ($xb - $xa) * $f, $mid, $radius, self::Z_PLATE + 0.5, 22), [104, 66, 36]);
+                $canvas->polygon(DessinCommun::circle($xa + ($xb - $xa) * $f, $mid, $radius * 0.86, self::Z_PLATE + 0.55, 22), [140, 96, 56]);
             }
         }
 
@@ -711,72 +602,12 @@ final class ProductImageGenerator
             $u = ($i + 0.5) / $bands;
             $t = 0.55 + 0.3 * $u;
             // $t reste dans [0,55 ; 0,85] : seul le dégradé de la couleur de base vers la seconde s'applique.
-            $rgb = $this->mix($colors[0], $colors[1], ($t - 0.5) * 2);
-            $rgb = $this->mix($rgb, [255, 250, 242], 0.5 * exp(-((($u - 0.6) / 0.09) ** 2)));
+            $rgb = DessinCommun::mix($colors[0], $colors[1], ($t - 0.5) * 2);
+            $rgb = DessinCommun::mix($rgb, [255, 250, 242], 0.5 * exp(-((($u - 0.6) / 0.09) ** 2)));
             $canvas->polygon($this->lift($piece, self::Z_RIM_TOP + 0.1), $rgb);
         }
-        $edge = $this->mix($colors[1], [255, 250, 240], 0.55);
+        $edge = DessinCommun::mix($colors[1], [255, 250, 240], 0.55);
         $canvas->line([0.0, self::FRONT_BOARD_CM, self::Z_RIM_TOP + 0.2], [$this->maxX($front, self::FRONT_BOARD_CM - 0.5), self::FRONT_BOARD_CM, self::Z_RIM_TOP + 0.2], $edge, 1.4);
-    }
-
-    /**
-     * Clavier : caisse du clavier, joue gauche, 52 touches blanches et 36 noires groupées par 2 et 3,
-     * feutre rouge, puis joue droite (plus proche de la caméra, elle recouvre le bout du clavier).
-     *
-     * @param array{0: array{int, int, int}, 1: array{int, int, int}} $colors
-     */
-    private function drawKeyboard(PianoCanvas $canvas, array $colors): void
-    {
-        $w = self::CASE_WIDTH_CM;
-        $depth = self::KEYBED_CM;
-        $cheek = 13.5;
-        $face = fn (float $light, float $h = 0.5): \Closure => fn (string $f): array => $this->lacquer(
-            $colors,
-            'x' === $f ? 1.0 : 0.0,
-            'y' === $f ? -1.0 : ('z' === $f ? 0.0 : 0.3),
-            'z' === $f ? 1.0 : $h,
-        );
-
-        // Caisse du clavier et joue gauche.
-        $canvas->box(0.0, -$depth, self::Z_KEYBED, $w, 0.0, self::Z_KEYS, $face(0.5, 0.4), $this->mix($colors[1], [255, 250, 240], 0.5));
-        $canvas->box(0.0, -$depth, self::Z_KEYBED, $cheek, -0.5, self::Z_RIM_TOP - 1.5, $face(0.5, 0.6), $this->mix($colors[1], [255, 250, 240], 0.5));
-
-        // Feutre rouge au pied de la planche de façade.
-        $canvas->box($cheek, -2.6, self::Z_KEYS, $w - $cheek, -0.3, self::Z_KEYS + 3.4, static fn (string $f): array => 'z' === $f ? [176, 30, 46] : [124, 18, 32]);
-
-        $keysLeft = $cheek;
-        $keysRight = $w - $cheek;
-        $keyWidth = ($keysRight - $keysLeft) / 52;
-        $front = -$depth + 1.5;
-        $back = -3.4;
-
-        // Touches blanches : un bloc d'ivoire, séparé par de fins traits.
-        $canvas->box($keysLeft, $front, self::Z_KEYS - 2.0, $keysRight, $back, self::Z_KEYS + 1.4, static fn (string $f): array => match ($f) {
-            'z' => [250, 246, 234],
-            'y' => [222, 216, 202],
-            default => [200, 194, 180],
-        });
-        for ($i = 1; $i < 52; ++$i) {
-            $x = $keysLeft + $i * $keyWidth;
-            $canvas->line([$x, $front, self::Z_KEYS + 1.4], [$x, $back, self::Z_KEYS + 1.4], [176, 168, 152], 0.8);
-            $canvas->line([$x, $front, self::Z_KEYS - 2.0], [$x, $front, self::Z_KEYS + 1.4], [170, 162, 146], 0.8);
-        }
-
-        // Touches noires après la, do, ré, fa, sol (la première touche blanche est un la).
-        for ($i = 0; $i < 51; ++$i) {
-            if (\in_array($i % 7, [1, 4], true)) {
-                continue;
-            }
-            $x = $keysLeft + ($i + 1) * $keyWidth;
-            $canvas->box($x - 0.7, $back - 10.0, self::Z_KEYS + 1.4, $x + 0.7, $back, self::Z_KEYS + 4.6, static fn (string $f): array => match ($f) {
-                'z' => [58, 54, 56],
-                'y' => [18, 16, 17],
-                default => [30, 27, 28],
-            }, [120, 116, 120]);
-        }
-
-        // Joue droite, côté des aigus.
-        $canvas->box($w - $cheek, -$depth, self::Z_KEYBED, $w, -0.5, self::Z_RIM_TOP - 1.5, $face(0.5, 0.6), $this->mix($colors[1], [255, 250, 240], 0.5));
     }
 
     /**
@@ -790,12 +621,12 @@ final class ProductImageGenerator
         $x0 = 34.0;
         $x1 = $w - 34.0;
         $z = self::Z_RIM_TOP;
-        $rgb = $this->mix($colors[0], $colors[1], 0.55);
-        $canvas->polygon([[$x0, 2.0, $z + 2], [$x1, 2.0, $z + 2], [$x1, 9.0, $z + 25], [$x0, 9.0, $z + 25]], $this->scaleColor($rgb, 0.8));
+        $rgb = DessinCommun::mix($colors[0], $colors[1], 0.55);
+        $canvas->polygon([[$x0, 2.0, $z + 2], [$x1, 2.0, $z + 2], [$x1, 9.0, $z + 25], [$x0, 9.0, $z + 25]], DessinCommun::scaleColor($rgb, 0.8));
         // Reflet vertical sur le panneau et arête haute.
-        $canvas->polygon([[$x0 + 40, 2.3, $z + 3], [$x0 + 48, 2.3, $z + 3], [$x0 + 48, 8.6, $z + 24], [$x0 + 40, 8.6, $z + 24]], $this->mix($rgb, [255, 250, 242], 0.25));
-        $canvas->line([$x0, 9.0, $z + 25], [$x1, 9.0, $z + 25], $this->mix($colors[1], [255, 250, 240], 0.6), 1.4);
-        $canvas->box($x0 - 1.5, 0.5, $z, $x1 + 1.5, 4.5, $z + 2.6, fn (string $f): array => $this->lacquer($colors, 0.3, -0.9, 'z' === $f ? 1.0 : 0.5), $this->mix($colors[1], [255, 250, 240], 0.6));
+        $canvas->polygon([[$x0 + 40, 2.3, $z + 3], [$x0 + 48, 2.3, $z + 3], [$x0 + 48, 8.6, $z + 24], [$x0 + 40, 8.6, $z + 24]], DessinCommun::mix($rgb, [255, 250, 242], 0.25));
+        $canvas->line([$x0, 9.0, $z + 25], [$x1, 9.0, $z + 25], DessinCommun::mix($colors[1], [255, 250, 240], 0.6), 1.4);
+        $canvas->box($x0 - 1.5, 0.5, $z, $x1 + 1.5, 4.5, $z + 2.6, static fn (string $f): array => DessinCommun::lacquer($colors, 0.3, -0.9, 'z' === $f ? 1.0 : 0.5), DessinCommun::mix($colors[1], [255, 250, 240], 0.6));
     }
 
     // ------------------------------------------------------------------------------------------
@@ -810,20 +641,6 @@ final class ProductImageGenerator
     private function lift(array $points, float $z): array
     {
         return array_map(static fn (array $p): array => [$p[0], $p[1], $z], $points);
-    }
-
-    /**
-     * @return list<array{float, float, float}>
-     */
-    private function circle(float $x, float $y, float $radius, float $z, int $steps): array
-    {
-        $points = [];
-        for ($i = 0; $i < $steps; ++$i) {
-            $a = 2 * \M_PI * $i / $steps;
-            $points[] = [$x + $radius * cos($a), $y + $radius * sin($a), $z];
-        }
-
-        return $points;
     }
 
     /**
@@ -987,40 +804,4 @@ final class ProductImageGenerator
     // ------------------------------------------------------------------------------------------
     // Couleurs
     // ------------------------------------------------------------------------------------------
-
-    /**
-     * @param array{int, int, int} $a
-     * @param array{int, int, int} $b
-     *
-     * @return array{int, int, int}
-     */
-    private function mix(array $a, array $b, float $t): array
-    {
-        $t = max(0.0, min(1.0, $t));
-
-        return [
-            (int) round($a[0] + ($b[0] - $a[0]) * $t),
-            (int) round($a[1] + ($b[1] - $a[1]) * $t),
-            (int) round($a[2] + ($b[2] - $a[2]) * $t),
-        ];
-    }
-
-    /**
-     * @param array{int, int, int} $rgb
-     *
-     * @return array{int, int, int}
-     */
-    private function scaleColor(array $rgb, float $factor): array
-    {
-        return [
-            (int) max(0, min(255, round($rgb[0] * $factor))),
-            (int) max(0, min(255, round($rgb[1] * $factor))),
-            (int) max(0, min(255, round($rgb[2] * $factor))),
-        ];
-    }
-
-    private function pack(float $r, float $g, float $b): int
-    {
-        return ((int) max(0, min(255, $r)) << 16) | ((int) max(0, min(255, $g)) << 8) | (int) max(0, min(255, $b));
-    }
 }
