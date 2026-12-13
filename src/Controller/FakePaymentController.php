@@ -6,10 +6,12 @@ namespace App\Controller;
 
 use App\Dto\ActionPaiementData;
 use App\Entity\Order;
+use App\Enum\MotifAnnulation;
 use App\Enum\PaymentOutcome;
 use App\Security\Voter\OrderVoter;
 use App\Service\OrderPaymentService;
 use App\Service\QuotaDemoService;
+use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use App\Workflow\OrderTransitioner;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -108,7 +110,7 @@ final class FakePaymentController extends AbstractController
             return $this->jetonInvalide($order);
         }
 
-        if ($this->transitioner->appliquer($order, OrderTransition::CANCEL)) {
+        if ($this->transitioner->appliquer($order, OrderTransition::CANCEL, [OrderContext::MOTIF_ANNULATION => MotifAnnulation::Cliente])) {
             $this->addFlash('info', $this->translator->trans('paiement.flash.abandonne'));
         } else {
             $this->addFlash('info', $this->translator->trans('paiement.flash.deja_traitee'));

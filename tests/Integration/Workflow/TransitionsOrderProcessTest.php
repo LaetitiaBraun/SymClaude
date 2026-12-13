@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Workflow;
 
 use App\Entity\Order;
+use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,11 +66,17 @@ final class TransitionsOrderProcessTest extends KernelTestCase
         return $commande;
     }
 
+    /** `cancel` exige un motif dans le contexte (ADR 0012 § 4). */
+    private function appliquer(Order $commande, string $transition): void
+    {
+        $this->workflow->apply($commande, $transition, OrderTransition::CANCEL === $transition ? [OrderContext::MOTIF_ANNULATION => MotifAnnulation::Administration] : []);
+    }
+
     private function commandeA(OrderStatus $etat): Order
     {
         $commande = $this->commandeAvecUneLigne();
         foreach (self::CHEMINS[$etat->value] as $transition) {
-            $this->workflow->apply($commande, $transition);
+            $this->appliquer($commande, $transition);
         }
         self::assertSame($etat, $commande->getStatus(), 'Préparation : état de départ inattendu.');
 
@@ -108,7 +116,7 @@ final class TransitionsOrderProcessTest extends KernelTestCase
         $commande = $this->commandeA($depart);
 
         self::assertTrue($this->workflow->can($commande, $transition), 'La transition devrait être possible.');
-        $this->workflow->apply($commande, $transition);
+        $this->appliquer($commande, $transition);
 
         self::assertSame($arrivee, $commande->getStatus(), 'État d\'arrivée inattendu.');
     }
@@ -121,7 +129,7 @@ final class TransitionsOrderProcessTest extends KernelTestCase
 
         self::assertFalse($this->workflow->can($commande, $transition), 'La transition devrait être refusée.');
         try {
-            $this->workflow->apply($commande, $transition);
+            $this->appliquer($commande, $transition);
             self::fail('NotEnabledTransitionException attendue.');
         } catch (NotEnabledTransitionException) {
             self::assertSame($depart, $commande->getStatus(), 'Une transition refusée ne doit pas changer l\'état.');
@@ -134,7 +142,7 @@ final class TransitionsOrderProcessTest extends KernelTestCase
         $commande = $this->commandeAvecUneLigne();
 
         foreach ([OrderTransition::CHECKOUT, OrderTransition::PAY, OrderTransition::SHIP, OrderTransition::REFUND] as $transition) {
-            $this->workflow->apply($commande, $transition);
+            $this->appliquer($commande, $transition);
         }
 
         self::assertSame(OrderStatus::Refunded, $commande->getStatus());

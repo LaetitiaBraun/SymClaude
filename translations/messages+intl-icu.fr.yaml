@@ -135,6 +135,13 @@ commande:
     shipped: "Expédiée"
     cancelled: "Annulée"
     refunded: "Remboursée"
+  transporteur:
+    pianissimo: "Transports Pianissimo"
+  motif_annulation:
+    cliente: "Annulée à votre demande"
+    administration: "Annulée par la boutique"
+    rupture_de_stock: "Stock insuffisant au moment du paiement"
+    expiration: "Paiement non effectué dans le délai imparti"
   total: "Total"
   recapitulatif:
     titre_onglet: "Récapitulatif de la commande — Maison Clavier"

@@ -6,6 +6,10 @@ namespace App\Factory;
 
 use App\Entity\Order;
 use App\Entity\Product;
+use App\Enum\MotifAnnulation;
+use App\Enum\Transporteur;
+use App\Expedition\NumeroSuiviAleatoire;
+use App\Workflow\DonneesExpedition;
 use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -64,9 +68,26 @@ final class OrderFactory extends PersistentObjectFactory
      */
     public function avecTransitions(string ...$transitions): static
     {
-        return $this->afterInstantiate(function (Order $order) use ($transitions): void {
+        return $this->jouer($transitions, MotifAnnulation::Administration);
+    }
+
+    /**
+     * @param list<string> $transitions
+     */
+    private function jouer(array $transitions, MotifAnnulation $motif): static
+    {
+        return $this->afterInstantiate(function (Order $order) use ($transitions, $motif): void {
             foreach ($transitions as $transition) {
-                $this->orderProcess->apply($order, $transition, [OrderContext::SANS_EFFETS => true]);
+                $contexte = [OrderContext::SANS_EFFETS => true];
+                if (OrderTransition::CANCEL === $transition) {
+                    $contexte[OrderContext::MOTIF_ANNULATION] = $motif;
+                }
+                if (OrderTransition::SHIP === $transition) {
+                    // Numéro déterministe : il ne dépend que de l'identifiant de la commande (démo stable).
+                    $graine = (int) hexdec(substr(hash('sha256', $order->getId()->toRfc4122()), 0, 15));
+                    $contexte[OrderContext::EXPEDITION] = new DonneesExpedition(Transporteur::parDefaut(), NumeroSuiviAleatoire::depuisEntier($graine));
+                }
+                $this->orderProcess->apply($order, $transition, $contexte);
             }
         });
     }
@@ -90,9 +111,9 @@ final class OrderFactory extends PersistentObjectFactory
         return $this->avecTransitions(OrderTransition::CHECKOUT, OrderTransition::PAY, OrderTransition::SHIP);
     }
 
-    public function annulee(): static
+    public function annulee(MotifAnnulation $motif = MotifAnnulation::Administration): static
     {
-        return $this->avecTransitions(OrderTransition::CHECKOUT, OrderTransition::CANCEL);
+        return $this->jouer([OrderTransition::CHECKOUT, OrderTransition::CANCEL], $motif);
     }
 
     public function remboursee(): static

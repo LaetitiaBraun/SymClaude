@@ -185,11 +185,22 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
   - [x] Lot 4 — Démo et documentation : 12 pianos droits (rangs 12 à 23, UUID des pianos à queue figés par test), deuxième catégorie, `InstallateurDeDemo`, `AppStory`, rechargement de la démo en dev ; puis `redacteur-docs` (schéma, vue d'ensemble, `vps-preprod.md` : relancer `app:demo:installer`). Fait le 2026-12-12 ; nelmio/security-bundle 3.9.1 au passage (avis du 2026-12-08).
 - [ ] Contrôle visuel et écoute des pianos droits, relecture de l'anglais des nouveaux textes — par l'utilisatrice ; en préproduction, `app:demo:installer` après le déploiement.
 
+## Étape 16 — Expédition simulée, remboursement et emails à la cliente
+
+**Agents :** `architecte` → `dev-symfony` → `migrations` → `testeur` → `auditeur-securite` (court, après le lot 3) → `verificateur` (+ `redacteur-docs`)
+
+- [x] [ADR 0012](docs/architecture/decisions/0012-expedition-simulee-et-remboursement.md) : expédition simulée, remboursement par la passerelle, emails à la cliente, annulation par la cliente, expiration des commandes en attente de paiement — acceptée le 2026-12-13 (toutes les recommandations du § 13 retenues, expiration au bout de 24 heures).
+- [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0012 § 11, chacun suivi de `verificateur` ; audit de sécurité court après le lot 3) :
+  - [ ] Lot 1 — Données d'expédition, motifs et remboursement par la passerelle : enums `Transporteur` et `MotifAnnulation`, contexte d'`OrderTransitioner` lu par `setMarking()` (données posées une seule fois), `GenerateurNumeroSuivi` (`PN-XXXX-XXXX-XXXX`, « Transports Pianissimo »), `PaymentGatewayInterface::refund()` et `FakePaymentGateway::refund()` (total seulement), `OrderRefundService` et `RefundOutcome`, motif passé par tous les appelants de `cancel`, `OrderFactory`, back-office (service de remboursement, champs du détail, textes de confirmation) ; `dev-symfony` → `migrations` (une migration, colonnes nullables sur `customer_order`) → `testeur`.
+  - [ ] Lot 2 — Emails à la cliente : `OrderStatusMailer` (code commun extrait d'`OrderConfirmationMailer`), `OrderStatusEmailSubscriber`, emails d'expédition, de remboursement et d'annulation (administration, rupture de stock, expiration ; aucun quand la cliente annule elle-même), dans la langue de la commande, clés `emails` fr/en/ja ; `testeur` ; contrôle dans Mailpit par l'utilisatrice.
+  - [ ] Lot 3 — « Mon compte » : chronologie du détail (passée, payée, expédiée avec suivi et livraison estimée à + 5 jours, remboursée, annulée avec motif), annulation par la cliente d'une commande en attente de paiement (route, voteur, CSRF, flash), textes `messages` fr/en/ja ; `testeur` → `auditeur-securite` (court) → `dev-symfony` si besoin.
+  - [ ] Lot 4 — Commandes console et documentation : `app:commandes:expirer` (24 heures, `COMMANDES_EXPIRATION_HEURES`), `app:demo:expedier-commandes` (commandes payées depuis plus de 15 minutes), `scripts/crontab.exemple` ; `testeur` ; puis `redacteur-docs` (schéma, vue d'ensemble, `vps-preprod.md`, README si besoin).
+- [ ] Contrôle par l'utilisatrice : emails dans Mailpit (trois langues), « Mon compte », relecture de l'anglais des nouveaux textes ; en préproduction, nouvelles lignes de la crontab.
+
 ## Plus tard
 
 - [ ] Mise en service de la préproduction sur VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md` (reportée de l'étape 13).
-- [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
-- [ ] Expédition simulée et remboursement réel par la passerelle (`PaymentGatewayInterface::refund()`), avec emails à la cliente. Les transitions `ship`, `refund` et `cancel` sont déjà déclenchables depuis le back-office (étape 11).
+- [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`, y compris le remboursement réel par `refund()` (contrat posé à l'étape 16, ADR 0012 § 3 : référence de paiement à stocker, idempotence, délai d'attente HTTP court).
 - [ ] Production.
 
 ---

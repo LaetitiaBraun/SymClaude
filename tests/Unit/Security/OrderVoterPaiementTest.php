@@ -6,8 +6,13 @@ namespace App\Tests\Unit\Security;
 
 use App\Entity\Order;
 use App\Entity\User;
+use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
+use App\Enum\Transporteur;
+use App\Payment\Remboursement;
 use App\Security\Voter\OrderVoter;
+use App\Workflow\DonneesExpedition;
+use App\Workflow\OrderContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,7 +34,12 @@ final class OrderVoterPaiementTest extends TestCase
     private function commande(User $cliente, OrderStatus $statut): Order
     {
         $commande = new Order($cliente);
-        $commande->setMarking($statut);
+        // Les états de fin lisent leurs données dans le contexte du workflow (ADR 0012).
+        $commande->setMarking($statut, [
+            OrderContext::EXPEDITION => new DonneesExpedition(Transporteur::Pianissimo, 'PN-0000-0000-0000'),
+            OrderContext::REMBOURSEMENT => new Remboursement('SIMU-RB-test', 0),
+            OrderContext::MOTIF_ANNULATION => MotifAnnulation::Administration,
+        ]);
 
         return $commande;
     }

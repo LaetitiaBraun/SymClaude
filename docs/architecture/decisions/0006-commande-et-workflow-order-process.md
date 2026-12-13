@@ -135,6 +135,9 @@ Zéro ligne modifiée : exception, annulation de la transaction, la seconde clie
 1. Stock : **option A**, aucune réservation, décrément atomique au `pay` (étape 10).
 2. Adresse email non confirmée : **A**, elle bloque la validation de la commande.
 3. Expiration des commandes `pending_payment` : **B**, reportée à « Plus tard » (commande `app:commandes:expirer` appliquant `cancel`).
+
+   > **Renvoi (2026-12-13) :** l'expiration est reprise par l'[ADR 0012](0012-expedition-simulee-et-remboursement.md) (§ 6, acceptée le 2026-12-13) : `app:commandes:expirer`, délai de 24 heures, motif d'annulation `expiration` et email à la cliente, à l'étape 16 de `PLAN.md`.
+
 4. Commandes de démo : **A**, dès l'étape 9, créées par le workflow (client1 : `pending_payment`, `paid`, `shipped`, `cancelled` ; client2 : aucune).
 5. Graphe : `refund` depuis `paid` **et** `shipped` ; pas d'annulation par la cliente à l'étape 9.
 6. Images : **A**, `delete_on_update` et `delete_on_remove` à `false` dans `vich_uploader.yaml`.

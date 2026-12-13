@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Order;
+use App\Enum\MotifAnnulation;
 use App\Enum\PaymentOutcome;
 use App\Exception\QuotaDemoDepasseException;
 use App\Exception\StockInsuffisantException;
 use App\Repository\OrderRepository;
+use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use App\Workflow\OrderTransitioner;
 use Doctrine\Persistence\ManagerRegistry;
@@ -48,7 +50,7 @@ class OrderPaymentService
 
             // Commande introuvable ou plus annulable (traitée entre-temps) : on ne prétend pas
             // l'avoir annulée pour rupture de stock.
-            if (null === $fresh || !$this->transitioner->appliquer($fresh, OrderTransition::CANCEL)) {
+            if (null === $fresh || !$this->transitioner->appliquer($fresh, OrderTransition::CANCEL, [OrderContext::MOTIF_ANNULATION => MotifAnnulation::RuptureDeStock])) {
                 return PaymentOutcome::AlreadyProcessed;
             }
 

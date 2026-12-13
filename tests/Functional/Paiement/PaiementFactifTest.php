@@ -242,6 +242,8 @@ final class PaiementFactifTest extends WebTestCase
 
         self::assertResponseRedirects('/compte/commandes/'.$commande->getId()->toRfc4122(), 303);
         self::assertSame('cancelled', $this->statut($commande));
+        self::assertSame('cliente', static::getContainer()->get(EntityManagerInterface::class)->getConnection()
+            ->fetchOne('SELECT cancellation_reason FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]), 'L\'abandon doit enregistrer le motif « cliente ».');
         self::assertSame(5, $this->stock($produit));
         $this->assertFlash($client, 'abandonné', 'Le flash d\'abandon est attendu.');
     }

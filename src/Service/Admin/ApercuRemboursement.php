@@ -17,7 +17,7 @@ class ApercuRemboursement
      */
     public function decrire(Order $order): array
     {
-        $details = ['Le remboursement est simulé : aucun mouvement d\'argent n\'a lieu.'];
+        $details = ['Le remboursement est demandé à la passerelle (simulée : aucun mouvement d\'argent).'];
 
         if (OrderStatus::Paid !== $order->getStatus()) {
             $details[] = 'La commande est expédiée : les pianos ne sont pas remis en stock.';

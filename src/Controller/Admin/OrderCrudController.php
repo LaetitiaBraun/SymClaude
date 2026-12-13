@@ -6,8 +6,12 @@ namespace App\Controller\Admin;
 
 use App\Dto\Admin\ActionAdminData;
 use App\Entity\Order;
+use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
+use App\Enum\RefundOutcome;
 use App\Service\Admin\ApercuRemboursement;
+use App\Service\OrderRefundService;
+use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use App\Workflow\OrderTransitioner;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
@@ -45,6 +49,7 @@ final class OrderCrudController extends AbstractCrudController
 
     public function __construct(
         private readonly OrderTransitioner $transitioner,
+        private readonly OrderRefundService $remboursements,
         private readonly ApercuRemboursement $apercuRemboursement,
         private readonly AdminUrlGeneratorInterface $urls,
         #[Target('order_process')]
@@ -119,6 +124,18 @@ final class OrderCrudController extends AbstractCrudController
         yield Field::new('locale', 'Langue')
             ->setTemplatePath('admin/field/langue.html.twig');
 
+        yield DateTimeField::new('shippedAt', 'Expédiée le')->onlyOnDetail();
+        yield Field::new('carrier', 'Transporteur')
+            ->setTemplatePath('admin/field/transporteur.html.twig')
+            ->onlyOnDetail();
+        yield TextField::new('trackingNumber', 'Numéro de suivi')->onlyOnDetail();
+        yield DateTimeField::new('refundedAt', 'Remboursée le')->onlyOnDetail();
+        yield TextField::new('refundReference', 'Référence du remboursement')->onlyOnDetail();
+        yield DateTimeField::new('cancelledAt', 'Annulée le')->onlyOnDetail();
+        yield Field::new('cancellationReason', 'Motif d\'annulation')
+            ->setTemplatePath('admin/field/motif_annulation.html.twig')
+            ->onlyOnDetail();
+
         yield Field::new('items', 'Lignes')
             ->setTemplatePath('admin/field/lignes_commande.html.twig')
             ->onlyOnDetail();
@@ -130,7 +147,7 @@ final class OrderCrudController extends AbstractCrudController
     #[AdminRoute(path: '/{entityId}/expedier', name: 'expedier', options: ['methods' => ['GET', 'POST']])]
     public function expedier(AdminContext $context, #[MapRequestPayload(acceptFormat: 'form')] ?ActionAdminData $data = null): Response
     {
-        return $this->traiter($context, $data, OrderTransition::SHIP, 'Expédier', 'Marquer cette commande comme expédiée.', [], 'Confirmer l\'expédition');
+        return $this->traiter($context, $data, OrderTransition::SHIP, 'Expédier', 'Marquer cette commande comme expédiée. Un transporteur et un numéro de suivi sont attribués automatiquement.', [], 'Confirmer l\'expédition');
     }
 
     /**
@@ -188,11 +205,18 @@ final class OrderCrudController extends AbstractCrudController
             return $this->refuserJeton($urlDetail);
         }
 
-        if ($this->transitioner->appliquer($order, $transition)) {
-            $this->addFlash('success', 'Transition appliquée : la commande est maintenant « '.$order->getStatus()->trans($this->translator).' ».');
-        } else {
-            $this->addFlash('info', 'Cette commande a déjà été traitée : aucune modification.');
-        }
+        $resultat = match ($transition) {
+            OrderTransition::REFUND => $this->remboursements->rembourser($order),
+            default => $this->transitioner->appliquer($order, $transition, OrderTransition::CANCEL === $transition ? [OrderContext::MOTIF_ANNULATION => MotifAnnulation::Administration] : [])
+                ? RefundOutcome::Refunded
+                : RefundOutcome::AlreadyProcessed,
+        };
+
+        match ($resultat) {
+            RefundOutcome::Refunded => $this->addFlash('success', 'Transition appliquée : la commande est maintenant « '.$order->getStatus()->trans($this->translator).' ».'),
+            RefundOutcome::AlreadyProcessed => $this->addFlash('info', 'Cette commande a déjà été traitée : aucune modification.'),
+            RefundOutcome::GatewayRefused => $this->addFlash('error', 'La passerelle de paiement a refusé le remboursement : la commande n\'a pas été modifiée.'),
+        };
 
         return $this->redirect($urlDetail, Response::HTTP_SEE_OTHER);
     }

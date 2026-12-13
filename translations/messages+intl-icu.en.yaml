@@ -134,6 +134,13 @@ commande:
     shipped: "Shipped"
     cancelled: "Cancelled"
     refunded: "Refunded"
+  transporteur:
+    pianissimo: "Pianissimo Transport"
+  motif_annulation:
+    cliente: "Cancelled at your request"
+    administration: "Cancelled by the shop"
+    rupture_de_stock: "Insufficient stock at the time of payment"
+    expiration: "Payment not made within the allotted time"
   total: "Total"
   recapitulatif:
     titre_onglet: "Order summary — Maison Clavier"

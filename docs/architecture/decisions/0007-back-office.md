@@ -88,6 +88,8 @@ Dans le CRUD : `Field::new('priceInCents', 'Prix (€)')->setFormType(PrixEnEuro
 - Pas d'email à la cliente pour `ship`, `refund`, `cancel` à cette étape (§ 11).
 - Remboursement **sans mouvement d'argent** (paiement factice). L'appel à une future méthode `PaymentGatewayInterface::refund()` viendra avec Stripe (« Plus tard ») ; le contrôleur n'aura pas à changer, l'appel se fera dans un service ou un abonné.
 
+> **Renvoi (2026-12-13) :** l'[ADR 0012](0012-expedition-simulee-et-remboursement.md) (acceptée le 2026-12-13, étape 16 de `PLAN.md`) ajoute les emails à la cliente pour `ship`, `refund` et `cancel` (§ 4), `PaymentGatewayInterface::refund()` avec la passerelle simulée et un service de remboursement appelé par le back-office (§ 3 et § 7), ainsi que les données d'expédition simulée (§ 2).
+
 **Remise en stock au remboursement** (choix de l'utilisatrice) : abonné `App\EventSubscriber\OrderRefundedSubscriber`, `#[AsEventListener(event: 'workflow.order_process.completed.refund')]` :
 
 - agit **seulement si** `OrderStatus::Paid->value` figure dans `$event->getTransition()->getFroms()` (marquage d'origine exact, voir Contexte) ; rien depuis `shipped` ;
@@ -149,6 +151,7 @@ Montants en centimes `int` sans `float`, y compris à la saisie ; UUIDv7 en clé
 
 1. Email vérifié : **sens unique** (« marquer comme vérifié » seulement, aucune annulation).
 2. Emails à la cliente lors de l'expédition, du remboursement ou de l'annulation par l'administration : **non à cette étape**, à ajouter avec l'expédition simulée (« Plus tard »).
+   > **Renvoi (2026-12-13) :** point levé par l'[ADR 0012](0012-expedition-simulee-et-remboursement.md) § 4 (acceptée le 2026-12-13, étape 16 de `PLAN.md`).
 3. Rôle administrateur accordé **seulement à un compte vérifié**.
 
 ## Conséquences

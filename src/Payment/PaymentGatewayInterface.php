@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Payment;
 
 use App\Entity\Order;
+use App\Exception\RemboursementRefuseException;
 
 /**
  * Passerelle de paiement : les contrôleurs ne connaissent que ce contrat.
@@ -31,4 +32,14 @@ interface PaymentGatewayInterface
      * @return string URL vers laquelle rediriger la cliente (page de paiement)
      */
     public function startPayment(Order $order): string;
+
+    /**
+     * Rembourse intégralement une commande payée (montant : Order::getTotalInCents()).
+     *
+     * Doit être idempotent par commande : un second appel pour la même commande ne rembourse pas deux fois
+     * (clé d'idempotence « refund-<uuid> » côté Stripe).
+     *
+     * @throws RemboursementRefuseException si la passerelle refuse (message traduisible, sans détail technique)
+     */
+    public function refund(Order $order): Remboursement;
 }
