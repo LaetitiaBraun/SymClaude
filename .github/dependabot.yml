@@ -25,7 +25,9 @@ updates:
       default-days: 3
     # Symfony 7.4 LTS : pas de montée majeure de symfony/*. Dependabot lance Composer sans Flex, seul à appliquer
     # extra.symfony.require (7.4.*) aux paquets transitifs : sans cette règle, des composants 8.x s'invitent à côté
-    # de framework-bundle 7.4. Passage à Symfony 8 LTS à la main ; garde-fou de CI : scripts/verifier-symfony-lts.php.
+    # de framework-bundle 7.4. Passage à Symfony 8 LTS à la main ; la section `conflict` de composer.json
+    # (>=8.0 par composant, appliquée même sans Flex) bloque la résolution des transitifs ; garde-fou de CI :
+    # scripts/verifier-symfony-lts.php (versions du lock + entrées `conflict`).
     ignore:
       - dependency-name: "symfony/*"
         update-types: ["version-update:semver-major"]
