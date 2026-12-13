@@ -1,0 +1,16 @@
+{% trans_default_domain 'emails' -%}
+{{ 'commande_remboursee.titre'|trans }}
+
+{{ 'commande_remboursee.annonce_texte'|trans({reference: order.id, montant: montantEnCentimes|prix}) }}
+{{ 'commande_remboursee.reference'|trans({reference: order.refundReference}) }}
+{{ 'commande_remboursee.simule'|trans }}
+
+{% for item in order.items %}
+- {{ item.productName }} : {{ item.quantity }} × {{ item.unitPriceInCents|prix }} = {{ item.lineTotalInCents|prix }}
+{% endfor %}
+
+{{ 'commande_confirmation.total_texte'|trans({montant: order.totalInCents|prix}) }}
+
+{{ 'commande_remboursee.consulter'|trans({url: orderUrl}) }}
+
+{{ 'commun.boutique_demo'|trans }}

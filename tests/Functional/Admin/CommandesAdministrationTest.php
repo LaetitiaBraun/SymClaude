@@ -78,6 +78,8 @@ final class CommandesAdministrationTest extends WebTestCase
         self::assertResponseRedirects(self::url('commandes', $commande->getId()), 303);
         self::assertSame('shipped', $this->statutDe($commande));
         self::assertSame(5, $this->stockDe($piano), 'L\'expédition ne touche pas au stock.');
+        self::assertEmailCount(1, message: 'L\'expédition envoie un email à la cliente.');
+        self::assertEmailSubjectContains(self::getMailerMessage(0), 'expédiée');
         $this->client->followRedirect();
         $this->assertMessage('Transition appliquée', 'Un flash de succès est attendu.');
     }
@@ -93,6 +95,8 @@ final class CommandesAdministrationTest extends WebTestCase
         self::assertResponseRedirects(null, 303);
         self::assertSame('refunded', $this->statutDe($commande));
         self::assertSame(7, $this->stockDe($piano), 'Les 2 pianos doivent être remis en stock.');
+        self::assertEmailCount(1, message: 'Le remboursement envoie un email à la cliente.');
+        self::assertEmailSubjectContains(self::getMailerMessage(0), 'remboursée');
     }
 
     #[Test]
@@ -105,6 +109,7 @@ final class CommandesAdministrationTest extends WebTestCase
 
         self::assertSame('refunded', $this->statutDe($commande));
         self::assertSame(5, $this->stockDe($piano), 'Une commande expédiée n\'est pas remise en stock.');
+        self::assertEmailCount(1, message: 'Le remboursement d\'une commande expédiée envoie aussi un email.');
     }
 
     #[Test]
@@ -118,6 +123,8 @@ final class CommandesAdministrationTest extends WebTestCase
         self::assertResponseRedirects(null, 303);
         self::assertSame('cancelled', $this->statutDe($commande));
         self::assertSame(5, $this->stockDe($piano));
+        self::assertEmailCount(1, message: 'L\'annulation par l\'administration envoie un email à la cliente.');
+        self::assertEmailSubjectContains(self::getMailerMessage(0), 'annulée');
     }
 
     #[Test]
@@ -399,6 +406,7 @@ final class CommandesAdministrationTest extends WebTestCase
         self::assertResponseRedirects(self::url('commandes', $commande->getId()), 303);
         self::assertSame('paid', $this->statutDe($commande), 'L\'état ne doit pas changer après un refus.');
         self::assertSame(5, $this->stockDe($piano), 'Le stock ne doit pas changer après un refus.');
+        self::assertEmailCount(0, message: 'Aucun email quand la passerelle refuse le remboursement.');
         self::assertNull(self::connexionSql()->fetchOne('SELECT refund_reference FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]));
         $this->client->followRedirect();
         $this->assertMessage('La passerelle de paiement a refusé le remboursement', 'Le message de refus est attendu.');

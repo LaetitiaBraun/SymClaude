@@ -47,3 +47,39 @@ commande_confirmation:
   total_texte: "合計：{montant}"
   voir: "注文を見る"
   consulter: "ご注文を確認する：{url}"
+
+commande_expediee:
+  sujet: "Maison Clavier — ご注文を発送しました"
+  titre: "ご注文を発送しました"
+  annonce_html: "ご注文 {reference} を発送いたしました。"
+  annonce_texte: "ご注文 {reference} を発送いたしました。"
+  transporteur: "配送業者：{transporteur}"
+  suivi_html: "追跡番号：{numero}"
+  suivi_texte: "追跡番号：{numero}"
+  livraison: "お届け予定日：{date}"
+  voir: "注文の配送状況を見る"
+  consulter: "ご注文の配送状況を確認する：{url}"
+
+commande_remboursee:
+  sujet: "Maison Clavier — ご注文を返金しました"
+  titre: "ご注文を返金しました"
+  annonce_html: "ご注文 {reference} を返金いたしました：{montant}"
+  annonce_texte: "ご注文 {reference} を返金いたしました：{montant}"
+  reference: "返金の参照番号：{reference}"
+  simule: "これは模擬の返金です。実際の金銭の移動はありません。"
+  voir: "注文を見る"
+  consulter: "ご注文を確認する：{url}"
+
+commande_annulee:
+  sujet: "Maison Clavier — ご注文をキャンセルしました"
+  titre: "ご注文をキャンセルしました"
+  annonce_html: "ご注文 {reference} をキャンセルいたしました。"
+  annonce_texte: "ご注文 {reference} をキャンセルいたしました。"
+  motif: "理由：{motif}"
+  motifs:
+    administration: "店舗によるキャンセルです。"
+    rupture_de_stock: "お支払い時点で在庫が不足していました。"
+    expiration: "期限内にお支払いが行われませんでした。"
+  aucun_debit: "請求は行われていません。"
+  voir: "注文を見る"
+  consulter: "ご注文を確認する：{url}"
