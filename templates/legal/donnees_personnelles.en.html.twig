@@ -65,6 +65,8 @@
         <ul>
             <li><strong>Account whose address was never confirmed:</strong> automatically deleted after 7 days (unless it has placed an order).</li>
             <li><strong>Confirmed account and orders:</strong> kept for as long as the account exists, that is, until you ask for it to be deleted (see “Your rights”). As the site is a demonstration, it may also be reset at any time.</li>
+            <li><strong>Unpaid orders:</strong> automatically cancelled after 24 hours (you are told by email).</li>
+            <li><strong>Emails that failed to send:</strong> kept for 30 days at most (they contain the recipient's address and the text of the message), then deleted automatically.</li>
             <li><strong>Address confirmation link:</strong> signed link, not stored in the database, with a limited period of validity.</li>
             <li><strong>Password reset request:</strong> link valid for 1 hour, stored as a hash, deleted after use.</li>
             <li><strong>Rate-limiting counters:</strong> only during their calculation window, from 1 minute to 1 hour depending on the limit (15 minutes for login attempts).</li>

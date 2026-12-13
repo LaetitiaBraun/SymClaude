@@ -15,6 +15,11 @@ parameters:
     # Bandeau de démonstration et non-indexation (variable d'environnement DEMO_BANDEAU, voir .env).
     app.demo.bandeau: '%env(bool:DEMO_BANDEAU)%'
 
+    # Expiration des commandes en attente de paiement (ADR 0012 § 4, commande app:commandes:expirer), en heures.
+    # Variable d'environnement COMMANDES_EXPIRATION_HEURES (24 par défaut).
+    env(COMMANDES_EXPIRATION_HEURES): '24'
+    app.commandes.expiration_heures: '%env(int:COMMANDES_EXPIRATION_HEURES)%'
+
     # Éditrice du site (mentions légales et données personnelles). Information publique, non secrète.
     app.editrice.nom: 'Laetitia Braun'
     app.editrice.email: 'laetitia.pianiste@gmail.com'

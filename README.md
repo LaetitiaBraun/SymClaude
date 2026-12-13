@@ -66,15 +66,24 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 
 Ports de développement publiés sur `127.0.0.1` uniquement : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `3316`.
 
-**Fonctionnalités** (état au 2026-12-12) :
+**Commandes d'exploitation** (dans le conteneur `php`, en essai avec `--dry-run`) :
+
+```bash
+docker compose exec php php bin/console app:commandes:expirer --dry-run          # commandes non payées après 24 h
+docker compose exec php php bin/console app:demo:expedier-commandes --dry-run    # expédition des commandes de démo payées depuis 15 min
+docker compose exec php php bin/console app:messenger:purger-echecs --dry-run    # emails en échec de plus de 30 jours
+```
+
+**Fonctionnalités** (état au 2026-12-13) :
 
 - catalogue des pianos à queue et des pianos droits, filtre par catégorie (`/?categorie=pianos-droits`), fiche détaillée, panier sans compte ;
 - commande après connexion, puis paiement factice (`PAYMENT_GATEWAY=fake`, par défaut) : succès, échec ou abandon ;
+- expédition simulée (transporteur fictif, numéro de suivi), remboursement simulé (aucun mouvement d'argent), emails à la cliente à chaque étape, chronologie de la commande et annulation d'une commande en attente de paiement dans « Mon compte » ; commandes en attente annulées après 24 heures ;
 - back-office EasyAdmin : pianos, catégories, commandes, comptes, stock ;
 - son des pianos : accord égrené au survol des cartes du catalogue (bouton « son » coupé par défaut) ; clavier jouable de 4 octaves sur la fiche d'un piano, au clavier d'ordinateur, à la souris ou au toucher ;
 - modes clair et sombre.
 
-Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office, §6.7 démonstration, §6.8 langues) et [Docker](docs/devops/docker-setup.md).
+Détails : [architecture](docs/architecture/overview.md) (§6.6 back-office, §6.7 démonstration, §6.8 langues, §6.10 expédition et remboursement) et [Docker](docs/devops/docker-setup.md).
 
 **Pour les contributeurs : langues**
 
