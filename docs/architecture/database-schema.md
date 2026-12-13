@@ -2,7 +2,7 @@
 
 [Retour à l'accueil](../../README.md)
 
-Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) , `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14) et `Version20261211103448.php` (`category.forme` et `category.slug`, étape 15), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
+Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) , `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14) `Version20261211103448.php` (`category.forme` et `category.slug`, étape 15) et `Version20261213091552.php` (expédition, remboursement et annulation de `customer_order`, étape 16), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
 
 Décisions associées (ADR) :
 
@@ -14,6 +14,7 @@ Décisions associées (ADR) :
 - [0006 — Passage de commande et workflow `order_process`](decisions/0006-commande-et-workflow-order-process.md) (proposée : aucune modification de schéma avec l'option recommandée)
 - [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md) (colonnes de traduction et `customer_order.locale`, migration `Version20261210095330`)
 - [0011 — Pianos droits et filtre par catégorie](decisions/0011-pianos-droits-et-filtre-par-categorie.md) (`category.forme` et `category.slug`, migration `Version20261211103448`)
+- [0012 — Expédition simulée, remboursement et emails à la cliente](decisions/0012-expedition-simulee-et-remboursement.md) (sept colonnes nullables de `customer_order`, migration `Version20261213091552`)
 
 ## 1. Conventions transverses
 
@@ -110,8 +111,15 @@ Commande. Créée uniquement par le code métier (étape 9), jamais par le back-
 | `createdAt` | `created_at` | `datetime_immutable` | `DATETIME` | non | Fixé dans le constructeur. |
 | `updatedAt` | `updated_at` | `datetime_immutable` | `DATETIME` | non | Mis à jour à chaque transition (dans `setMarking()`) et à chaque ajout de ligne. |
 | `paidAt` | `paid_at` | `datetime_immutable` | `DATETIME` | **oui** | Date du passage à `paid`. Posée **une seule fois** par `setMarking()` (si la commande n'en a pas encore une), jamais pour une commande de démo (contexte `sans_effets`), donc nulle tant que la commande n'est pas payée. Sert au quota de la démo : 3 exemplaires par compte sur 24 h glissantes (ADR 0009 § 8). Migration `Version20261207091341` (étape 13). |
+| `shippedAt` | `shipped_at` | `DATETIME_IMMUTABLE` | `DATETIME` | **oui** | Date de l'expédition simulée. Posée **une seule fois** par `setMarking(Shipped)`, à partir du contexte `OrderContext::EXPEDITION` (ADR 0012 § 2). Migration `Version20261213091552` (étape 16). |
+| `carrier` | `carrier` | `Transporteur` (`enumType`) | `VARCHAR(32)` | **oui** | Transporteur fictif (`App\Enum\Transporteur`, valeur `pianissimo`, « Transports Pianissimo »). Posé avec `shippedAt`. |
+| `trackingNumber` | `tracking_number` | `string` | `VARCHAR(20)` | **oui** | Numéro de suivi `PN-XXXX-XXXX-XXXX` (`App\Expedition\NumeroSuiviAleatoire`, 12 caractères de Crockford, tirage aléatoire). **Index unique** `UNIQ_CUSTOMER_ORDER_TRACKING` : plusieurs `NULL` sont admis. |
+| `refundedAt` | `refunded_at` | `DATETIME_IMMUTABLE` | `DATETIME` | **oui** | Date du remboursement, posée une seule fois par `setMarking(Refunded)`. |
+| `refundReference` | `refund_reference` | `string` | `VARCHAR(64)` | **oui** | Référence renvoyée par `PaymentGatewayInterface::refund()` (passerelle simulée : `SIMU-RB-<uuid de la commande>`). Aucune référence de paiement sur `Order` pour l'instant. |
+| `cancelledAt` | `cancelled_at` | `DATETIME_IMMUTABLE` | `DATETIME` | **oui** | Date de l'annulation, posée par `setMarking(Cancelled)`. |
+| `cancellationReason` | `cancellation_reason` | `MotifAnnulation` (`enumType`) | `VARCHAR(32)` | **oui** | Motif de l'annulation : `cliente`, `administration`, `rupture_de_stock` ou `expiration`. Obligatoire pour toute annulation (`\LogicException` sinon). |
 
-Volontairement absent (à décider plus tard, par migration) : adresse de livraison (l'expédition simulée est dans « Plus tard » de `PLAN.md`), numéro de commande lisible, horodatage des autres transitions (`shippedAt`, `cancelledAt`), frais de port, taxes détaillées. La date de paiement `paidAt` existe depuis l'étape 13 (quota de la démo).
+Volontairement absent : adresse de livraison (ADR 0012 § 1 : aucune adresse dans cette démo), numéro de commande lisible, frais de port, taxes détaillées, remboursement partiel (le remboursement est toujours total). La date de paiement `paidAt` existe depuis l'étape 13 (quota de la démo) ; les dates d'expédition, de remboursement et d'annulation depuis l'étape 16.
 
 ### 2.5 `OrderItem` — table `order_item`
 
@@ -186,7 +194,8 @@ Les relations inverses non listées (`Category.products`, `User.orders`) ne sont
 | `reset_password_request` | `IDX_RESET_PASSWORD_SELECTOR` | `selector` | index | Recherche de la demande à partir du jeton |
 | `category` | `UNIQ_CATEGORY_NAME` | `name` | unique | Pas de doublon dans le back-office |
 | `category` | `UNIQ_CATEGORY_SLUG` | `slug` | unique | Adresse stable du filtre du catalogue (étape 15) |
-| `customer_order` | `IDX_CUSTOMER_ORDER_STATUS` | `status` | index | Filtres du back-office et traitements par état |
+| `customer_order` | `IDX_CUSTOMER_ORDER_STATUS` | `status` | index | Filtres du back-office et traitements par état ; sert aussi aux commandes d'expiration (`app:commandes:expirer`) |
+| `customer_order` | `UNIQ_CUSTOMER_ORDER_TRACKING` | `tracking_number` | unique | Numéro de suivi unique (étape 16) ; plusieurs `NULL` admis |
 | `order_item` | `UNIQ_ORDER_ITEM_ORDER_PRODUCT` | `order_id`, `product_id` | unique | Un produit par ligne et par commande |
 | toutes | index de clé étrangère | `category_id`, `user_id`, `order_id`, `product_id` | index | Créés automatiquement |
 
@@ -251,6 +260,13 @@ erDiagram
         varchar2 locale "fr, en ou ja"
         int total_in_cents
         datetime paid_at "nullable, posée au passage à paid"
+        datetime shipped_at "nullable (étape 16)"
+        varchar32 carrier "nullable, Transporteur (étape 16)"
+        varchar20 tracking_number "nullable, unique (étape 16)"
+        datetime refunded_at "nullable (étape 16)"
+        varchar64 refund_reference "nullable (étape 16)"
+        datetime cancelled_at "nullable (étape 16)"
+        varchar32 cancellation_reason "nullable, MotifAnnulation (étape 16)"
         datetime created_at
         datetime updated_at
     }
@@ -274,4 +290,5 @@ erDiagram
 - **Images des commandes passées** (résolu) : `config/packages/vich_uploader.yaml` a `delete_on_update: false` et `delete_on_remove: false` (ADR 0006) ; les fichiers orphelins sont acceptés, `OrderItem.productImage` garde donc un fichier existant.
 - **Décrémentation du stock** (étape 10, en place) : par une requête atomique (`UPDATE ... SET stock = stock - :q WHERE id = :id AND stock >= :q`) dans la transaction du paiement, plutôt qu'un `setStock()` en mémoire, pour éviter les ventes concurrentes au-delà du stock. Voir la note de `Product` (§2.3).
 - **Date de paiement** (étape 13) : `paid_at` n'est pas reprise pour les commandes existant avant `Version20261207091341` (aucune reprise de données) ; les commandes de démo, posées avec le contexte `sans_effets`, n'en ont pas, ce qui est voulu : elles n'entrent pas dans le quota.
+- **Expédition, remboursement et annulation** (étape 16, ADR 0012) : sept colonnes nullables, sans remplissage ; les commandes antérieures à `Version20261213091552` gardent `NULL` partout. Toutes sont posées par `Order::setMarking()` à partir du contexte du workflow, une seule fois, jamais par un setter. Pas de nouvel index hormis l'unique sur `tracking_number`.
 - **Création de la commande** (étape 9) : voir ADR 0002 (état initial `cart`, passage à `pending_payment` dans la même transaction) et ADR 0006 (service `CheckoutService`, empreinte du panier, verrou pessimiste sur `customer_order` pour les transitions de l'étape 10). Avec l'option recommandée (pas de réservation de stock), **aucune colonne ni index nouveau** : l'historique d'une cliente (`WHERE user_id = ? ORDER BY id DESC`) est servi par l'index de clé étrangère `user_id`, qui contient implicitement la clé primaire. Si la réservation « douce » (option C de l'ADR 0006) est retenue, prévoir un index (`status`, `created_at`) pour l'expiration.

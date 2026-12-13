@@ -226,3 +226,21 @@ Si l'adresse de livraison (§ 1, option B) est retenue : lot 0 préalable (`dev-
 9. **Chronologie dans le détail d'une commande** (passée, payée, expédiée avec suivi, remboursée, annulée avec motif) et numéro de suivi dans la liste des commandes ? — *Recommandé : chronologie oui ; numéro dans la liste facultatif (recommandé : non, pour garder la liste compacte).*
 10. **Audit de sécurité court** après le lot 3 (annulation par la cliente) ? — *Recommandé : oui.*
 11. **Découpage en quatre lots** (données et remboursement ; emails ; « Mon compte » ; commandes console et documentation), étape 16 de `PLAN.md` ? — *Recommandé : oui.*
+
+## Amendements
+
+### 2026-12-13 — écarts et décisions pendant les lots 2 et 3
+
+Réalisé différemment ou décidé après l'acceptation (commits `7dbf517`, `92c8d90`, `caf7aed`).
+
+1. **Double clic sur « Annuler cette commande »** (§ 5) : une commande déjà annulée par la cliente ne renvoie pas une 404 mais le message neutre `deja_traitee` et une redirection 303, comme « Simuler abandon ». Les autres refus d'`ORDER_CANCEL` (commande d'une autre, commande payée) restent en 404.
+2. **Bouton d'annulation en connexion complète seulement** (§ 5, audit B3) : une cliente reconnue par le cookie « se souvenir de moi » voit à la place un lien « Reconnectez-vous » vers `/connexion?_target_path=<chemin>`. Seul un chemin local est accepté (`//hote`, `/\` et URL absolues refusés), pour éviter toute redirection ouverte.
+3. **Jeton CSRF absent ou vide** traité comme un jeton faux (flash + 303, aucune action) pour l'annulation par la cliente, la validation du panier et le paiement simulé (`NotBlank` retiré des trois DTO). Auparavant : 422 ou 400. Même règle que le back-office (ADR 0007).
+4. **Dates** (§ 5 : « dates par `format_date` ») : remplacées par les filtres Twig `date_site` et `date_heure_site` (fuseau `Europe/Brussels`), qui formatent selon `Langue::localeDeFormatage()` (`en` → `en_GB`, sinon la langue elle-même). L'anglais britannique s'applique donc aussi aux dates (« 19 December 2026 »), sur le site comme dans les emails ; `format_date` et `format_datetime` ne sont plus utilisés directement.
+5. **Audit court après le lot 3** (§ 10) : aucune faille critique ni haute.
+   - **M1** (exceptions complètes dans les journaux, adresse email possible dans un message SMTP) : corrigé, seule la classe de l'exception est journalisée ; test d'architecture `RegleJournauxTest`.
+   - **M2** : corrigé par le processeur `App\Log\MasqueDonneesPersonnellesProcessor` (tous canaux : exceptions réduites à leur classe, clés sensibles et adresses email masquées) ; en production, canal `security` sorti du tampon `fingers_crossed` vers un gestionnaire dédié à partir de `warning`.
+   - **B1** (emails en échec conservés sans limite dans `messenger_messages`) : purge à 30 jours ajoutée au lot 4 et mentionnée dans la page « Données personnelles ».
+   - **B2** (échec de mise en file avalé : transition validée sans email) : **accepté**, conforme au § 4 (échec journalisé sans annuler la transition).
+   - **B4** (collision de numéro de suivi sur 60 bits : l'expédition échoue proprement sur l'index unique) : **accepté**.
+6. **Annulation pour rupture de stock au paiement** : envoie désormais l'email d'annulation (motif `rupture_de_stock`, § 4) ; c'est un changement de comportement par rapport à l'étape 10, où cette annulation était silencieuse. Les tests de rupture de stock attendent cet email.

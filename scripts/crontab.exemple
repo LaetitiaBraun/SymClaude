@@ -18,3 +18,15 @@ COMPOSE_ENV_FILES=/srv/maison-clavier/deploiement.env
 
 # 4 h 30 : suppression des comptes dont l'email n'a jamais été confirmé depuis plus de 7 jours.
 30 4 * * * cd $DOSSIER && docker compose -f compose.prod.yaml exec -T php php bin/console app:comptes:purger-non-confirmes --jours=7 2>&1 | logger -t maison-clavier-purge
+
+# Toutes les heures (à la 10e minute) : annulation des commandes en attente de paiement depuis plus de 24 heures
+# (ADR 0012 § 4 ; email « commande annulée » à la cliente).
+10 * * * * cd $DOSSIER && docker compose -f compose.prod.yaml exec -T php php bin/console app:commandes:expirer 2>&1 | logger -t maison-clavier-expiration
+
+# Toutes les 15 minutes : expédition automatique des commandes de démonstration payées depuis plus de 15 minutes
+# (ADR 0012 § 2 ; email d'expédition à la cliente).
+*/15 * * * * cd $DOSSIER && docker compose -f compose.prod.yaml exec -T php php bin/console app:demo:expedier-commandes 2>&1 | logger -t maison-clavier-expedition
+
+# 4 h 45 : suppression des messages Messenger en échec de plus de 30 jours (ils contiennent destinataire et corps
+# d'email : données personnelles, audit B1 de l'étape 16).
+45 4 * * * cd $DOSSIER && docker compose -f compose.prod.yaml exec -T php php bin/console app:messenger:purger-echecs --jours=30 2>&1 | logger -t maison-clavier-echecs

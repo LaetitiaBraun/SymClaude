@@ -57,7 +57,7 @@ flowchart LR
 | PHP | `>= 8.5` (`composer.json`), image `php:8.5-fpm` | Langage. `declare(strict_types=1);` dans chaque fichier PHP | En place |
 | Symfony (framework, console, etc.) | 7.4 LTS, `symfony/framework-bundle` v7.4.24 (lock) | Squelette `--webapp` | En place |
 | Doctrine ORM | `doctrine/orm` 3.8.0, `doctrine/doctrine-bundle` 3.4.2 | Persistance (MariaDB), mapping par attributs | En place (6 entités) |
-| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (5 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13), `Version20261210095330` (traductions des pianos et catégories, `customer_order.locale`, étape 14), `Version20261211103448` (`category.forme` et `category.slug`, étape 15)) |
+| Doctrine Migrations | `doctrine/doctrine-migrations-bundle` ^4.0 | Migrations obligatoires | En place (6 migrations : `Version20261202093723` (modèle, étape 4), `Version20261202105655` (authentification, étape 7), `Version20261207091341` (`customer_order.paid_at`, quota de démo, étape 13), `Version20261210095330` (traductions des pianos et catégories, `customer_order.locale`, étape 14), `Version20261211103448` (`category.forme` et `category.slug`, étape 15), `Version20261213091552` (expédition, remboursement et annulation de `customer_order`, étape 16)) |
 | AssetMapper | `symfony/asset-mapper` v7.4.24 | Assets sans Node.js ni Webpack | En place (`assets/`, `importmap.php`) |
 | Stimulus | `symfony/stimulus-bundle` v3.8.0 | Contrôleurs JS (dépendance des UX) | En place |
 | UX Turbo | `symfony/ux-turbo` v3.8.0 | Navigation sans rechargement | En place (configuré) |
@@ -68,10 +68,10 @@ flowchart LR
 | EasyAdmin | `easycorp/easyadmin-bundle` v5.10.4 | Back-office : tableau de bord et CRUD (§6.6) | En place (étape 11) |
 | Symfony Workflow | `symfony/workflow` v7.4.24 | Machine à états `order_process` (`config/packages/workflow.yaml`) | En place (étape 9) |
 | Symfony Clock | `symfony/clock` v7.4.21 | Dates des entités (`Clock::get()->now()`), horloge simulable en test | En place |
-| Symfony Translation et Intl | `symfony/translation` 7.4.*, `symfony/intl` 7.4.*, `twig/intl-extra` ^3.31 | Catalogues ICU en YAML, trois langues (§ 6.8) ; dates `format_date` et `format_datetime` | En place (étape 14) |
+| Symfony Translation et Intl | `symfony/translation` 7.4.*, `symfony/intl` 7.4.*, `twig/intl-extra` ^3.31 | Catalogues ICU en YAML, trois langues (§ 6.8) ; dates par les filtres `date_site` et `date_heure_site` (fuseau `Europe/Brussels`, format `en_GB` pour l'anglais) | En place (étapes 14 et 16) |
 | Messenger / Doctrine Messenger | `symfony/doctrine-messenger` v7.4.24 | Transport `async` (table `messenger_messages`, `MESSENGER_TRANSPORT_DSN`). Emails asynchrones en production et préproduction : service `worker` (`messenger:consume async`). Envoi immédiat (`sync`) en dev et en test | En place (étape 13) |
 | Mailer | `symfony/mailer` v7.4.24 | Envoi d'emails : Mailpit en dev, fournisseur SMTP en préproduction (`MAILER_DSN` dans `secrets.env`) | En place |
-| Commandes console d'exploitation | `src/Command/` | `app:demo:installer`, `app:demo:reinitialiser-stock`, `app:admin:creer`, `app:comptes:purger-non-confirmes` (ADR 0009 § 7 à 9) | En place (étape 13) |
+| Commandes console d'exploitation | `src/Command/` | `app:demo:installer`, `app:demo:reinitialiser-stock`, `app:admin:creer`, `app:comptes:purger-non-confirmes` (ADR 0009 § 7 à 9) ; `app:commandes:expirer`, `app:demo:expedier-commandes`, `app:messenger:purger-echecs` (ADR 0012, § 6.10) | En place (étapes 13 et 16) |
 | Sécurité | `symfony/security-bundle` v7.4.24 | Connexion par formulaire, déconnexion, « se souvenir de moi », rôles, limitation des essais, voters `ORDER_VIEW` et `ORDER_PAY` | En place (étapes 7, 9 et 10) |
 | Formulaires et validation | `symfony/form` v7.4.25, `symfony/validator` v7.4.25 | Inscription, mot de passe oublié, nouveau mot de passe | En place (étape 7) |
 | Limiteur de débit | `symfony/rate-limiter` v7.4.24 | Inscription (tentatives et créations), mot de passe oublié, renvoi de l'email de vérification, rapports CSP ; limites de la démo par compte (commande, paiement simulé) | En place (étapes 7, 12 et 13) |
@@ -154,11 +154,19 @@ Version du noyau : `bin/console about` affiche Symfony **7.4.25**, la version de
 | `templates/account/commande.html.twig`, `commandes.html.twig`, `_orders_table.html.twig` | Détail d'une commande (lignes issues du snapshot, bloc « Paiement » si `pay` possible), historique paginé, tableau partagé avec « Mon compte » | En place (étape 9) |
 | `assets/styles/app.css` | CSS maison : variables, mode sombre, grille responsive, focus visible | En place (étape 6) |
 | `assets/` | `app.js`, `controllers/`, `styles/` | En place |
-| `migrations/` | 4 migrations (la troisième, `Version20261207091341`, ajoute `customer_order.paid_at`, étape 13 ; la quatrième, `Version20261210095330`, ajoute les colonnes de traduction et `customer_order.locale`, étape 14) : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4, 7, 13 et 14) |
+| `migrations/` | 6 migrations (la sixième, `Version20261213091552`, ajoute à `customer_order` les colonnes d'expédition, de remboursement et d'annulation, étape 16 ; la cinquième, `Version20261211103448`, ajoute `category.forme` et `category.slug`, étape 15 ; la troisième, `Version20261207091341`, ajoute `customer_order.paid_at`, étape 13 ; la quatrième, `Version20261210095330`, ajoute les colonnes de traduction et `customer_order.locale`, étape 14) : `Version20261202093723` (tables `app_user`, `category`, `customer_order`, `order_item`, `product`, `messenger_messages`, étape 4) ; `Version20261202105655` (colonne `app_user.is_verified` et table `reset_password_request`, étape 7) | En place (étapes 4, 7, 13, 14, 15 et 16) |
 | `public/uploads/products/` | Dossier des images produits | En place |
 | `src/Controller/Admin/` | Back-office EasyAdmin : `DashboardController` (`/admin`, compteurs), `ProductCrudController` (`/admin/pianos`), `CategoryCrudController` (`/admin/categories`), `OrderCrudController` (`/admin/commandes`), `UserCrudController` (`/admin/comptes`), trait `ActionAdminTrait` (jeton CSRF, délégation au service, redirection 303). Chaque classe porte `#[IsGranted('ROLE_ADMIN')]` | En place (étape 11) |
 | `src/Service/Admin/` | `StockAdjuster` (ajustement atomique du stock), `AdministrationComptes` (rôles et email vérifié, dernier administrateur protégé), `ApercuRemboursement` (lignes remises en stock ou ignorées, affiché avant confirmation) | En place (étape 11) |
 | `src/EventSubscriber/OrderRefundedSubscriber.php` | Effet de `workflow.order_process.completed.refund` : remise en stock si la commande était `paid` | En place (étape 11) |
+| `src/EventSubscriber/OrderShippedSubscriber.php`, `OrderRefundGatewaySubscriber.php` | Transporteur et numéro de suivi posés sur `transition.ship` ; appel de `PaymentGatewayInterface::refund()` sur `transition.refund` (§ 6.10) | En place (étape 16) |
+| `src/EventSubscriber/OrderStatusEmailSubscriber.php`, `src/Service/OrderStatusMailer.php`, `src/Service/AbstractOrderMailer.php` | Emails d'expédition, de remboursement et d'annulation (`completed.*`, priorité −10) ; code commun avec la confirmation de commande (§ 6.10) | En place (étape 16) |
+| `src/Service/OrderRefundService.php`, `src/Payment/Remboursement.php`, `src/Exception/RemboursementRefuseException.php` | Remboursement d'une commande (`RefundOutcome`), résultat de la passerelle, refus de la passerelle | En place (étape 16) |
+| `src/Expedition/` | `GenerateurNumeroSuivi` (interface) et `NumeroSuiviAleatoire` : numéros `PN-XXXX-XXXX-XXXX` | En place (étape 16) |
+| `src/Enum/Transporteur.php`, `src/Enum/MotifAnnulation.php` | Transporteur fictif (`Pianissimo`) et motif d'annulation (`cliente`, `administration`, `rupture_de_stock`, `expiration`), libellés traduisibles | En place (étape 16) |
+| `src/Controller/OrderCancelController.php`, `src/Dto/AnnulationCommandeData.php` | Annulation par la cliente d'une commande en attente de paiement (`app_commande_annuler`, POST) | En place (étape 16) |
+| `src/Command/ExpirerCommandesCommand.php`, `ExpedierCommandesDeDemoCommand.php`, `PurgerEchecsMessengerCommand.php` | Commandes console de l'étape 16 (§ 6.10) | En place (étape 16) |
+| `src/Log/MasqueDonneesPersonnellesProcessor.php` | Processeur Monolog (tous canaux) : exceptions réduites à leur classe, clés `email`, `token`, `user`… et adresses email masquées dans les journaux | En place (étape 16, audit court) |
 | `src/Form/Admin/AjustementStockType.php`, `src/Form/Type/PrixEnEurosType.php`, `src/Form/DataTransformer/EurosEnCentimesTransformer.php` | Formulaire de variation de stock ; saisie du prix en euros, convertie en centimes entiers sans `float` | En place (étape 11) |
 | `src/Dto/Admin/` | `ActionAdminData` (jeton CSRF des actions) et `AjustementStockData` (variation signée) | En place (étape 11) |
 | `src/Enum/ResultatAdministrationCompte.php` | Issue d'une action sur un compte (effectuée, déjà dans cet état, email non vérifié, auto-rétrogradation, dernier administrateur) | En place (étape 11) |
@@ -195,7 +203,7 @@ Le nom du namespace `App\Service\CartService`, les enums `App\Enum\OrderStatus` 
 | `src/Factory/` | `CategoryFactory`, `ProductFactory`, `UserFactory` et `OrderFactory` | Convention Foundry | En place (étapes 5 et 9) |
 | `templates/components/` | Gabarits des composants anonymes (répertoire configuré dans `twig_component.yaml`) | `config/packages/twig_component.yaml` | En place (étape 8) |
 
-Rien de ce tableau n'est en attente. Les éléments restants de l'architecture cible sont listés en §6.3 (Stripe, email asynchrone) et §6.2 (expiration des commandes en attente).
+Rien de ce tableau n'est en attente. L'élément restant de l'architecture cible est le paiement réel (Stripe, §6.3).
 
 ## 5. Modèle de données
 
@@ -204,7 +212,7 @@ Résumé. Le schéma détaillé (colonnes, types SQL, index, relations, `onDelet
 | Entité (table) | Identifiant | Points clés | État |
 |----------------|-------------|-------------|------|
 | `Product` (`product`) | UUIDv7 | Nom, prix en centimes, `imageFilename` `VARCHAR(255)`, stock (décrémenté au paiement, étape 10 ; remis en stock au remboursement et ajusté par le back-office, étape 11 ; colonne `updatable: false`, voir `database-schema.md`), `active` (retrait sans suppression, ADR 0004), catégorie obligatoire. Noms et descriptions en anglais et japonais, facultatifs, repli sur le français (étape 14). Pas de champs supplémentaires prévus (décision du 2026-12-02) | En place (étapes 4 et 14) |
-| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006). Date de paiement `paid_at`, posée au passage à `paid` (quota de la démo). Langue de la commande `locale` (étape 14) : snapshot et emails | En place (étapes 4, 9, 13 et 14) |
+| `Order` (`customer_order`) | UUIDv7 | Statut géré par le workflow (ADR 0002), total en centimes (somme des lignes, recalculée par `addItem()`), compte client obligatoire pour commander (décision du 2026-12-02). Pas d'adresse de livraison pour l'instant. Créée à l'état `cart` puis passée à `pending_payment` dans la même transaction (ADR 0006). Date de paiement `paid_at`, posée au passage à `paid` (quota de la démo). Expédition, remboursement et annulation (étape 16, ADR 0012) : `shippedAt`, `carrier`, `trackingNumber` (unique), `refundedAt`, `refundReference`, `cancelledAt`, `cancellationReason`, posés par le workflow, sans setter. Langue de la commande `locale` (étape 14) : snapshot et emails | En place (étapes 4, 9, 13, 14 et 16) |
 | `OrderItem` (`order_item`) | UUIDv7 (ADR 0001) | Snapshot immuable (ADR 0003) : `productName`, `productImage`, `unitPriceInCents` copiés au moment de l'achat. Créé seulement par `Order::addItem()` | En place (étapes 4 et 9) |
 | `User` (`app_user`) | UUIDv7 | Email unique (identifiant de connexion), rôles `ROLE_USER` / `ROLE_ADMIN`, hash du mot de passe, `isVerified` (confirmation de l'email) | En place (étapes 4 et 7) |
 | `ResetPasswordRequest` (`reset_password_request`) | UUIDv7 | Demande de réinitialisation : sélecteur et jeton haché, expiration, compte lié (`CASCADE`) | En place (étape 7) |
@@ -261,9 +269,9 @@ Machine à états `state_machine` nommée `order_process` (`config/packages/work
 |------------|----|------|------------|----------|
 | `checkout` | `cart` | `pending_payment` | étape 9 (validation du panier, `CheckoutService`) | Garde : refus d'une commande sans ligne (`OrderCheckoutGuardSubscriber`) |
 | `pay` | `pending_payment` | `paid` | étape 10 (paiement factice, « Simuler succès ») | Déclenche `completed.pay` : décrément du stock, email (§6.3) |
-| `cancel` | `pending_payment` | `cancelled` | étape 10 (« Simuler abandon », ou rupture de stock au `pay`) ; étape 11 (bouton « Annuler » du back-office) | Expiration automatique reportée à « Plus tard » |
-| `ship` | `paid` | `shipped` | étape 11 (bouton « Expédier » du back-office, §6.6) | Pas d'email à la cliente à cette étape (« Plus tard ») |
-| `refund` | `paid`, `shipped` | `refunded` | étape 11 (bouton « Rembourser », §6.6) | Remise en stock si la commande était `paid` (`OrderRefundedSubscriber`). Pas de mouvement d'argent (paiement factice) |
+| `cancel` | `pending_payment` | `cancelled` | étape 10 (« Simuler abandon », ou rupture de stock au `pay`) ; étape 11 (bouton « Annuler » du back-office) ; étape 16 (annulation par la cliente depuis « Mon compte », expiration après 24 h) | Motif obligatoire (`MotifAnnulation`) ; email à la cliente sauf si elle annule elle-même (§ 6.10) |
+| `ship` | `paid` | `shipped` | étape 11 (bouton « Expédier » du back-office, §6.6) ; étape 16 (commande console de démo) | Transporteur et numéro de suivi posés par le workflow ; email d'expédition (§ 6.10) |
+| `refund` | `paid`, `shipped` | `refunded` | étape 11 (bouton « Rembourser », §6.6) | Remise en stock si la commande était `paid` (`OrderRefundedSubscriber`). Remboursement total par `PaymentGatewayInterface::refund()` (étape 16) ; passerelle simulée : aucun mouvement d'argent |
 
 Aucune garde de sécurité dans le workflow : le contrôle d'accès se fait aux points d'entrée (voter, `access_control`). Les noms de transitions sont en anglais ; `pay` est imposé par le nom de l'événement `workflow.order_process.completed.pay` de `CLAUDE.md`.
 
@@ -322,7 +330,7 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 
 - **Stock** : aucune réservation ; décrément au paiement (étape 10).
 - **Adresse non confirmée** : bloque la validation de la commande.
-- **Expiration** des commandes `pending_payment` : reportée à « Plus tard » (commande console prévue, appliquant `cancel`).
+- **Expiration** des commandes `pending_payment` : reportée à « Plus tard » à l'étape 9, puis faite à l'étape 16 (24 heures, § 6.10).
 - **Commandes de démo** : créées dès l'étape 9 par le workflow (§6.2 ci-dessous).
 - **Images** : `delete_on_update` et `delete_on_remove` à `false` (§5).
 - **Référence** : UUID complet, aucune colonne.
@@ -344,7 +352,7 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 | GET | `/paiement/{id}` | `app_paiement` | Page imitant une passerelle bancaire (`#[IsGranted(ORDER_PAY)]`) |
 | POST | `/paiement/{id}/succes` | `app_paiement_succes` | « Simuler succès » : `OrderPaymentService::payer()` |
 | POST | `/paiement/{id}/echec` | `app_paiement_echec` | « Simuler échec » : aucune transition, message flash et retour sur la page de paiement |
-| POST | `/paiement/{id}/abandon` | `app_paiement_abandon` | « Simuler abandon » : transition `cancel` via `OrderTransitioner` |
+| POST | `/paiement/{id}/abandon` | `app_paiement_abandon` | « Simuler abandon » : transition `cancel` via `OrderTransitioner`, motif `cliente` (aucun email) |
 
 - Les trois actions POST ont un jeton CSRF propre à l'action et à la commande (`paiement_{action}_{uuid}`) et ne demandent que `ORDER_VIEW` : un double clic sur une commande déjà payée donne un message neutre, pas une 404.
 - Accès : `access_control` `^/paiement` exige `IS_AUTHENTICATED_FULLY`, GET compris, pour revenir sur la page de paiement après reconnexion.
@@ -367,7 +375,7 @@ Le checkout **ne modifie pas le stock** : le décrément a lieu au paiement (ét
 
 - `Paid` : transition `pay` appliquée.
 - `AlreadyProcessed` : la commande n'est plus en attente de paiement.
-- `OutOfStock` : `StockInsuffisantException` levée ; la transaction de `pay` est annulée, l'EntityManager est réinitialisé, puis la commande est annulée (`cancel`) dans une nouvelle transaction. Si l'annulation n'est plus possible, le résultat est `AlreadyProcessed`, pas `OutOfStock`.
+- `OutOfStock` : `StockInsuffisantException` levée ; la transaction de `pay` est annulée, l'EntityManager est réinitialisé, puis la commande est annulée (`cancel`, motif `rupture_de_stock`, email d'annulation depuis l'étape 16) dans une nouvelle transaction. Si l'annulation n'est plus possible, le résultat est `AlreadyProcessed`, pas `OutOfStock`.
 
 **Sécurité** :
 
@@ -440,7 +448,7 @@ Décision : [ADR 0007](decisions/0007-back-office.md).
 
 Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` retire le `|raw` d'origine, car ils contiennent des noms saisis par l'administration.
 
-**Commandes** : « Expédier » (`paid` vers `shipped`), « Rembourser » (`paid` ou `shipped` vers `refunded`), « Annuler » (`pending_payment` vers `cancelled`). Les trois passent par `OrderTransitioner` (§6.3) ; une commande déjà traitée donne un message, sans erreur. Aucun email à la cliente à cette étape.
+**Commandes** : « Expédier » (`paid` vers `shipped`), « Rembourser » (`paid` ou `shipped` vers `refunded`), « Annuler » (`pending_payment` vers `cancelled`). Les trois passent par `OrderTransitioner` (§6.3) ; une commande déjà traitée donne un message, sans erreur. Le remboursement passe par `OrderRefundService` (passerelle, § 6.10). Depuis l'étape 16, chaque action envoie un email à la cliente, sauf une annulation par la cliente elle-même (§ 6.10).
 
 **Stock** :
 
@@ -463,11 +471,12 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 
 **Journalisation** : chaque ajustement de stock, action sur un compte et refus est écrit dans les journaux applicatifs (`LoggerInterface`). Aucune table d'audit en base (ADR 0007).
 
-**Hors périmètre à ce stade** (« Plus tard ») : emails à la cliente lors de l'expédition, du remboursement ou de l'annulation par l'administration ; remboursement réel par une passerelle ; historique des mouvements de stock en base.
+**Hors périmètre** : historique des mouvements de stock en base.
 
 ### 6.7 Démonstration publique et exploitation (étape 13, ADR 0009 § 7 à 10)
 
 - **Paiement simulé, stock réel** : le paiement factice décrémente le stock réel. Pour que quelques visiteurs ne vident pas le catalogue : 10 validations de commande et 20 actions de paiement par heure et par compte (§ 6.5) ; 2 exemplaires au plus par ligne de panier (`CartService::QUANTITE_MAX_PAR_LIGNE`) ; quota de 3 exemplaires payés par compte sur 24 h glissantes (`DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR`, administrateurs compris). Un remboursement ne rend pas le quota.
+- **Parcours complet sans intervention** (étape 16) : `app:demo:expedier-commandes` expédie les commandes payées depuis 15 minutes, `app:commandes:expirer` annule les commandes non payées après 24 heures (§ 6.10, tâches du § 9 de [vps-preprod.md](../devops/vps-preprod.md)).
 - **Remise à niveau du stock** : `app:demo:reinitialiser-stock` remet les seuls pianos de démo à leur stock du catalogue, chaque heure (cron de l'hôte). Les pianos créés dans le back-office ne sont pas touchés.
 - **Comptes** : `app:demo:installer` ne crée aucun compte. Le premier administrateur se crée par `app:admin:creer` (mot de passe masqué ou généré). Les comptes non confirmés depuis 7 jours sont purgés chaque nuit (hors comptes avec commande et hors administrateurs).
 - **Bandeau et indexation** : bandeau « Site de démonstration » sur chaque page (`DEMO_BANDEAU=1`), `noindex, nofollow` (en-tête, balise `meta`, `robots.txt`).
@@ -509,6 +518,34 @@ Les messages flash sont échappés : la surcharge de `flash_messages.html.twig` 
 - **Fiche** : lien de retour vers la catégorie du piano.
 - **Démo** : deux catégories, `pianos-a-queue` et `pianos-droits`, 24 pianos (rangs 0 à 11 à queue, 12 à 23 droits). Les identifiants des pianos à queue restent inchangés ; ceux des pianos droits sont déterministes (`IdentifiantDeDemo`).
 - **Installation sur une base existante** : `app:demo:installer` est idempotent. Il crée la catégorie « Pianos droits » et ses 12 pianos, sans modifier les pianos déjà présents (seules leurs traductions vides sont complétées).
+
+### 6.10 Expédition, remboursement, emails et annulation (en place, étape 16, ADR 0012)
+
+- **Expédition simulée** (`ship`, depuis `paid`) : le transporteur fictif « Transports Pianissimo » (`App\Enum\Transporteur::Pianissimo`) et un numéro `PN-XXXX-XXXX-XXXX` (`NumeroSuiviAleatoire`) sont posés par `OrderShippedSubscriber` sur `transition.ship`, puis écrits par `Order::setMarking()` avec la date d'expédition, une seule fois. Sans contexte : `\LogicException`. Pas d'adresse de livraison, pas d'état « livré », pas de page de suivi publique : le suivi s'affiche dans « Mon compte ». Livraison estimée = date d'expédition + 5 jours (`OrderStatusMailer::JOURS_DE_LIVRAISON`), calculée à l'affichage.
+- **Remboursement** (`refund`, depuis `paid` ou `shipped`) : `OrderRefundGatewaySubscriber` appelle `PaymentGatewayInterface::refund(Order): Remboursement` sur `transition.refund`, sous le verrou d'`OrderTransitioner`. Le montant est toujours le total ; le contrat est idempotent par commande. Passerelle simulée : toujours acceptée, référence `SIMU-RB-<uuid>`. Un refus lève `RemboursementRefuseException` : la transaction est annulée (aucune remise en stock, aucun email) et `OrderRefundService::rembourser()` renvoie `GatewayRefused`, affiché en flash d'erreur au back-office. Le refus n'est testé que par une passerelle de substitution.
+- **Motif d'annulation** : `App\Enum\MotifAnnulation` (`cliente`, `administration`, `rupture_de_stock`, `expiration`), obligatoire pour `cancel` (`\LogicException` sinon) ; posé avec `cancelledAt`.
+- **Emails à la cliente** : `OrderStatusEmailSubscriber` (`completed.ship`, `completed.refund`, `completed.cancel`, priorité −10) confie l'envoi à `OrderStatusMailer`. Langue de la commande, lien absolu sur `DEFAULT_URI`, gabarits `templates/emails/commande_expediee`, `commande_remboursee`, `commande_annulee`. Un échec d'envoi est journalisé sans annuler la transition.
+
+  | Événement | Email |
+  |-----------|-------|
+  | Expédition | oui (transporteur, numéro, livraison estimée) |
+  | Remboursement | oui (montant, mention « simulé : aucun mouvement d'argent ») |
+  | Annulation par l'administration, rupture de stock, expiration | oui (motif, « aucun montant n'a été débité ») |
+  | Annulation par la cliente | **non** : elle voit la confirmation à l'écran |
+
+- **Annulation par la cliente** : `POST /commande/{id}/annuler` (`app_commande_annuler`, routes localisées), réservée aux commandes `pending_payment` (`OrderVoter::CANCEL`, refus en 404). Jeton CSRF à état `commande_annuler_<uuid>`, connexion complète requise (`^/commande`) : une cliente reconnue seulement par le cookie « se souvenir de moi » voit un lien « Reconnectez-vous ». Une commande déjà annulée par la cliente donne le message neutre `commande.flash.deja_traitee`. Une commande payée n'est pas annulable par la cliente : elle contacte la boutique, et l'administratrice rembourse. Indépendant de la passerelle.
+- **Chronologie** dans le détail de la commande (« Mon compte », `/compte/commandes/{id}`) : commande passée, payée, expédiée (transporteur, suivi, livraison estimée), remboursée (référence), annulée (motif). Les dates absentes (commandes antérieures à la migration) sont omises. La liste des commandes n'affiche pas le numéro de suivi.
+- **Commandes console** (`src/Command/`, toutes avec `--dry-run`) :
+
+  | Commande | Effet | Planification (préproduction) |
+  |----------|-------|-------------------------------|
+  | `app:commandes:expirer [--heures=N]` | Annule (motif `expiration`) les `pending_payment` créées il y a plus de N heures. Défaut : `COMMANDES_EXPIRATION_HEURES`, 24. Une commande payée entre-temps est ignorée. | toutes les heures, à la 10ᵉ minute |
+  | `app:demo:expedier-commandes [--minutes=N]` | Expédie les commandes `paid` payées depuis plus de N minutes (15 par défaut), par le même chemin que le back-office. | toutes les 15 minutes |
+  | `app:messenger:purger-echecs [--jours=N]` | Supprime de `messenger_messages` (file `failed`) les messages de plus de N jours (30 par défaut) : ils contiennent le destinataire et le corps des emails. | chaque jour, à 4 h 45 |
+
+  Les commandes passent toutes par `OrderTransitioner` (verrou, transaction) ; elles s'arrêtent à la première erreur et journalisent la classe de l'exception.
+- **Journaux sans données personnelles** (audit court de l'étape 16) : `App\Log\MasqueDonneesPersonnellesProcessor` (tous canaux) réduit chaque exception à sa classe, masque les clés `email`, `token`, `username`, `user` (sauf identifiant UUID) et `error`, et remplace les adresses email des textes par `[email masqué]`. En production, le canal `security` a son propre gestionnaire (`php://stderr`, à partir de `warning`) hors du tampon `fingers_crossed`.
+- **Quota de démo** : un remboursement ne rend pas le quota ; l'annulation d'une commande jamais payée ne le modifie pas.
 
 ## 7. Règles et conventions transverses
 
@@ -562,6 +599,7 @@ Source : `PLAN.md`.
 | 13 | CI GitHub Actions et préproduction VPS (ADR 0009) | CI et image GHCR en place ; stack de préproduction, scripts et procédure prêts (`docs/devops/vps-preprod.md`) ; **VPS et domaine : à venir** |
 | 14 | Traduction en anglais et japonais (ADR 0010 acceptée le 2026-12-08, cinq lots : socle de langue, extraction du français, anglais et japonais, contenu et commandes, pages légales et détection) | En place (lots 1 à 5) |
 | 15 | Pianos droits et filtre par catégorie (ADR 0011 acceptée le 2026-12-11 : catégorie et filtre, image 3D, son, démo à deux catégories) | En place (lots 1 à 4) ; contrôle visuel par l'utilisatrice à faire |
+| 16 | Expédition simulée, remboursement par la passerelle, emails à la cliente, annulation par la cliente, expiration des commandes, commandes console (ADR 0012 acceptée le 2026-12-13 : quatre lots) | En place (lots 1 à 4) ; validation par l'utilisatrice à faire (emails dans Mailpit, « Mon compte ») |
 
 ## 9. Documents liés
 

@@ -420,8 +420,13 @@ crontab -l
 | 3 h 00 | Sauvegarde (dump, images, copie locale, envoi restic) | `scripts/sauvegarder.sh` |
 | toutes les heures, à la 5ᵉ minute | Remise à niveau du stock des pianos de démonstration | `app:demo:reinitialiser-stock` |
 | 4 h 30 | Purge des comptes non confirmés depuis plus de 7 jours | `app:comptes:purger-non-confirmes --jours=7` |
+| toutes les heures, à la 10ᵉ minute | Annulation des commandes en attente de paiement depuis plus de 24 heures (email à la cliente, motif « expiration ») | `app:commandes:expirer` |
+| toutes les 15 minutes | Expédition des commandes de démonstration payées depuis plus de 15 minutes (email à la cliente) | `app:demo:expedier-commandes` |
+| 4 h 45 | Suppression des messages d'email en échec depuis plus de 30 jours (destinataire et corps) | `app:messenger:purger-echecs --jours=30` |
 
-Les sorties vont au journal du système : `journalctl -t maison-clavier-sauvegarde` (et `-stock`, `-purge`).
+Les sorties vont au journal du système : `journalctl -t maison-clavier-sauvegarde` (et `-stock`, `-purge`, `-expiration`, `-expedition`, `-echecs`).
+
+Le délai d'expiration des commandes est fixé par `COMMANDES_EXPIRATION_HEURES` (24 par défaut, `config/services.yaml`) ; à définir dans `secrets.env` seulement pour un autre délai. Le canal de journal `security` (connexions, verrouillages) sort sur la sortie standard du conteneur `php` (`docker compose -f compose.prod.yaml logs php`), avec les adresses email masquées.
 
 Le stock est remis à niveau **toutes les heures** (décision de l'exploitante après l'audit A8, avec le quota de 3 exemplaires par compte et par 24 heures). Le modèle initial de l'ADR prévoyait une remise nocturne à 4 h : le code et le modèle de crontab font foi.
 
@@ -429,6 +434,9 @@ Vérifications ponctuelles :
 
 ```bash
 docker compose -f compose.prod.yaml exec php php bin/console app:comptes:purger-non-confirmes --jours=7 --dry-run
+docker compose -f compose.prod.yaml exec php php bin/console app:commandes:expirer --dry-run
+docker compose -f compose.prod.yaml exec php php bin/console app:demo:expedier-commandes --dry-run
+docker compose -f compose.prod.yaml exec php php bin/console app:messenger:purger-echecs --dry-run
 docker compose -f compose.prod.yaml exec php php bin/console app:demo:reinitialiser-stock
 ```
 
@@ -446,6 +454,8 @@ Le paiement est **simulé** (`PAYMENT_GATEWAY=fake`) mais décrémente le **stoc
 | Quota d'achat | 3 exemplaires payés par compte sur 24 heures glissantes | `DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR=3`, vérifié à la commande et au paiement | Compte les commandes payées, expédiées et remboursées ; un remboursement ne rend pas le quota. Administrateurs compris |
 | Remise à niveau du stock | Toutes les heures (§ 9) | `app:demo:reinitialiser-stock` | Pianos de démonstration seulement |
 | Purge des comptes | Comptes non confirmés depuis 7 jours, hors comptes avec commande et hors administrateurs | `app:comptes:purger-non-confirmes` | Données personnelles |
+| Expédition et remboursement | Expédition simulée (transporteur fictif, numéro de suivi), expédition automatique des commandes de démonstration (§ 9) ; remboursement simulé, sans mouvement d'argent | `app:demo:expedier-commandes`, `PAYMENT_GATEWAY=fake` | Aucune livraison réelle |
+| Commandes non payées | Annulées après 24 heures (§ 9) | `app:commandes:expirer`, `COMMANDES_EXPIRATION_HEURES` | Aucune réservation de stock à libérer |
 | Bandeau | « Site de démonstration : aucun paiement réel, aucune livraison. » en haut de chaque page | `DEMO_BANDEAU=1`, fixé par `compose.prod.yaml` | Toutes les pages |
 | Non-indexation | `X-Robots-Tag: noindex, nofollow` (nginx et Symfony), balise `meta robots`, `robots.txt` avec `Disallow: /` | nginx et `NonIndexationDemoSubscriber` | Toutes les réponses |
 
@@ -493,7 +503,7 @@ docker compose -f compose.prod.yaml exec database sh -c 'MYSQL_PWD="$MARIADB_ROO
 - [ ] Emails reçus à l'essai : inscription (confirmation), « mot de passe oublié », confirmation de commande (le worker les envoie : `docker compose -f compose.prod.yaml ps worker` en cours, `messenger:failed:show` vide).
 - [ ] Mentions légales et information sur les données personnelles publiées (§ 12).
 - [ ] Sauvegarde hors serveur active (`restic snapshots --tag maison-clavier` affiche au moins un instantané) et **essai de restauration réussi** (§ 8.3).
-- [ ] Crontab installée (`crontab -l` montre les trois tâches) ; `journalctl -t maison-clavier-sauvegarde` montre une exécution.
+- [ ] Crontab installée (`crontab -l` montre les six tâches du § 9) ; `journalctl -t maison-clavier-sauvegarde` montre une exécution.
 - [ ] Sonde externe de disponibilité configurée sur `https://<domaine>/`, avec alerte d'expiration du certificat.
 - [ ] `df -h` : espace disque suffisant ; `unattended-upgrades` actif.
 
@@ -583,5 +593,8 @@ Reprise de l'audit de la stack de production (étape A8 du plan, ADR 0009). Chaq
 | — | Démonstration publique : paiement simulé actif, stock réel décrémenté | Limites du § 10 (décision de l'exploitante) |
 | — | Remise en stock au remboursement sans borne haute (théorique) | Sans conséquence pratique pour une démo |
 | — | Sauvegardes locales perdues avec le serveur si restic n'est pas configuré | À éviter : `restic.env` requis avant l'ouverture (§ 11) |
+| B2 (étape 16) | Un échec de mise en file d'un email est journalisé sans annuler la transition : commande validée sans email | Accepté (ADR 0012 § 4) |
+| B4 (étape 16) | Collision d'un numéro de suivi (60 bits) : l'expédition échoue proprement sur l'index unique, l'administratrice recommence | Accepté |
+| — | Un nouvel essai après échec SMTP peut renvoyer un email déjà accepté par le serveur | Accepté (ADR 0012 § 4) |
 | — | Emails en attente perdus lors d'une restauration (`messenger_messages` non sauvegardée) | Accepté (§ 8.1) |
 | — | Appartenance au groupe `docker` équivalente à `root` sur le serveur | Connu : réserver le compte de déploiement à l'exploitante |
