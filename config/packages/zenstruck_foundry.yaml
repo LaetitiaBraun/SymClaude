@@ -7,6 +7,11 @@ when@dev: &dev
         persistence:
             # Flush only once per call of `PersistentObjectFactory::create()`
             flush_once: true
+        # Explicitement à false : true (valeur forcée en Foundry 3.0) casse 2 tests de
+        # PassageDeCommandeTest (le composant Live hydrate un OrderItem lié à un Product
+        # devenu null : « Expected argument of type App\Entity\Product, null given »).
+        # À réessayer lors de la montée vers Foundry 3.
+        enable_auto_refresh_with_lazy_objects: false
         orm:
             reset:
                 # Reset the database with migrations if the app has any, otherwise with the schema

@@ -11,9 +11,10 @@ use App\Form\PasswordResetRequestFormType;
 use App\Service\PasswordResetService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Controller\ResetPasswordControllerTrait;
@@ -27,7 +28,8 @@ final class ResetPasswordController extends AbstractController
     public function __construct(
         private readonly PasswordResetService $passwordReset,
         #[Autowire(service: 'limiter.mot_de_passe_oublie')]
-        private readonly RateLimiterFactory $motDePasseOublieLimiter,
+        #[Target('mot_de_passe_oublie')]
+        private readonly RateLimiterFactoryInterface $motDePasseOublieLimiter,
         private readonly TranslatorInterface $translator,
     ) {
     }

@@ -78,7 +78,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     tags?: TagsType,
  *     resource_tags?: TagsType,
  *     decorates?: string,
- *     decorates_tag?: string,
  *     decoration_inner_name?: string,
  *     decoration_priority?: int,
  *     decoration_on_invalid?: 'exception'|'ignore'|null,
@@ -119,11 +118,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     stack: list<DefinitionType|AliasType|PrototypeType|array<class-string, ArgumentsType|null>>,
  *     public?: bool,
  *     deprecated?: DeprecationType,
- *     decorates?: string,
- *     decorates_tag?: string,
- *     decoration_inner_name?: string,
- *     decoration_priority?: int,
- *     decoration_on_invalid?: 'exception'|'ignore'|null,
  * }
  * @psalm-type ServicesConfig = array{
  *     _defaults?: DefaultsType,
@@ -154,7 +148,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cookie_name?: scalar|Param|null, // The name of the cookie to use when using stateless protection. // Default: "csrf-token"
  *     },
  *     form?: bool|array{ // Form configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         csrf_protection?: bool|array{
  *             enabled?: scalar|Param|null, // Default: null
  *             token_id?: scalar|Param|null, // Default: null
@@ -163,7 +157,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *     },
  *     http_cache?: bool|array{ // HTTP cache configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         debug?: bool|Param, // Default: "%kernel.debug%"
  *         trace_level?: "none"|"short"|"full"|Param,
  *         trace_header?: scalar|Param|null,
@@ -177,18 +171,18 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         terminate_on_cache_hit?: bool|Param,
  *     },
  *     esi?: bool|array{ // ESI configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     ssi?: bool|array{ // SSI configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     fragments?: bool|array{ // Fragments configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         hinclude_default_template?: scalar|Param|null, // Default: null
  *         path?: scalar|Param|null, // Default: "/_fragment"
  *     },
  *     profiler?: bool|array{ // Profiler configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         collect?: bool|Param, // Default: true
  *         collect_parameter?: scalar|Param|null, // The name of the parameter to use to enable or disable collection on a per request basis. // Default: null
  *         only_exceptions?: bool|Param, // Default: false
@@ -197,10 +191,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         collect_serializer_data?: bool|Param, // Enables the serializer data collector and profiler panel. // Default: false
  *     },
  *     workflows?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         workflows?: array<array{ // Default: []
  *             audit_trail?: bool|array{
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *             },
  *             type?: "workflow"|"state_machine"|Param, // Default: "state_machine"
  *             marking_store?: array{
@@ -235,7 +229,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     router?: bool|array{ // Router configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         resource?: scalar|Param|null,
  *         type?: scalar|Param|null,
  *         cache_dir?: scalar|Param|null, // Deprecated: Setting the "framework.router.cache_dir.cache_dir" configuration option is deprecated. It will be removed in version 8.0. // Default: "%kernel.build_dir%"
@@ -246,7 +240,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         utf8?: bool|Param, // Default: true
  *     },
  *     session?: bool|array{ // Session configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         storage_factory_id?: scalar|Param|null, // Default: "session.storage.factory.native"
  *         handler_id?: scalar|Param|null, // Defaults to using the native session handler, or to the native *file* session handler if "save_path" is not null.
  *         name?: scalar|Param|null,
@@ -266,11 +260,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         sid_bits_per_character?: int|Param, // Deprecated: Setting the "framework.session.sid_bits_per_character.sid_bits_per_character" configuration option is deprecated. It will be removed in version 8.0. No alternative is provided as PHP 8.4 has deprecated the related option.
  *     },
  *     request?: bool|array{ // Request configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         formats?: array<Param|string|list<scalar|Param|null>>,
  *     },
  *     assets?: bool|array{ // Assets configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         strict_mode?: bool|Param, // Throw an exception if an entry is missing from the manifest.json. // Default: false
  *         version_strategy?: scalar|Param|null, // Default: null
  *         version?: scalar|Param|null, // Default: null
@@ -289,7 +283,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     asset_mapper?: bool|array{ // Asset Mapper configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         paths?: Param|string|array<scalar|Param|null>,
  *         excluded_patterns?: list<scalar|Param|null>,
  *         exclude_dotfiles?: bool|Param, // If true, any files starting with "." will be excluded from the asset mapper. // Default: true
@@ -302,13 +296,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         importmap_script_attributes?: array<scalar|Param|null>,
  *         vendor_dir?: scalar|Param|null, // The directory to store JavaScript vendors. // Default: "%kernel.project_dir%/assets/vendor"
  *         precompress?: bool|array{ // Precompress assets with Brotli, Zstandard and gzip.
- *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             enabled?: bool|Param, // Default: false
  *             formats?: list<scalar|Param|null>,
  *             extensions?: list<scalar|Param|null>,
  *         },
  *     },
  *     translator?: bool|array{ // Translator configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         fallbacks?: Param|string|list<scalar|Param|null>,
  *         logging?: bool|Param, // Default: false
  *         formatter?: scalar|Param|null, // Default: "translator.formatter.default"
@@ -316,7 +310,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         default_path?: scalar|Param|null, // The default path used to load translations. // Default: "%kernel.project_dir%/translations"
  *         paths?: list<scalar|Param|null>,
  *         pseudo_localization?: bool|array{
- *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             enabled?: bool|Param, // Default: false
  *             accents?: bool|Param, // Default: true
  *             expansion_factor?: float|Param, // Default: 1.0
  *             brackets?: bool|Param, // Default: true
@@ -336,7 +330,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     validation?: bool|array{ // Validation configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         cache?: scalar|Param|null, // Deprecated: Setting the "framework.validation.cache.cache" configuration option is deprecated. It will be removed in version 8.0.
  *         enable_attributes?: bool|Param, // Default: true
  *         static_method?: Param|string|list<scalar|Param|null>,
@@ -346,7 +340,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             paths?: list<scalar|Param|null>,
  *         },
  *         not_compromised_password?: bool|array{
- *             enabled?: bool|Param, // When disabled, compromised passwords will be accepted as valid. // Resolved at compile time // Default: true
+ *             enabled?: bool|Param, // When disabled, compromised passwords will be accepted as valid. // Default: true
  *             endpoint?: scalar|Param|null, // API endpoint for the NotCompromisedPassword Validator. // Default: null
  *         },
  *         disable_translation?: bool|Param, // Default: false
@@ -355,10 +349,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     annotations?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     serializer?: bool|array{ // Serializer configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         enable_attributes?: bool|Param, // Default: true
  *         name_converter?: scalar|Param|null,
  *         circular_reference_handler?: scalar|Param|null,
@@ -375,7 +369,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     property_access?: bool|array{ // Property access configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         magic_call?: bool|Param, // Default: false
  *         magic_get?: bool|Param, // Default: true
  *         magic_set?: bool|Param, // Default: true
@@ -383,11 +377,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         throw_exception_on_invalid_property_path?: bool|Param, // Default: true
  *     },
  *     type_info?: bool|array{ // Type info configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         aliases?: array<scalar|Param|null>,
  *     },
  *     property_info?: bool|array{ // Property info configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         with_constructor_extractor?: bool|Param, // Registers the constructor extractor.
  *     },
  *     cache?: array{ // Cache configuration
@@ -421,18 +415,18 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         log_channel?: scalar|Param|null, // The channel of log message. Null to let Symfony decide. // Default: null
  *     }>,
  *     web_link?: bool|array{ // Web links configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *     },
  *     lock?: Param|bool|string|array{ // Lock configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         resources?: Param|string|array<Param|string|list<scalar|Param|null>>,
  *     },
  *     semaphore?: Param|bool|string|array{ // Semaphore configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         resources?: Param|string|array<scalar|Param|null>,
  *     },
  *     messenger?: bool|array{ // Messenger configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         routing?: array<Param|string|array{ // Default: []
  *             senders?: list<scalar|Param|null>,
  *         }>,
@@ -463,7 +457,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         default_bus?: scalar|Param|null, // Default: null
  *         buses?: array<array{ // Default: {"messenger.bus.default":{"default_middleware":{"enabled":true,"allow_no_handlers":false,"allow_no_senders":true},"middleware":[]}}
  *             default_middleware?: Param|bool|string|array{
- *                 enabled?: bool|Param, // Resolved at compile time // Default: true
+ *                 enabled?: bool|Param, // Default: true
  *                 allow_no_handlers?: bool|Param, // Default: false
  *                 allow_no_senders?: bool|Param, // Default: true
  *             },
@@ -474,11 +468,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     scheduler?: bool|array{ // Scheduler configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     disallow_search_engine_index?: bool|Param, // Enabled by default when debug is enabled. // Default: true
  *     http_client?: bool|array{ // HTTP Client configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         max_host_connections?: int|Param, // The maximum number of connections to a single host.
  *         default_options?: array{
  *             headers?: array<mixed>,
@@ -508,13 +502,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             extra?: array<mixed>,
  *             rate_limiter?: scalar|Param|null, // Rate limiter name to use for throttling requests. // Default: null
  *             caching?: bool|array{ // Caching configuration.
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *                 cache_pool?: string|Param, // The taggable cache pool to use for storing the responses. // Default: "cache.http_client"
  *                 shared?: bool|Param, // Indicates whether the cache is shared (public) or private. // Default: true
  *                 max_ttl?: int|Param|null, // The maximum TTL (in seconds) allowed for cached responses. Null means no cap. // Default: null
  *             },
  *             retry_failed?: bool|array{
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *                 retry_strategy?: scalar|Param|null, // service id to override the retry strategy. // Default: null
  *                 http_codes?: Param|int|string|array<array{ // Default: []
  *                     code?: int|Param,
@@ -561,13 +555,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             extra?: array<mixed>,
  *             rate_limiter?: scalar|Param|null, // Rate limiter name to use for throttling requests. // Default: null
  *             caching?: bool|array{ // Caching configuration.
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *                 cache_pool?: string|Param, // The taggable cache pool to use for storing the responses. // Default: "cache.http_client"
  *                 shared?: bool|Param, // Indicates whether the cache is shared (public) or private. // Default: true
  *                 max_ttl?: int|Param|null, // The maximum TTL (in seconds) allowed for cached responses. Null means no cap. // Default: null
  *             },
  *             retry_failed?: bool|array{
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *                 retry_strategy?: scalar|Param|null, // service id to override the retry strategy. // Default: null
  *                 http_codes?: Param|int|string|array<array{ // Default: []
  *                     code?: int|Param,
@@ -582,7 +576,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     mailer?: bool|array{ // Mailer configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Default: null
  *         dsn?: scalar|Param|null, // Default: null
  *         transports?: array<scalar|Param|null>,
@@ -595,7 +589,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             value?: mixed,
  *         }>,
  *         dkim_signer?: bool|array{ // DKIM signer configuration
- *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             enabled?: bool|Param, // Default: false
  *             key?: scalar|Param|null, // Key content, or path to key (in PEM format with the `file://` prefix) // Default: ""
  *             domain?: scalar|Param|null, // Default: ""
  *             select?: scalar|Param|null, // Default: ""
@@ -603,7 +597,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             options?: array<mixed>,
  *         },
  *         smime_signer?: bool|array{ // S/MIME signer configuration
- *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             enabled?: bool|Param, // Default: false
  *             key?: scalar|Param|null, // Path to key (in PEM format) // Default: ""
  *             certificate?: scalar|Param|null, // Path to certificate (in PEM format without the `file://` prefix) // Default: ""
  *             passphrase?: scalar|Param|null, // The private key passphrase // Default: null
@@ -611,19 +605,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             sign_options?: int|Param|null, // Default: null
  *         },
  *         smime_encrypter?: bool|array{ // S/MIME encrypter configuration
- *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             enabled?: bool|Param, // Default: false
  *             repository?: scalar|Param|null, // S/MIME certificate repository service. This service shall implement the `Symfony\Component\Mailer\EventListener\SmimeCertificateRepositoryInterface`. // Default: ""
  *             cipher?: int|Param|null, // A set of algorithms used to encrypt the message // Default: null
  *         },
  *     },
  *     secrets?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         vault_directory?: scalar|Param|null, // Default: "%kernel.project_dir%/config/secrets/%kernel.runtime_environment%"
  *         local_dotenv_file?: scalar|Param|null, // Default: "%kernel.project_dir%/.env.%kernel.environment%.local"
  *         decryption_env_var?: scalar|Param|null, // Default: "base64:default::SYMFONY_DECRYPTION_SECRET"
  *     },
  *     notifier?: bool|array{ // Notifier configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Default: null
  *         chatter_transports?: array<scalar|Param|null>,
  *         texter_transports?: array<scalar|Param|null>,
@@ -635,7 +629,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     rate_limiter?: bool|array{ // Rate limiter configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         limiters?: array<array{ // Default: []
  *             lock_factory?: scalar|Param|null, // The service ID of the lock factory used by this limiter (or null to disable locking). // Default: "auto"
  *             cache_pool?: scalar|Param|null, // The cache pool to use for storing the current limiter state. // Default: "cache.rate_limiter"
@@ -651,7 +645,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     uid?: bool|array{ // Uid configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         default_uuid_version?: 7|6|4|1|Param, // Default: 7
  *         name_based_uuid_version?: 5|3|Param, // Default: 5
  *         name_based_uuid_namespace?: scalar|Param|null,
@@ -659,7 +653,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         time_based_uuid_node?: scalar|Param|null,
  *     },
  *     html_sanitizer?: bool|array{ // HtmlSanitizer configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         sanitizers?: array<array{ // Default: []
  *             allow_safe_elements?: bool|Param, // Allows "safe" elements and attributes. // Default: false
  *             allow_static_elements?: bool|Param, // Allows all static elements and attributes from the W3C Sanitizer API standard. // Default: false
@@ -682,7 +676,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     webhook?: bool|array{ // Webhook configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         message_bus?: scalar|Param|null, // The message bus to use. // Default: "messenger.default_bus"
  *         routing?: array<array{ // Default: []
  *             service?: scalar|Param|null,
@@ -690,10 +684,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     remote_event?: bool|array{ // RemoteEvent configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     json_streamer?: bool|array{ // JSON streamer configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  * }
  * @psalm-type DoctrineConfig = array{
@@ -782,94 +776,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             }>,
  *             ...<string, mixed>
  *         }>,
- *     }|array{
- *         default_connection?: scalar|Param|null,
- *         types?: array<Param|string|array{ // Default: []
- *             class?: scalar|Param|null,
- *         }>,
- *         driver_schemes?: array<scalar|Param|null>,
- *         url?: scalar|Param|null, // A URL with connection information; any parameter value parsed from this string will override explicitly set parameters
- *         dbname?: scalar|Param|null,
- *         host?: scalar|Param|null, // Defaults to "localhost" at runtime.
- *         port?: scalar|Param|null, // Defaults to null at runtime.
- *         user?: scalar|Param|null, // Defaults to "root" at runtime.
- *         password?: scalar|Param|null, // Defaults to null at runtime.
- *         dbname_suffix?: scalar|Param|null, // Adds the given suffix to the configured database name, this option has no effects for the SQLite platform
- *         application_name?: scalar|Param|null,
- *         charset?: scalar|Param|null,
- *         path?: scalar|Param|null,
- *         memory?: bool|Param,
- *         unix_socket?: scalar|Param|null, // The unix socket to use for MySQL
- *         persistent?: bool|Param, // True to use as persistent connection for the ibm_db2 driver
- *         protocol?: scalar|Param|null, // The protocol to use for the ibm_db2 driver (default to TCPIP if omitted)
- *         service?: bool|Param, // True to use SERVICE_NAME as connection parameter instead of SID for Oracle
- *         servicename?: scalar|Param|null, // Overrules dbname parameter if given and used as SERVICE_NAME or SID connection parameter for Oracle depending on the service parameter.
- *         sessionMode?: scalar|Param|null, // The session mode to use for the oci8 driver
- *         server?: scalar|Param|null, // The name of a running database server to connect to for SQL Anywhere.
- *         default_dbname?: scalar|Param|null, // Override the default database (postgres) to connect to for PostgreSQL connection.
- *         sslmode?: scalar|Param|null, // Determines whether or with what priority a SSL TCP/IP connection will be negotiated with the server for PostgreSQL.
- *         sslrootcert?: scalar|Param|null, // The name of a file containing SSL certificate authority (CA) certificate(s). If the file exists, the server's certificate will be verified to be signed by one of these authorities.
- *         sslcert?: scalar|Param|null, // The path to the SSL client certificate file for PostgreSQL.
- *         sslkey?: scalar|Param|null, // The path to the SSL client key file for PostgreSQL.
- *         sslcrl?: scalar|Param|null, // The file name of the SSL certificate revocation list for PostgreSQL.
- *         pooled?: bool|Param, // True to use a pooled server with the oci8/pdo_oracle driver
- *         MultipleActiveResultSets?: bool|Param, // Configuring MultipleActiveResultSets for the pdo_sqlsrv driver
- *         instancename?: scalar|Param|null, // Optional parameter, complete whether to add the INSTANCE_NAME parameter in the connection. It is generally used to connect to an Oracle RAC server to select the name of a particular instance.
- *         connectstring?: scalar|Param|null, // Complete Easy Connect connection descriptor, see https://docs.oracle.com/database/121/NETAG/naming.htm.When using this option, you will still need to provide the user and password parameters, but the other parameters will no longer be used. Note that when using this parameter, the getHost and getPort methods from Doctrine\DBAL\Connection will no longer function as expected.
- *         driver?: scalar|Param|null, // Default: "pdo_mysql"
- *         auto_commit?: bool|Param,
- *         schema_filter?: scalar|Param|null,
- *         logging?: bool|Param, // Default: true
- *         profiling?: bool|Param, // Default: true
- *         profiling_collect_backtrace?: bool|Param, // Enables collecting backtraces when profiling is enabled // Default: false
- *         profiling_collect_schema_errors?: bool|Param, // Enables collecting schema errors when profiling is enabled // Default: true
- *         server_version?: scalar|Param|null,
- *         idle_connection_ttl?: int|Param, // Default: 600
- *         driver_class?: scalar|Param|null,
- *         wrapper_class?: scalar|Param|null,
- *         keep_replica?: bool|Param,
- *         options?: array<mixed>,
- *         mapping_types?: array<scalar|Param|null>,
- *         default_table_options?: array<scalar|Param|null>,
- *         schema_manager_factory?: scalar|Param|null, // Default: "doctrine.dbal.default_schema_manager_factory"
- *         result_cache?: scalar|Param|null,
- *         replicas?: array<array{ // Default: []
- *             url?: scalar|Param|null, // A URL with connection information; any parameter value parsed from this string will override explicitly set parameters
- *             dbname?: scalar|Param|null,
- *             host?: scalar|Param|null, // Defaults to "localhost" at runtime.
- *             port?: scalar|Param|null, // Defaults to null at runtime.
- *             user?: scalar|Param|null, // Defaults to "root" at runtime.
- *             password?: scalar|Param|null, // Defaults to null at runtime.
- *             dbname_suffix?: scalar|Param|null, // Adds the given suffix to the configured database name, this option has no effects for the SQLite platform
- *             application_name?: scalar|Param|null,
- *             charset?: scalar|Param|null,
- *             path?: scalar|Param|null,
- *             memory?: bool|Param,
- *             unix_socket?: scalar|Param|null, // The unix socket to use for MySQL
- *             persistent?: bool|Param, // True to use as persistent connection for the ibm_db2 driver
- *             protocol?: scalar|Param|null, // The protocol to use for the ibm_db2 driver (default to TCPIP if omitted)
- *             service?: bool|Param, // True to use SERVICE_NAME as connection parameter instead of SID for Oracle
- *             servicename?: scalar|Param|null, // Overrules dbname parameter if given and used as SERVICE_NAME or SID connection parameter for Oracle depending on the service parameter.
- *             sessionMode?: scalar|Param|null, // The session mode to use for the oci8 driver
- *             server?: scalar|Param|null, // The name of a running database server to connect to for SQL Anywhere.
- *             default_dbname?: scalar|Param|null, // Override the default database (postgres) to connect to for PostgreSQL connection.
- *             sslmode?: scalar|Param|null, // Determines whether or with what priority a SSL TCP/IP connection will be negotiated with the server for PostgreSQL.
- *             sslrootcert?: scalar|Param|null, // The name of a file containing SSL certificate authority (CA) certificate(s). If the file exists, the server's certificate will be verified to be signed by one of these authorities.
- *             sslcert?: scalar|Param|null, // The path to the SSL client certificate file for PostgreSQL.
- *             sslkey?: scalar|Param|null, // The path to the SSL client key file for PostgreSQL.
- *             sslcrl?: scalar|Param|null, // The file name of the SSL certificate revocation list for PostgreSQL.
- *             pooled?: bool|Param, // True to use a pooled server with the oci8/pdo_oracle driver
- *             MultipleActiveResultSets?: bool|Param, // Configuring MultipleActiveResultSets for the pdo_sqlsrv driver
- *             instancename?: scalar|Param|null, // Optional parameter, complete whether to add the INSTANCE_NAME parameter in the connection. It is generally used to connect to an Oracle RAC server to select the name of a particular instance.
- *             connectstring?: scalar|Param|null, // Complete Easy Connect connection descriptor, see https://docs.oracle.com/database/121/NETAG/naming.htm.When using this option, you will still need to provide the user and password parameters, but the other parameters will no longer be used. Note that when using this parameter, the getHost and getPort methods from Doctrine\DBAL\Connection will no longer function as expected.
- *             ...<string, mixed>
- *         }>,
+ *         ...<string, mixed>
  *     },
  *     orm?: array{
  *         default_entity_manager?: scalar|Param|null,
  *         enable_native_lazy_objects?: bool|Param, // Deprecated: The "enable_native_lazy_objects" option is deprecated and will be removed in DoctrineBundle 4.0, as native lazy objects are now always enabled. // Default: true
  *         controller_resolver?: bool|array{
- *             enabled?: bool|Param, // Resolved at compile time // Default: true
+ *             enabled?: bool|Param, // Default: true
  *             auto_mapping?: bool|Param, // Deprecated: The "doctrine.orm.controller_resolver.auto_mapping.auto_mapping" option is deprecated and will be removed in DoctrineBundle 4.0, as it only accepts `false` since 3.0. // Set to true to enable using route placeholders as lookup criteria when the primary key doesn't match the argument name // Default: false
  *             evict_cache?: bool|Param, // Set to true to fetch the entity from the database instead of using the cache, if any // Default: false
  *         },
@@ -966,105 +879,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             identity_generation_preferences?: array<scalar|Param|null>,
  *         }>,
  *         resolve_target_entities?: array<scalar|Param|null>,
- *     }|array{
- *         default_entity_manager?: scalar|Param|null,
- *         enable_native_lazy_objects?: bool|Param, // Deprecated: The "enable_native_lazy_objects" option is deprecated and will be removed in DoctrineBundle 4.0, as native lazy objects are now always enabled. // Default: true
- *         controller_resolver?: bool|array{
- *             enabled?: bool|Param, // Resolved at compile time // Default: true
- *             auto_mapping?: bool|Param, // Deprecated: The "doctrine.orm.controller_resolver.auto_mapping.auto_mapping" option is deprecated and will be removed in DoctrineBundle 4.0, as it only accepts `false` since 3.0. // Set to true to enable using route placeholders as lookup criteria when the primary key doesn't match the argument name // Default: false
- *             evict_cache?: bool|Param, // Set to true to fetch the entity from the database instead of using the cache, if any // Default: false
- *         },
- *         resolve_target_entities?: array<scalar|Param|null>,
- *         query_cache_driver?: Param|string|array{
- *             type?: scalar|Param|null, // Default: null
- *             id?: scalar|Param|null,
- *             pool?: scalar|Param|null,
- *         },
- *         metadata_cache_driver?: Param|string|array{
- *             type?: scalar|Param|null, // Default: null
- *             id?: scalar|Param|null,
- *             pool?: scalar|Param|null,
- *         },
- *         result_cache_driver?: Param|string|array{
- *             type?: scalar|Param|null, // Default: null
- *             id?: scalar|Param|null,
- *             pool?: scalar|Param|null,
- *         },
- *         entity_listeners?: array{
- *             entities?: array<array{ // Default: []
- *                 listeners?: array<array{ // Default: []
- *                     events?: list<array{ // Default: []
- *                         type?: scalar|Param|null,
- *                         method?: scalar|Param|null, // Default: null
- *                     }>,
- *                 }>,
- *             }>,
- *             ...<string, mixed>
- *         },
- *         connection?: scalar|Param|null,
- *         class_metadata_factory_name?: scalar|Param|null, // Default: "Doctrine\\ORM\\Mapping\\ClassMetadataFactory"
- *         default_repository_class?: scalar|Param|null, // Default: "Doctrine\\ORM\\EntityRepository"
- *         auto_mapping?: scalar|Param|null, // Default: false
- *         auto_discover_entities?: bool|Param|null, // Registers all entity classes discovered by the container scan, removing the need for explicit "mappings". When not set, enabled if neither "mappings" nor "auto_mapping" is configured and Symfony 8.2 and doctrine/orm 3.6 are available. // Default: null
- *         naming_strategy?: scalar|Param|null, // Default: "doctrine.orm.naming_strategy.default"
- *         quote_strategy?: scalar|Param|null, // Default: "doctrine.orm.quote_strategy.default"
- *         typed_field_mapper?: scalar|Param|null, // Default: "doctrine.orm.typed_field_mapper.default"
- *         entity_listener_resolver?: scalar|Param|null, // Default: null
- *         fetch_mode_subselect_batch_size?: scalar|Param|null,
- *         use_schema_editor_api?: bool|Param|null, // Set to "true" or "false" to explicitly opt in or out of the schema editor API for schema generation. Requires doctrine/dbal 4.5 or higher and doctrine/orm 3.8 or higher. // Default: null
- *         repository_factory?: scalar|Param|null, // Default: "doctrine.orm.container_repository_factory"
- *         schema_ignore_classes?: list<scalar|Param|null>,
- *         validate_xml_mapping?: bool|Param, // Set to "true" to opt-in to the new mapping driver mode that was added in Doctrine ORM 2.14 and will be mandatory in ORM 3.0. See https://github.com/doctrine/orm/pull/6728. // Default: false
- *         second_level_cache?: array{
- *             region_cache_driver?: Param|string|array{
- *                 type?: scalar|Param|null, // Default: null
- *                 id?: scalar|Param|null,
- *                 pool?: scalar|Param|null,
- *             },
- *             region_lock_lifetime?: scalar|Param|null, // Default: 60
- *             log_enabled?: bool|Param, // Default: true
- *             region_lifetime?: scalar|Param|null, // Default: 3600
- *             enabled?: bool|Param, // Default: true
- *             factory?: scalar|Param|null,
- *             regions?: array<array{ // Default: []
- *                 cache_driver?: Param|string|array{
- *                     type?: scalar|Param|null, // Default: null
- *                     id?: scalar|Param|null,
- *                     pool?: scalar|Param|null,
- *                 },
- *                 lock_path?: scalar|Param|null, // Default: "%kernel.cache_dir%/doctrine/orm/slc/filelock"
- *                 lock_lifetime?: scalar|Param|null, // Default: 60
- *                 type?: scalar|Param|null, // Default: "default"
- *                 lifetime?: scalar|Param|null, // Default: null
- *                 service?: scalar|Param|null,
- *                 name?: scalar|Param|null,
- *             }>,
- *             loggers?: array<array{ // Default: []
- *                 name?: scalar|Param|null,
- *                 service?: scalar|Param|null,
- *             }>,
- *         },
- *         hydrators?: array<scalar|Param|null>,
- *         mappings?: array<Param|bool|string|array{ // Default: []
- *             mapping?: scalar|Param|null, // Default: true
- *             type?: scalar|Param|null,
- *             dir?: scalar|Param|null,
- *             alias?: scalar|Param|null, // Deprecated: The "doctrine.orm.entity_managers..mappings..alias.alias" option is deprecated and will be removed in DoctrineBundle 4.0, as Doctrine ORM no longer supports entity namespace aliases.
- *             prefix?: scalar|Param|null,
- *             is_bundle?: bool|Param,
- *         }>,
- *         dql?: array{
- *             string_functions?: array<scalar|Param|null>,
- *             numeric_functions?: array<scalar|Param|null>,
- *             datetime_functions?: array<scalar|Param|null>,
- *         },
- *         filters?: array<Param|string|array{ // Default: []
- *             class?: scalar|Param|null,
- *             enabled?: bool|Param, // Default: false
- *             parameters?: array<mixed>,
- *             ...<string, mixed>
- *         }>,
- *         identity_generation_preferences?: array<scalar|Param|null>,
+ *         ...<string, mixed>
  *     },
  * }
  * @psalm-type DoctrineMigrationsConfig = array{
@@ -1134,7 +949,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type WebProfilerConfig = array{
  *     toolbar?: bool|array{ // Profiler toolbar configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         ajax_replace?: bool|Param, // Replace toolbar on AJAX requests // Default: false
  *     },
  *     intercept_redirects?: bool|Param, // Default: false
@@ -1146,10 +961,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type TurboConfig = array{
  *     broadcast?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         entity_template_prefixes?: list<scalar|Param|null>,
  *         doctrine_orm?: bool|array{ // Enable the Doctrine ORM integration
- *             enabled?: bool|Param, // Resolved at compile time // Default: true
+ *             enabled?: bool|Param, // Default: true
  *         },
  *     },
  *     default_transport?: scalar|Param|null, // Default: "default"
@@ -1159,25 +974,25 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     html?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *     },
  *     markdown?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     intl?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *     },
  *     cssinliner?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     inky?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     string?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     commonmark?: array{
  *         renderer?: array{ // Array of options for rendering HTML.
@@ -1448,7 +1263,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                     key?: scalar|Param|null, // Deprecated: The "key" option is deprecated and will be removed in 8.0. Use the "keyset" option instead. // JSON-encoded JWK used to sign the token (must contain a "kty" key).
  *                     keyset?: scalar|Param|null, // JSON-encoded JWKSet used to sign the token (must contain a list of valid public keys).
  *                     encryption?: bool|array{
- *                         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                         enabled?: bool|Param, // Default: false
  *                         enforce?: bool|Param, // When enabled, the token shall be encrypted. // Default: false
  *                         algorithms?: list<scalar|Param|null>,
  *                         keyset?: scalar|Param|null, // JSON-encoded JWKSet used to decrypt the token (must contain a list of valid private keys).
@@ -1484,7 +1299,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             token_provider?: Param|string|array{
  *                 service?: scalar|Param|null, // The service ID of a custom remember-me token provider.
  *                 doctrine?: bool|array{
- *                     enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                     enabled?: bool|Param, // Default: false
  *                     connection?: scalar|Param|null, // Default: null
  *                 },
  *             },
@@ -1863,7 +1678,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     enqueue?: bool|Param, // Enables integration with enqueue if set true. Allows resolve image caches in background by sending messages to MQ. // Default: false
  *     messenger?: bool|array{ // Enables integration with symfony/messenger if set true. Warmup image caches in background by sending messages to MQ.
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *     },
  *     templating?: bool|Param, // Enables integration with symfony/templating component // Default: true
  *     webp?: array{
@@ -1910,12 +1725,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         allow_list?: list<scalar|Param|null>,
  *     },
  *     flexible_ssl?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         cookie_name?: scalar|Param|null, // Default: "auth"
  *         unsecured_logout?: bool|Param, // Default: false
  *     },
  *     forced_ssl?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         hsts_max_age?: scalar|Param|null, // Default: null
  *         hsts_subdomains?: bool|Param, // Default: false
  *         hsts_preload?: bool|Param, // Default: false
@@ -1932,7 +1747,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         report_uri?: scalar|Param|null, // Default: null
  *     },
  *     csp?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Default: true
  *         request_matcher?: scalar|Param|null, // Default: null
  *         hosts?: list<scalar|Param|null>,
  *         content_types?: list<scalar|Param|null>,
@@ -1956,7 +1771,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         report?: array{
  *             level1_fallback?: bool|Param, // Provides CSP Level 1 fallback when using hash or nonce (CSP level 2) by adding 'unsafe-inline' source. See https://www.w3.org/TR/CSP2/#directive-script-src and https://www.w3.org/TR/CSP2/#directive-style-src // Default: true
  *             browser_adaptive?: bool|array{ // Do not send directives that browser do not support
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *                 parser?: scalar|Param|null, // Default: "nelmio_security.ua_parser.ua_php"
  *             },
  *             default-src?: list<scalar|Param|null>,
@@ -1984,7 +1799,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enforce?: array{
  *             level1_fallback?: bool|Param, // Provides CSP Level 1 fallback when using hash or nonce (CSP level 2) by adding 'unsafe-inline' source. See https://www.w3.org/TR/CSP2/#directive-script-src and https://www.w3.org/TR/CSP2/#directive-style-src // Default: true
  *             browser_adaptive?: bool|array{ // Do not send directives that browser do not support
- *                 enabled?: bool|Param, // Resolved at compile time // Default: false
+ *                 enabled?: bool|Param, // Default: false
  *                 parser?: scalar|Param|null, // Default: "nelmio_security.ua_parser.ua_php"
  *             },
  *             default-src?: list<scalar|Param|null>,
@@ -2011,11 +1826,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *     },
  *     referrer_policy?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         policies?: Param|string|list<scalar|Param|null>,
  *     },
  *     permissions_policy?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         policies?: array{
  *             accelerometer?: mixed, // Default: null
  *             ambient_light_sensor?: mixed, // Default: null
@@ -2062,7 +1877,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *     },
  *     cross_origin_isolation?: bool|array{
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         enabled?: bool|Param, // Default: false
  *         paths?: array<array{ // Default: []
  *             coep?: "unsafe-none"|"require-corp"|"credentialless"|Param, // Cross-Origin-Embedder-Policy (COEP) header value
  *             coop?: "unsafe-none"|"same-origin-allow-popups"|"same-origin"|"noopener-allow-popups"|Param, // Cross-Origin-Opener-Policy (COOP) header value

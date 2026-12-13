@@ -9,11 +9,11 @@ use App\Form\RegistrationFormType;
 use App\Service\EmailVerifier;
 use App\Service\RegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\ExpiredSignatureException;
@@ -24,10 +24,10 @@ final class RegistrationController extends AbstractController
     public function __construct(
         private readonly RegistrationService $registration,
         private readonly EmailVerifier $emailVerifier,
-        #[Autowire(service: 'limiter.inscription')]
-        private readonly RateLimiterFactory $inscriptionLimiter,
-        #[Autowire(service: 'limiter.inscription_tentatives')]
-        private readonly RateLimiterFactory $tentativesLimiter,
+        #[Target('inscription')]
+        private readonly RateLimiterFactoryInterface $inscriptionLimiter,
+        #[Target('inscription_tentatives')]
+        private readonly RateLimiterFactoryInterface $tentativesLimiter,
         private readonly TranslatorInterface $translator,
     ) {
     }
