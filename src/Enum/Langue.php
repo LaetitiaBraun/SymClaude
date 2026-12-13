@@ -37,6 +37,18 @@ enum Langue: string
     }
 
     /**
+     * Locale ICU des dates et heures : l'anglais du site est britannique (« 19 December 2026 »), la locale
+     * de routage `en` restant inchangée. Seul endroit de la correspondance.
+     */
+    public function localeDeFormatage(): string
+    {
+        return match ($this) {
+            self::Anglais => 'en_GB',
+            default => $this->value,
+        };
+    }
+
+    /**
      * @return list<string> codes de toutes les langues, dans l'ordre de déclaration
      */
     public static function codes(): array

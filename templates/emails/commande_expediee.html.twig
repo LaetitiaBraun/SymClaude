@@ -6,7 +6,7 @@
     <p>
         {{ 'commande_expediee.transporteur'|trans({transporteur: order.carrier|trans}) }}<br>
         {{ 'commande_expediee.suivi_html'|trans({numero: ('<strong>' ~ order.trackingNumber|e ~ '</strong>')|raw})|raw }}<br>
-        {{ 'commande_expediee.livraison'|trans({date: livraisonEstimee|format_date('long', timezone: 'Europe/Brussels')}) }}
+        {{ 'commande_expediee.livraison'|trans({date: livraisonEstimee|date_site('long')}) }}
     </p>
     <table style="border-collapse: collapse; width: 100%;">
         <thead>

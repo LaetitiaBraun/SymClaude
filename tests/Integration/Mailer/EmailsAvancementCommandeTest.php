@@ -122,7 +122,7 @@ final class EmailsAvancementCommandeTest extends KernelTestCase
     {
         // langue, sujet, nom du piano, transporteur, date estimée (expédition du 14/12 + 5 jours), lien, montant
         yield 'fr' => [Langue::Francais, 'votre commande a été expédiée', 'Grand queue', 'Transports Pianissimo', '19 décembre 2026', 'http://localhost:8000/compte/commandes/', "16\u{202F}500,00\u{00A0}€"];
-        yield 'en' => [Langue::Anglais, 'your order has been dispatched', 'Concert grand', 'Pianissimo Transport', 'December 19, 2026', 'http://localhost:8000/en/compte/commandes/', '€16,500.00'];
+        yield 'en' => [Langue::Anglais, 'your order has been dispatched', 'Concert grand', 'Pianissimo Transport', '19 December 2026', 'http://localhost:8000/en/compte/commandes/', '€16,500.00'];
         yield 'ja' => [Langue::Japonais, 'ご注文を発送しました', 'コンサートグランド', 'ピアニッシモ運輸', '2026年12月19日', 'http://localhost:8000/ja/compte/commandes/', '€16,500.00'];
     }
 
