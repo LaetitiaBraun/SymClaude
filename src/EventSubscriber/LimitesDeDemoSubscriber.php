@@ -6,6 +6,7 @@ namespace App\EventSubscriber;
 
 use App\Entity\User;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -27,8 +28,10 @@ final class LimitesDeDemoSubscriber
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         #[Autowire(service: 'limiter.commande_validation')]
+        #[Target('commande_validation')]
         private readonly RateLimiterFactoryInterface $commandeValidationLimiter,
         #[Autowire(service: 'limiter.paiement_simule')]
+        #[Target('paiement_simule')]
         private readonly RateLimiterFactoryInterface $paiementSimuleLimiter,
         private readonly TranslatorInterface $translator,
     ) {

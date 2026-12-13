@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Csp\AssainisseurRapportCsp;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -24,6 +25,7 @@ final class RapportCspController
 
     public function __construct(
         private readonly AssainisseurRapportCsp $assainisseur,
+        #[Target('rapport_csp')]
         private readonly RateLimiterFactoryInterface $rapportCspLimiter,
         #[Autowire(service: 'monolog.logger.csp')]
         private readonly LoggerInterface $logger,

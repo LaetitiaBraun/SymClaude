@@ -12,6 +12,9 @@ liip_imagine:
             filesystem:
                 data_root: "%kernel.project_dir%/public/uploads/products"
     data_loader: default
+    # Extension Twig paresseuse (FilterExtension et FilterTrait sont dépréciés)
+    twig:
+        mode: lazy
     filter_sets:
         # Miniature carrée (listes, panier)
         product_thumb:

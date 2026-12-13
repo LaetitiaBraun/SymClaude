@@ -88,6 +88,10 @@ jobs:
       - name: Valider composer.json et composer.lock
         run: composer validate --strict
 
+      # Dependabot n'exécute pas Flex : il peut tirer des composants Symfony 8.x transitifs (voir github-actions.md).
+      - name: Vérifier que Symfony reste en 7.4 LTS
+        run: php scripts/verifier-symfony-lts.php
+
       # Avant l'installation : aucun code de dépendance vulnérable n'est téléchargé ni exécuté (scripts Composer).
       - name: Audit Composer (avant installation)
         run: composer audit --locked

@@ -9,9 +9,10 @@ use App\Repository\OrderRepository;
 use App\Service\EmailVerifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,7 +27,8 @@ final class AccountController extends AbstractController
         private readonly EmailVerifier $emailVerifier,
         private readonly OrderRepository $orders,
         #[Autowire(service: 'limiter.verification_email')]
-        private readonly RateLimiterFactory $verificationEmailLimiter,
+        #[Target('verification_email')]
+        private readonly RateLimiterFactoryInterface $verificationEmailLimiter,
         private readonly TranslatorInterface $translator,
     ) {
     }
