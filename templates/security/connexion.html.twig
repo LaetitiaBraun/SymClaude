@@ -27,6 +27,9 @@
                 <label for="connexion_remember">{{ 'connexion.se_souvenir'|trans }}</label>
             </div>
 
+            {% if retour %}
+                <input type="hidden" name="_target_path" value="{{ retour }}">
+            {% endif %}
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
             <button type="submit" class="button">{{ 'connexion.soumettre'|trans }}</button>

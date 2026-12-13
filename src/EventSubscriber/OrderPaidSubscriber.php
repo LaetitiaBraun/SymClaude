@@ -109,7 +109,7 @@ final class OrderPaidSubscriber
             // Le paiement est acquis : on journalise sans l'annuler.
             $this->logger->error('Échec de l\'envoi de l\'email de confirmation de la commande {order}.', [
                 'order' => $order->getId()->toRfc4122(),
-                'exception' => $e,
+                'exception' => $e::class,
             ]);
         }
     }

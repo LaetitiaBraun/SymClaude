@@ -1,0 +1,16 @@
+{% trans_default_domain 'emails' -%}
+{{ 'commande_annulee.titre'|trans }}
+
+{{ 'commande_annulee.annonce_texte'|trans({reference: order.id}) }}
+{{ 'commande_annulee.motif'|trans({motif: ('commande_annulee.motifs.' ~ motif.value)|trans}) }}
+{{ 'commande_annulee.aucun_debit'|trans }}
+
+{% for item in order.items %}
+- {{ item.productName }} : {{ item.quantity }} × {{ item.unitPriceInCents|prix }} = {{ item.lineTotalInCents|prix }}
+{% endfor %}
+
+{{ 'commande_confirmation.total_texte'|trans({montant: order.totalInCents|prix}) }}
+
+{{ 'commande_annulee.consulter'|trans({url: orderUrl}) }}
+
+{{ 'commun.boutique_demo'|trans }}

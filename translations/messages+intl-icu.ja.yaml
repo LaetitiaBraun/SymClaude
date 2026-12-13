@@ -162,6 +162,8 @@ commande:
     deja_enregistree: "ご注文は既に登録されています。"
     enregistree: "ご注文を登録しました。続いてお支払いをお願いします。"
     requete_invalide: "リクエストが無効です。もう一度お試しください。"
+    annulee: "ご注文をキャンセルしました。"
+    deja_traitee: "この注文は既に処理されています。"
   detail:
     titre: "{date}のご注文"
     titre_onglet: "{date}のご注文 — Maison Clavier"
@@ -171,6 +173,19 @@ commande:
     paiement: "お支払い"
     attente_reglement: "このご注文はお支払い待ちです。"
     payer: "支払う"
+    annuler: "この注文をキャンセルする"
+    annuler_note: "請求は発生していません。改めてご注文いただけます。"
+    annuler_reconnexion: "この注文をキャンセルするには、もう一度ログインしてください"
+    chronologie:
+      titre: "ご注文の経過"
+      passee_html: "{date}にご注文"
+      payee_html: "{date}にお支払い済み"
+      expediee_html: "{date}に{transporteur}で発送"
+      suivi_html: "追跡番号：{numero}"
+      livraison_html: "お届け予定日：{date}"
+      remboursee_html: "{date}に返金済み（参照番号 {reference}）"
+      annulee_html: "{date}にキャンセル"
+      motif: "理由：{motif}"
 
 compte:
   titre_onglet: "マイアカウント — Maison Clavier"

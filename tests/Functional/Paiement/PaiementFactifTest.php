@@ -142,7 +142,8 @@ final class PaiementFactifTest extends WebTestCase
         self::assertResponseRedirects('/compte/commandes/'.$commande->getId()->toRfc4122(), 303);
         self::assertSame('cancelled', $this->statut($commande), 'La commande doit être annulée.');
         self::assertSame(1, $this->stock($produit), 'Le stock doit rester inchangé.');
-        self::assertEmailCount(0, message: 'Aucun email en cas d\'échec.');
+        self::assertEmailCount(1, message: 'Seul l\'email d\'annulation part (rupture de stock), jamais la confirmation.');
+        self::assertEmailSubjectContains(self::getMailerMessage(0), 'a été annulée');
         $this->assertFlash($client, 'plus disponible', 'Un flash d\'erreur est attendu.');
     }
 
@@ -160,7 +161,8 @@ final class PaiementFactifTest extends WebTestCase
 
         self::assertSame('cancelled', $this->statut($commande), 'Un produit désactivé ne doit plus être payable.');
         self::assertSame(5, $this->stock($produit), 'Le stock doit rester inchangé.');
-        self::assertEmailCount(0);
+        self::assertEmailCount(1, message: 'Seul l\'email d\'annulation part, jamais la confirmation.');
+        self::assertEmailSubjectContains(self::getMailerMessage(0), 'a été annulée');
     }
 
     #[Test]
@@ -176,7 +178,8 @@ final class PaiementFactifTest extends WebTestCase
         $this->poster($client, $commande, 'succes', $jetons['succes']);
 
         self::assertSame('cancelled', $this->statut($commande), 'Un lien produit nul doit faire échouer le paiement.');
-        self::assertEmailCount(0);
+        self::assertEmailCount(1, message: 'Seul l\'email d\'annulation part, jamais la confirmation.');
+        self::assertEmailSubjectContains(self::getMailerMessage(0), 'a été annulée');
     }
 
     #[Test]
@@ -245,6 +248,7 @@ final class PaiementFactifTest extends WebTestCase
         self::assertSame('cliente', static::getContainer()->get(EntityManagerInterface::class)->getConnection()
             ->fetchOne('SELECT cancellation_reason FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]), 'L\'abandon doit enregistrer le motif « cliente ».');
         self::assertSame(5, $this->stock($produit));
+        self::assertEmailCount(0, message: 'Aucun email quand la cliente abandonne elle-même.');
         $this->assertFlash($client, 'abandonné', 'Le flash d\'abandon est attendu.');
     }
 

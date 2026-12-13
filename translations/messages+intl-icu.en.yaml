@@ -162,6 +162,8 @@ commande:
     deja_enregistree: "Your order has already been recorded."
     enregistree: "Your order has been recorded. It still has to be paid."
     requete_invalide: "Invalid request, please try again."
+    annulee: "Your order has been cancelled."
+    deja_traitee: "This order has already been processed."
   detail:
     titre: "Order placed on {date}"
     titre_onglet: "Order placed on {date} — Maison Clavier"
@@ -171,6 +173,19 @@ commande:
     paiement: "Payment"
     attente_reglement: "This order is awaiting payment."
     payer: "Pay"
+    annuler: "Cancel this order"
+    annuler_note: "Nothing has been charged; you can order again."
+    annuler_reconnexion: "Sign in again to cancel this order"
+    chronologie:
+      titre: "Order progress"
+      passee_html: "Order placed on {date}"
+      payee_html: "Paid on {date}"
+      expediee_html: "Dispatched on {date} by {transporteur}"
+      suivi_html: "Tracking number: {numero}"
+      livraison_html: "Estimated delivery on {date}"
+      remboursee_html: "Refunded on {date} (reference {reference})"
+      annulee_html: "Cancelled on {date}"
+      motif: "Reason: {motif}"
 
 compte:
   titre_onglet: "My account — Maison Clavier"

@@ -1,10 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'commande.detail.titre_onglet'|trans({date: order.createdAt|format_date('medium', timezone: 'Europe/Brussels')}) }}{% endblock %}
+{% macro temps(date) -%}
+    {{- ('<time datetime="' ~ date|date('Y-m-d', 'Europe/Brussels') ~ '">' ~ date|date_site|e ~ '</time>')|raw -}}
+{%- endmacro %}
+
+{% block title %}{{ 'commande.detail.titre_onglet'|trans({date: order.createdAt|date_site}) }}{% endblock %}
 
 {% block body %}
     <p class="back-link"><a href="{{ path('app_compte_commandes') }}">&larr; {{ 'commande.detail.retour'|trans }}</a></p>
-    <h1>{{ 'commande.detail.titre'|trans({date: order.createdAt|format_date('medium', timezone: 'Europe/Brussels')}) }}</h1>
+    <h1>{{ 'commande.detail.titre'|trans({date: order.createdAt|date_site}) }}</h1>
 
     <dl class="details">
         <dt>{{ 'commande.detail.reference'|trans }}</dt>
@@ -12,6 +16,37 @@
         <dt>{{ 'commande.detail.statut'|trans }}</dt>
         <dd>{{ order.status|trans }}</dd>
     </dl>
+
+    {# Chronologie : dates posées par le workflow ; une date absente (commande antérieure) omet la ligne. #}
+    <section aria-labelledby="chronologie-titre">
+        <h2 id="chronologie-titre">{{ 'commande.detail.chronologie.titre'|trans }}</h2>
+        <ol class="timeline">
+            <li>{{ 'commande.detail.chronologie.passee_html'|trans({date: _self.temps(order.createdAt)})|raw }}</li>
+            {% if order.paidAt %}
+                <li>{{ 'commande.detail.chronologie.payee_html'|trans({date: _self.temps(order.paidAt)})|raw }}</li>
+            {% endif %}
+            {% if order.shippedAt %}
+                <li>
+                    {{ 'commande.detail.chronologie.expediee_html'|trans({date: _self.temps(order.shippedAt), transporteur: order.carrier ? order.carrier|trans|e : ''})|raw }}
+                    {% if order.trackingNumber %}
+                        <br>{{ 'commande.detail.chronologie.suivi_html'|trans({numero: ('<strong>' ~ order.trackingNumber|e ~ '</strong>')})|raw }}
+                    {% endif %}
+                    <br>{{ 'commande.detail.chronologie.livraison_html'|trans({date: _self.temps(order.shippedAt.modify('+' ~ constant('App\\Service\\OrderStatusMailer::JOURS_DE_LIVRAISON') ~ ' days'))})|raw }}
+                </li>
+            {% endif %}
+            {% if order.refundedAt %}
+                <li>{{ 'commande.detail.chronologie.remboursee_html'|trans({date: _self.temps(order.refundedAt), reference: (order.refundReference ?? '')|e})|raw }}</li>
+            {% endif %}
+            {% if order.cancelledAt %}
+                <li>
+                    {{ 'commande.detail.chronologie.annulee_html'|trans({date: _self.temps(order.cancelledAt)})|raw }}
+                    {% if order.cancellationReason %}
+                        <br>{{ 'commande.detail.chronologie.motif'|trans({motif: order.cancellationReason|trans}) }}
+                    {% endif %}
+                </li>
+            {% endif %}
+        </ol>
+    </section>
 
     {# Les lignes viennent uniquement du snapshot : le catalogue peut avoir changé depuis. #}
     <ul class="cart__lines">
@@ -37,5 +72,16 @@
             <p>{{ 'commande.detail.attente_reglement'|trans }}</p>
             <p><a class="button button--link" href="{{ paymentUrl }}">{{ 'commande.detail.payer'|trans }}</a></p>
         </section>
+    {% endif %}
+
+    {% if is_granted('ORDER_CANCEL', order) and not is_granted('IS_AUTHENTICATED_FULLY') %}
+        {# Reconnue par le seul cookie « se souvenir de moi » : l'annulation exige une connexion complète. #}
+        <p><a href="{{ path('app_connexion', {_target_path: path('app_compte_commande', {id: order.id})}) }}">{{ 'commande.detail.annuler_reconnexion'|trans }}</a></p>
+    {% elseif is_granted('ORDER_CANCEL', order) %}
+        <form method="post" action="{{ path('app_commande_annuler', {id: order.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('commande_annuler_' ~ order.id) }}">
+            <p>{{ 'commande.detail.annuler_note'|trans }}</p>
+            <button type="submit" class="button">{{ 'commande.detail.annuler'|trans }}</button>
+        </form>
     {% endif %}
 {% endblock %}

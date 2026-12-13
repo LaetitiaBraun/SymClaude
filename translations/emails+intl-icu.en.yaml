@@ -47,3 +47,39 @@ commande_confirmation:
   total_texte: "Total: {montant}"
   voir: "View my order"
   consulter: "View your order: {url}"
+
+commande_expediee:
+  sujet: "Maison Clavier — your order has been dispatched"
+  titre: "Your order is on its way"
+  annonce_html: "Your order {reference} has just been dispatched."
+  annonce_texte: "Your order {reference} has just been dispatched."
+  transporteur: "Carrier: {transporteur}"
+  suivi_html: "Tracking number: {numero}"
+  suivi_texte: "Tracking number: {numero}"
+  livraison: "Estimated delivery: {date}."
+  voir: "Track my order"
+  consulter: "Track your order: {url}"
+
+commande_remboursee:
+  sujet: "Maison Clavier — your order has been refunded"
+  titre: "Your order has been refunded"
+  annonce_html: "Your order {reference} has been refunded: {montant}."
+  annonce_texte: "Your order {reference} has been refunded: {montant}."
+  reference: "Refund reference: {reference}"
+  simule: "Simulated refund: no money has moved."
+  voir: "View my order"
+  consulter: "View your order: {url}"
+
+commande_annulee:
+  sujet: "Maison Clavier — your order has been cancelled"
+  titre: "Your order has been cancelled"
+  annonce_html: "Your order {reference} has been cancelled."
+  annonce_texte: "Your order {reference} has been cancelled."
+  motif: "Reason: {motif}"
+  motifs:
+    administration: "cancelled by the shop."
+    rupture_de_stock: "insufficient stock at the time of payment."
+    expiration: "payment not made within the allotted time."
+  aucun_debit: "No amount has been charged."
+  voir: "View my order"
+  consulter: "View your order: {url}"

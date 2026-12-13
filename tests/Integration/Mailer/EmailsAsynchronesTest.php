@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Mailer;
 use App\Dto\RegistrationData;
 use App\Entity\Order;
 use App\Enum\Langue;
+use App\Enum\MotifAnnulation;
 use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
@@ -16,7 +17,12 @@ use App\Service\EnvoyeurEmail;
 use App\Service\OrderConfirmationMailer;
 use App\Service\PasswordResetService;
 use App\Service\RegistrationService;
+use App\Workflow\OrderContext;
+use App\Workflow\OrderTransition;
+use App\Workflow\OrderTransitioner;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -161,6 +167,64 @@ final class EmailsAsynchronesTest extends KernelTestCase
         self::assertStringContainsString('http://localhost:8000/ja/compte/commandes/'.$commande->getId()->toRfc4122(), (string) $courriel->getHtmlBody());
         self::assertSame([], $courriel->getContext(), 'Aucune entité dans le message en file.');
         self::assertSame('fr', $conteneur->get('translator')->getLocale());
+        $transport->ack($envelopes[0]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, mixed>}>
+     */
+    public static function transitionsAvecEmail(): iterable
+    {
+        yield 'expédition' => ['payee', OrderTransition::SHIP, []];
+        yield 'remboursement' => ['payee', OrderTransition::REFUND, []];
+        yield 'annulation' => ['attente', OrderTransition::CANCEL, [OrderContext::MOTIF_ANNULATION => MotifAnnulation::Administration]];
+    }
+
+    /**
+     * Abonné et workflow réels ; seul l'envoyeur est remplacé par un envoyeur routé comme en production
+     * (le routage `sync` du test empêche de le vérifier avec le Mailer du conteneur).
+     *
+     * @param array<string, mixed> $contexte
+     */
+    #[Test]
+    #[DataProvider('transitionsAvecEmail')]
+    public function en_production_les_emails_d_avancement_suivent_la_transaction_et_sans_entite(string $etat, string $transition, array $contexte): void
+    {
+        self::bootKernel();
+        $conteneur = self::getContainer();
+        $transport = $this->transportAsynchrone();
+        $transport->setup();
+        $conteneur->set(EnvoyeurEmail::class, new EnvoyeurEmail($this->mailerAsynchrone($transport), $conteneur->get(BodyRendererInterface::class)));
+        $piano = ProductFactory::createOne(['name' => 'Piano de test', 'stock' => 3]);
+        $fabrique = OrderFactory::new(['locale' => Langue::Anglais])->avecLignes([[$piano, 1]]);
+        $commande = ('payee' === $etat ? $fabrique->payee() : $fabrique->enAttenteDePaiement())->create(['user' => UserFactory::createOne(['email' => 'cliente@exemple.test'])]);
+        $em = $conteneur->get(EntityManagerInterface::class);
+        $em->clear();
+        $connexion = $conteneur->get(Connection::class);
+
+        // Transaction externe annulée : la transition et l'email disparaissent ensemble.
+        $connexion->beginTransaction();
+        self::assertTrue($conteneur->get(OrderTransitioner::class)->appliquer($em->find(Order::class, $commande->getId()), $transition, $contexte));
+        self::assertSame(1, $this->messagesEnFile($connexion), 'Email mis en file dans la transaction.');
+        $connexion->rollBack();
+        self::assertSame(0, $this->messagesEnFile($connexion), 'Une transaction annulée ne laisse aucun email en file.');
+
+        // Transaction validée : un message, sans entité, rendu en anglais.
+        $em->clear();
+        $connexion->beginTransaction();
+        self::assertTrue($conteneur->get(OrderTransitioner::class)->appliquer($em->find(Order::class, $commande->getId()), $transition, $contexte));
+        $connexion->commit();
+        self::assertSame(1, $this->messagesEnFile($connexion));
+        $corps = (string) $connexion->fetchOne('SELECT body FROM messenger_messages WHERE queue_name = :f', ['f' => self::FILE]);
+        self::assertStringNotContainsString('App\\Entity', $corps);
+        self::assertStringNotContainsString('Proxies', $corps);
+        $envelopes = iterator_to_array($transport->get());
+        self::assertCount(1, $envelopes);
+        $courriel = $envelopes[0]->getMessage()->getMessage();
+        self::assertInstanceOf(TemplatedEmail::class, $courriel);
+        self::assertSame([], $courriel->getContext(), 'Aucune entité dans le message en file.');
+        self::assertTrue($courriel->isRendered());
+        self::assertStringContainsString('/en/compte/commandes/'.$commande->getId()->toRfc4122(), (string) $courriel->getHtmlBody());
         $transport->ack($envelopes[0]);
     }
 

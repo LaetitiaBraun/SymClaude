@@ -14,8 +14,12 @@ use App\Factory\UserFactory;
 use App\Twig\PriceExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Translation\Translator;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -25,6 +29,12 @@ final class HistoriqueEtDetailDesCommandesTest extends WebTestCase
 {
     use Factories;
     use ResetDatabase;
+
+    protected function tearDown(): void
+    {
+        Clock::set(new NativeClock());
+        parent::tearDown();
+    }
 
     private function produit(int $prix = 1_650_000, string $nom = 'Piano Valdorne Concert'): Product
     {
@@ -237,5 +247,37 @@ final class HistoriqueEtDetailDesCommandesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', "Vous n'avez pas encore passé de commande.");
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function datesParLangue(): iterable
+    {
+        yield 'fr' => ['', '19 déc. 2026', '19 déc. 2026'];
+        yield 'en' => ['/en', '19 Dec 2026', 'Dec 19, 2026'];
+        yield 'ja' => ['/ja', '2026/12/19', '2026/12/19'];
+    }
+
+    #[Test]
+    #[DataProvider('datesParLangue')]
+    public function laDateDeLaCommandeSuitLeFormatDeLaLangue(string $prefixe, string $attendue, string $interdite): void
+    {
+        $client = static::createClient();
+        Clock::set(new MockClock('2026-12-19 14:05:00 UTC'));
+        $moi = UserFactory::createOne();
+        $commande = $this->commande($moi, $this->produit());
+        $client->loginUser($moi);
+
+        $crawler = $client->request('GET', $prefixe.'/compte/commandes');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($attendue, $crawler->filter('.order-list__date')->text());
+        if ('/en' === $prefixe) {
+            self::assertStringNotContainsString($interdite, $crawler->html(), 'Pas de format américain.');
+        }
+
+        $client->request('GET', $prefixe.'/compte/commandes/'.$commande->getId()->toRfc4122());
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($attendue, $client->getCrawler()->filter('h1')->text());
     }
 }

@@ -51,7 +51,7 @@ final class PasswordResetService
 
             return;
         } catch (ResetPasswordExceptionInterface $exception) {
-            $this->logger->warning('Impossible de générer le jeton de réinitialisation.', ['exception' => $exception]);
+            $this->logger->warning('Impossible de générer le jeton de réinitialisation.', ['exception' => $exception::class]);
 
             return;
         }

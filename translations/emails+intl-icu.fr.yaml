@@ -47,3 +47,39 @@ commande_confirmation:
   total_texte: "Total : {montant}"
   voir: "Voir ma commande"
   consulter: "Consulter votre commande : {url}"
+
+commande_expediee:
+  sujet: "Maison Clavier — votre commande a été expédiée"
+  titre: "Votre commande est en route"
+  annonce_html: "Votre commande {reference} vient d'être expédiée."
+  annonce_texte: "Votre commande {reference} vient d'être expédiée."
+  transporteur: "Transporteur : {transporteur}"
+  suivi_html: "Numéro de suivi : {numero}"
+  suivi_texte: "Numéro de suivi : {numero}"
+  livraison: "Livraison estimée : {date}."
+  voir: "Suivre ma commande"
+  consulter: "Suivre votre commande : {url}"
+
+commande_remboursee:
+  sujet: "Maison Clavier — votre commande a été remboursée"
+  titre: "Votre commande a été remboursée"
+  annonce_html: "Votre commande {reference} a été remboursée : {montant}."
+  annonce_texte: "Votre commande {reference} a été remboursée : {montant}."
+  reference: "Référence du remboursement : {reference}"
+  simule: "Remboursement simulé : aucun mouvement d'argent n'a eu lieu."
+  voir: "Voir ma commande"
+  consulter: "Consulter votre commande : {url}"
+
+commande_annulee:
+  sujet: "Maison Clavier — votre commande a été annulée"
+  titre: "Votre commande a été annulée"
+  annonce_html: "Votre commande {reference} a été annulée."
+  annonce_texte: "Votre commande {reference} a été annulée."
+  motif: "Motif : {motif}"
+  motifs:
+    administration: "annulation par la boutique."
+    rupture_de_stock: "stock insuffisant au moment du paiement."
+    expiration: "paiement non effectué dans le délai imparti."
+  aucun_debit: "Aucun montant n'a été débité."
+  voir: "Voir ma commande"
+  consulter: "Consulter votre commande : {url}"

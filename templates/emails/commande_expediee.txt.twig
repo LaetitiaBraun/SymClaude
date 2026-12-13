@@ -1,0 +1,17 @@
+{% trans_default_domain 'emails' -%}
+{{ 'commande_expediee.titre'|trans }}
+
+{{ 'commande_expediee.annonce_texte'|trans({reference: order.id}) }}
+{{ 'commande_expediee.transporteur'|trans({transporteur: order.carrier|trans}) }}
+{{ 'commande_expediee.suivi_texte'|trans({numero: order.trackingNumber}) }}
+{{ 'commande_expediee.livraison'|trans({date: livraisonEstimee|date_site('long')}) }}
+
+{% for item in order.items %}
+- {{ item.productName }} : {{ item.quantity }} × {{ item.unitPriceInCents|prix }} = {{ item.lineTotalInCents|prix }}
+{% endfor %}
+
+{{ 'commande_confirmation.total_texte'|trans({montant: order.totalInCents|prix}) }}
+
+{{ 'commande_expediee.consulter'|trans({url: orderUrl}) }}
+
+{{ 'commun.boutique_demo'|trans }}
