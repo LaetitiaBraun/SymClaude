@@ -22,4 +22,12 @@ final class FakePaymentGateway implements PaymentGatewayInterface
     {
         return $this->urlGenerator->generate('app_paiement', ['id' => $order->getId()->toRfc4122()]);
     }
+
+    /**
+     * Toujours accepté et sans état, donc idempotent : la référence ne dépend que de la commande.
+     */
+    public function refund(Order $order): Remboursement
+    {
+        return new Remboursement('SIMU-RB-'.$order->getId()->toRfc4122(), $order->getTotalInCents());
+    }
 }

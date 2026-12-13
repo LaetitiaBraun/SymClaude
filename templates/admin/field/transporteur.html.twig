@@ -1,0 +1,2 @@
+{# Transporteur d'une commande expédiée (affichage seul, ADR 0012 § 2) : libellé traduit de l'enum Transporteur. #}
+{% if field.value is not null %}{{ field.value|trans }}{% else %}<span class="badge badge-secondary">Null</span>{% endif %}

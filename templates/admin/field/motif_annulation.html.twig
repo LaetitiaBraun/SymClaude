@@ -1,0 +1,2 @@
+{# Motif d'annulation d'une commande (affichage seul, ADR 0012 § 4) : libellé traduit de l'enum MotifAnnulation. #}
+{% if field.value is not null %}{{ field.value|trans }}{% else %}<span class="badge badge-secondary">Null</span>{% endif %}

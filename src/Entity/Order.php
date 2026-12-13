@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\Langue;
+use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
+use App\Enum\Transporteur;
+use App\Payment\Remboursement;
 use App\Repository\OrderRepository;
+use App\Workflow\DonneesExpedition;
 use App\Workflow\OrderContext;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -24,6 +28,7 @@ use Symfony\Component\Uid\UuidV7;
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: 'customer_order')]
 #[ORM\Index(name: 'IDX_CUSTOMER_ORDER_STATUS', columns: ['status'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_CUSTOMER_ORDER_TRACKING', columns: ['tracking_number'])]
 class Order
 {
     /**
@@ -65,6 +70,32 @@ class Order
      */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
+
+    /**
+     * Données posées une seule fois par le workflow (setMarking), jamais par un setter : expédition
+     * (transition `ship`), remboursement (`refund`) et annulation (`cancel`), ADR 0012. Nulles pour les
+     * commandes qui n'ont pas franchi l'étape (et pour celles antérieures à la migration).
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $shippedAt = null;
+
+    #[ORM\Column(length: 32, nullable: true, enumType: Transporteur::class)]
+    private ?Transporteur $carrier = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $trackingNumber = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $refundedAt = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $refundReference = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $cancelledAt = null;
+
+    #[ORM\Column(length: 32, nullable: true, enumType: MotifAnnulation::class)]
+    private ?MotifAnnulation $cancellationReason = null;
 
     /**
      * Langue de la requête à la création : celle que la cliente a vue. Sert au snapshot des lignes et aux emails
@@ -125,6 +156,68 @@ class Order
         if (OrderStatus::Paid === $marking && null === $this->paidAt && true !== ($context[OrderContext::SANS_EFFETS] ?? false)) {
             $this->paidAt = $this->updatedAt;
         }
+
+        match ($marking) {
+            OrderStatus::Shipped => $this->poserExpedition($context),
+            OrderStatus::Refunded => $this->poserRemboursement($context),
+            OrderStatus::Cancelled => $this->poserAnnulation($context),
+            default => null,
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function poserExpedition(array $context): void
+    {
+        if (null !== $this->shippedAt) {
+            return;
+        }
+
+        $donnees = $context[OrderContext::EXPEDITION] ?? null;
+        if (!$donnees instanceof DonneesExpedition) {
+            throw new \LogicException('La transition « ship » exige les données d\'expédition dans le contexte du workflow.');
+        }
+
+        $this->shippedAt = $this->updatedAt;
+        $this->carrier = $donnees->transporteur;
+        $this->trackingNumber = $donnees->numeroDeSuivi;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function poserRemboursement(array $context): void
+    {
+        if (null !== $this->refundedAt) {
+            return;
+        }
+
+        $remboursement = $context[OrderContext::REMBOURSEMENT] ?? null;
+        if (!$remboursement instanceof Remboursement) {
+            throw new \LogicException('La transition « refund » exige le remboursement dans le contexte du workflow.');
+        }
+
+        $this->refundedAt = $this->updatedAt;
+        $this->refundReference = $remboursement->reference;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function poserAnnulation(array $context): void
+    {
+        if (null !== $this->cancelledAt) {
+            return;
+        }
+
+        $motif = $context[OrderContext::MOTIF_ANNULATION] ?? null;
+        if (!$motif instanceof MotifAnnulation) {
+            throw new \LogicException('La transition « cancel » exige un motif d\'annulation dans le contexte du workflow.');
+        }
+
+        $this->cancelledAt = $this->updatedAt;
+        $this->cancellationReason = $motif;
     }
 
     /**
@@ -173,6 +266,41 @@ class Order
     public function getPaidAt(): ?\DateTimeImmutable
     {
         return $this->paidAt;
+    }
+
+    public function getShippedAt(): ?\DateTimeImmutable
+    {
+        return $this->shippedAt;
+    }
+
+    public function getCarrier(): ?Transporteur
+    {
+        return $this->carrier;
+    }
+
+    public function getTrackingNumber(): ?string
+    {
+        return $this->trackingNumber;
+    }
+
+    public function getRefundedAt(): ?\DateTimeImmutable
+    {
+        return $this->refundedAt;
+    }
+
+    public function getRefundReference(): ?string
+    {
+        return $this->refundReference;
+    }
+
+    public function getCancelledAt(): ?\DateTimeImmutable
+    {
+        return $this->cancelledAt;
+    }
+
+    public function getCancellationReason(): ?MotifAnnulation
+    {
+        return $this->cancellationReason;
     }
 
     public function getUpdatedAt(): \DateTimeImmutable

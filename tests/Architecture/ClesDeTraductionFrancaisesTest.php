@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Architecture;
 
+use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
+use App\Enum\Transporteur;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
@@ -140,6 +142,17 @@ final class ClesDeTraductionFrancaisesTest extends TestCase
     {
         foreach (OrderStatus::cases() as $etat) {
             self::assertArrayHasKey('commande.statut.'.$etat->value, self::catalogue()['messages'], \sprintf('Libellé manquant pour l\'état « %s ».', $etat->value));
+        }
+    }
+
+    #[Test]
+    public function chaqueTransporteurEtChaqueMotifDAnnulationOntLeurLibelleFrancais(): void
+    {
+        foreach (Transporteur::cases() as $transporteur) {
+            self::assertArrayHasKey('commande.transporteur.'.$transporteur->value, self::catalogue()['messages']);
+        }
+        foreach (MotifAnnulation::cases() as $motif) {
+            self::assertArrayHasKey('commande.motif_annulation.'.$motif->value, self::catalogue()['messages']);
         }
     }
 

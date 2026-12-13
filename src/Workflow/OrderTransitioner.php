@@ -27,13 +27,15 @@ class OrderTransitioner
     }
 
     /**
+     * @param array<string, mixed> $context contexte du workflow (motif d'annulation, ...), jamais `sans_effets` hors fabriques
+     *
      * @return bool true si la transition a été appliquée, false si elle n'est plus possible (état déjà changé)
      *
      * @throws \Throwable toute exception d'un abonné annule la transaction ; l'EntityManager est alors fermé
      */
-    public function appliquer(Order $order, string $transition): bool
+    public function appliquer(Order $order, string $transition, array $context = []): bool
     {
-        return $this->entityManager->wrapInTransaction(function () use ($order, $transition): bool {
+        return $this->entityManager->wrapInTransaction(function () use ($order, $transition, $context): bool {
             $this->entityManager->refresh($order, LockMode::PESSIMISTIC_WRITE);
 
             // Pas d'exception ici : elle fermerait l'EntityManager pour un cas normal (double clic).
@@ -41,7 +43,7 @@ class OrderTransitioner
                 return false;
             }
 
-            $this->orderProcess->apply($order, $transition);
+            $this->orderProcess->apply($order, $transition, $context);
 
             return true;
         });

@@ -11,9 +11,18 @@ final class OrderContext
 {
     /**
      * Les fabriques de démo et de test posent l'état sans effets de bord (ni décrément du stock,
-     * ni email), car elles fixent elles-mêmes les stocks.
+     * ni passerelle, ni email), car elles fixent elles-mêmes les stocks.
      */
     public const SANS_EFFETS = 'sans_effets';
+
+    /** `DonneesExpedition` : transporteur et numéro de suivi, lus par setMarking(Shipped) (ADR 0012 § 2). */
+    public const EXPEDITION = 'expedition';
+
+    /** `App\Payment\Remboursement` : lu par setMarking(Refunded) (ADR 0012 § 3). */
+    public const REMBOURSEMENT = 'remboursement';
+
+    /** `App\Enum\MotifAnnulation` : obligatoire pour la transition `cancel` (ADR 0012 § 4). */
+    public const MOTIF_ANNULATION = 'motif_annulation';
 
     private function __construct()
     {

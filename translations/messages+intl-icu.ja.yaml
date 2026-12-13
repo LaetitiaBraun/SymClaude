@@ -134,6 +134,13 @@ commande:
     shipped: "発送済み"
     cancelled: "キャンセル済み"
     refunded: "返金済み"
+  transporteur:
+    pianissimo: "ピアニッシモ運輸"
+  motif_annulation:
+    cliente: "お客様のご要望によりキャンセル"
+    administration: "店舗によりキャンセル"
+    rupture_de_stock: "お支払い時点で在庫が不足"
+    expiration: "期限内にお支払いが完了しませんでした"
   total: "合計"
   recapitulatif:
     titre_onglet: "注文内容の確認 — Maison Clavier"

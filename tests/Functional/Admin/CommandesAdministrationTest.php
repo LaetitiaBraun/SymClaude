@@ -7,9 +7,11 @@ namespace App\Tests\Functional\Admin;
 use App\Controller\Admin\OrderCrudController;
 use App\Entity\Order;
 use App\Entity\Product;
+use App\Exception\RemboursementRefuseException;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use App\Payment\PaymentGatewayInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -339,5 +341,89 @@ final class CommandesAdministrationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', $commande->getId()->toRfc4122());
         self::assertSelectorTextContains('body', 'cliente-visible@example.com');
+    }
+
+    #[Test]
+    public function expedierAffichePuisConserveTransporteurEtNumeroDeSuiviAuDetail(): void
+    {
+        [$commande] = $this->commande('payee');
+        $jeton = $this->lireJeton($this->client, self::url('commandes', $commande->getId(), '/expedier'));
+
+        $this->poster($commande, 'expedier', $jeton);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('body', 'Transports Pianissimo');
+        $numero = (string) self::connexionSql()->fetchOne('SELECT tracking_number FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]);
+        self::assertMatchesRegularExpression('/^PN-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/', $numero);
+        self::assertSelectorTextContains('body', $numero, 'Le numéro de suivi doit apparaître au détail.');
+    }
+
+    #[Test]
+    public function laPageDeConfirmationDExpeditionAnnonceLeTransporteurEtLeNumeroAutomatiques(): void
+    {
+        [$commande] = $this->commande('payee');
+
+        $this->client->request('GET', self::url('commandes', $commande->getId(), '/expedier'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Un transporteur et un numéro de suivi sont attribués automatiquement');
+    }
+
+    #[Test]
+    public function rembourserAfficheLeFlashEtLaReferenceDuRemboursementAuDetail(): void
+    {
+        [$commande] = $this->commande('payee');
+        $jeton = $this->lireJeton($this->client, self::url('commandes', $commande->getId(), '/rembourser'));
+
+        $this->poster($commande, 'rembourser', $jeton);
+        $this->client->followRedirect();
+
+        $this->assertMessage('Transition appliquée', 'Un flash de succès est attendu.');
+        $reference = 'SIMU-RB-'.$commande->getId()->toRfc4122();
+        self::assertSelectorTextContains('body', $reference, 'La référence du remboursement doit apparaître au détail.');
+        self::assertSame($reference, self::connexionSql()->fetchOne('SELECT refund_reference FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]));
+    }
+
+    #[Test]
+    public function unRefusDeLaPasserelleAfficheUneErreurEtLaisseLaCommandeInchangee(): void
+    {
+        $this->client->disableReboot();
+        [$commande, $piano] = $this->commande('payee');
+        $jeton = $this->lireJeton($this->client, self::url('commandes', $commande->getId(), '/rembourser'));
+        $passerelle = $this->createStub(PaymentGatewayInterface::class);
+        $passerelle->method('refund')->willThrowException(new RemboursementRefuseException('Refusé.'));
+        static::getContainer()->set(PaymentGatewayInterface::class, $passerelle);
+
+        $this->poster($commande, 'rembourser', $jeton);
+
+        self::assertResponseRedirects(self::url('commandes', $commande->getId()), 303);
+        self::assertSame('paid', $this->statutDe($commande), 'L\'état ne doit pas changer après un refus.');
+        self::assertSame(5, $this->stockDe($piano), 'Le stock ne doit pas changer après un refus.');
+        self::assertNull(self::connexionSql()->fetchOne('SELECT refund_reference FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]));
+        $this->client->followRedirect();
+        $this->assertMessage('La passerelle de paiement a refusé le remboursement', 'Le message de refus est attendu.');
+    }
+
+    #[Test]
+    public function annulerEnregistreLeMotifAdministrationEtLAfficheAuDetail(): void
+    {
+        [$commande] = $this->commande('attente');
+        $jeton = $this->lireJeton($this->client, self::url('commandes', $commande->getId(), '/annuler'));
+
+        $this->poster($commande, 'annuler', $jeton);
+        $this->client->followRedirect();
+
+        self::assertSame('administration', self::connexionSql()->fetchOne('SELECT cancellation_reason FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]));
+        self::assertSelectorTextContains('body', 'Annulée par la boutique');
+    }
+
+    #[Test]
+    public function laPageDeConfirmationDeRemboursementAnnonceLAppelALaPasserelle(): void
+    {
+        [$commande] = $this->commande('payee');
+
+        $this->client->request('GET', self::url('commandes', $commande->getId(), '/rembourser'));
+
+        self::assertSelectorTextContains('.admin-confirmation', 'demandé à la passerelle');
     }
 }

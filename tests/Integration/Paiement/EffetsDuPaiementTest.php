@@ -6,12 +6,14 @@ namespace App\Tests\Integration\Paiement;
 
 use App\Entity\Order;
 use App\Entity\Product;
+use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
 use App\Enum\PaymentOutcome;
 use App\EventSubscriber\OrderPaidSubscriber;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
 use App\Service\OrderPaymentService;
+use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
 use App\Workflow\OrderTransitioner;
 use Doctrine\ORM\EntityManagerInterface;
@@ -137,9 +139,24 @@ final class EffetsDuPaiementTest extends KernelTestCase
         $produit = ProductFactory::createOne(['stock' => 5]);
         $commande = OrderFactory::new()->avecLignes([[$produit, 2]])->enAttenteDePaiement()->create();
 
-        $appliquee = self::getContainer()->get(OrderTransitioner::class)->appliquer($this->recharger($commande), OrderTransition::CANCEL);
+        $appliquee = self::getContainer()->get(OrderTransitioner::class)->appliquer($this->recharger($commande), OrderTransition::CANCEL, [OrderContext::MOTIF_ANNULATION => MotifAnnulation::Administration]);
 
         self::assertTrue($appliquee);
         self::assertSame(5, $this->stock($produit), 'Annuler avant paiement ne doit ni décrémenter ni incrémenter le stock.');
+    }
+
+    #[Test]
+    public function uneRuptureDeStockAuPaiementEnregistreLeMotifRuptureDeStock(): void
+    {
+        $produit = ProductFactory::createOne(['stock' => 0]);
+        $commande = OrderFactory::new()->avecLignes([[$produit, 1]])->enAttenteDePaiement()->create();
+
+        $resultat = self::getContainer()->get(OrderPaymentService::class)->payer($this->recharger($commande));
+
+        self::assertSame(PaymentOutcome::OutOfStock, $resultat);
+        $ligne = $this->em()->getConnection()->fetchAssociative('SELECT status, cancellation_reason, cancelled_at FROM customer_order WHERE id = :id', ['id' => $commande->getId()->toBinary()]);
+        self::assertSame('cancelled', $ligne['status']);
+        self::assertSame('rupture_de_stock', $ligne['cancellation_reason'], 'Le motif doit être la rupture de stock.');
+        self::assertNotNull($ligne['cancelled_at']);
     }
 }
