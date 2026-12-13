@@ -364,9 +364,8 @@ final class EmailsAvancementCommandeTest extends KernelTestCase
         self::assertSame($etatCible, $this->statut($commande), 'La commande doit être dans l\'état cible.');
         $erreurs = array_values(array_filter($journal->entrees, static fn (array $e): bool => 'error' === $e['level']));
         self::assertCount(1, $erreurs, 'Une erreur journalisée.');
-        $sansException = $erreurs[0]['context'];
-        unset($sansException['exception']);
-        self::assertStringNotContainsString(self::EMAIL_CLIENTE, $erreurs[0]['message'].json_encode($sansException, \JSON_THROW_ON_ERROR), 'L\'adresse email ne doit pas être journalisée.');
+        self::assertIsString($erreurs[0]['context']['exception'], 'Seule la classe de l\'exception est journalisée (jamais son message).');
+        self::assertStringNotContainsString(self::EMAIL_CLIENTE, $erreurs[0]['message'].json_encode($erreurs[0]['context'], \JSON_THROW_ON_ERROR), 'L\'adresse email ne doit pas être journalisée.');
         self::assertSame($commande->getId()->toRfc4122(), $erreurs[0]['context']['order'], 'La commande est identifiée par son UUID.');
     }
 

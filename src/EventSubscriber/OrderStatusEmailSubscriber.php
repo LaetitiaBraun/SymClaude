@@ -65,7 +65,7 @@ final class OrderStatusEmailSubscriber
             $this->logger->error('Échec de l\'envoi de l\'email de {nature} de la commande {order}.', [
                 'nature' => $nature,
                 'order' => $order->getId()->toRfc4122(),
-                'exception' => $e,
+                'exception' => $e::class,
             ]);
         }
     }

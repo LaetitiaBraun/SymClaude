@@ -15,7 +15,7 @@ readonly class ValidationCommandeData
         #[Assert\NotBlank]
         #[Assert\Regex('/^[0-9a-f]{64}$/')]
         public string $empreinte = '',
-        #[Assert\NotBlank]
+        // Pas de NotBlank : un jeton absent ou vide est traité comme un jeton faux par le contrôleur (flash + 303), jamais en 422.
         public string $_token = '',
     ) {
     }

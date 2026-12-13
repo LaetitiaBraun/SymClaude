@@ -13,6 +13,7 @@ use App\Tests\Functional\Security\AideAuthentification;
 use App\Twig\PriceExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Translation\Translator;
@@ -136,6 +137,36 @@ final class PassageDeCommandeTest extends WebTestCase
         self::assertResponseRedirects('/commande', 303);
         self::assertSame(0, $this->nombreDeCommandes(), 'Un CSRF invalide ne doit créer aucune commande.');
         self::assertStringStartsWith('(1', $this->compteurDuPanier($client), 'Le panier doit rester intact.');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function jetonsAbsentsOuVides(): iterable
+    {
+        yield 'absent' => [[]];
+        yield 'vide' => [['_token' => '']];
+    }
+
+    /**
+     * Un jeton absent ou vide est traité comme un jeton faux : flash d'erreur et 303, jamais 422 ni 400.
+     *
+     * @param array<string, string> $champs
+     */
+    #[Test]
+    #[DataProvider('jetonsAbsentsOuVides')]
+    public function unJetonCsrfAbsentOuVideAfficheUneErreurSansCreerDeCommande(array $champs): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne());
+        $this->remplirPanier($client, ProductFactory::createOne(['stock' => 3]));
+        $empreinte = $client->request('GET', '/commande')->filter('input[name="empreinte"]')->attr('value');
+
+        $client->request('POST', '/commande/valider', $champs + ['empreinte' => $empreinte]);
+
+        self::assertResponseRedirects('/commande', 303);
+        self::assertCount(1, $client->followRedirect()->filter('.flash--error'), 'Un flash d\'erreur est affiché.');
+        self::assertSame(0, $this->nombreDeCommandes(), 'Aucune commande ne doit être créée.');
     }
 
     #[Test]

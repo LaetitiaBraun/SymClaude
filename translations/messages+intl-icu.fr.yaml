@@ -163,6 +163,8 @@ commande:
     deja_enregistree: "Votre commande a déjà été enregistrée."
     enregistree: "Votre commande est enregistrée. Il reste à la payer."
     requete_invalide: "Requête invalide, veuillez réessayer."
+    annulee: "Votre commande est annulée."
+    deja_traitee: "Cette commande a déjà été traitée."
   detail:
     titre: "Commande du {date}"
     titre_onglet: "Commande du {date} — Maison Clavier"
@@ -172,6 +174,19 @@ commande:
     paiement: "Paiement"
     attente_reglement: "Cette commande attend son règlement."
     payer: "Payer"
+    annuler: "Annuler cette commande"
+    annuler_note: "Rien n'a été débité ; vous pourrez commander à nouveau."
+    annuler_reconnexion: "Reconnectez-vous pour annuler cette commande"
+    chronologie:
+      titre: "Suivi de la commande"
+      passee_html: "Commande passée le {date}"
+      payee_html: "Payée le {date}"
+      expediee_html: "Expédiée le {date} par {transporteur}"
+      suivi_html: "Numéro de suivi : {numero}"
+      livraison_html: "Livraison estimée le {date}"
+      remboursee_html: "Remboursée le {date} (référence {reference})"
+      annulee_html: "Annulée le {date}"
+      motif: "Motif : {motif}"
 
 compte:
   titre_onglet: "Mon compte — Maison Clavier"

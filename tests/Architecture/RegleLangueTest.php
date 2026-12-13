@@ -66,4 +66,33 @@ final class RegleLangueTest extends TestCase
             self::assertEqualsCanonicalizing(Langue::codes(), array_keys($trouvees), \sprintf('Toutes les langues doivent avoir une route « %s ».', $zone));
         }
     }
+
+    #[Test]
+    public function laRouteDAnnulationExisteDansChaqueLangueEtEstCouverteParLaRegleDAcces(): void
+    {
+        $regles = Yaml::parseFile(\dirname(__DIR__, 2).'/config/packages/security.yaml')['security']['access_control'];
+
+        $noyau = new Kernel('test', true);
+        $noyau->boot();
+        /** @var RouterInterface $routeur */
+        $routeur = $noyau->getContainer()->get('router');
+        $routes = $routeur->getRouteCollection();
+
+        foreach (Langue::codes() as $code) {
+            $route = $routes->get('app_commande_annuler.'.$code);
+            self::assertNotNull($route, \sprintf('La route app_commande_annuler.%s doit exister.', $code));
+            self::assertSame(['POST'], $route->getMethods(), 'L\'annulation n\'accepte que POST.');
+            $url = (string) preg_replace('/\{[^}]+\}/', 'x', $route->getPath());
+            $prise = null;
+            foreach ($regles as $regle) {
+                if (1 === preg_match('{'.$regle['path'].'}', $url)) {
+                    $prise = $regle;
+                    break;
+                }
+            }
+            self::assertNotNull($prise, \sprintf('%s n\'est couverte par aucune règle access_control.', $url));
+            self::assertSame('IS_AUTHENTICATED_FULLY', $prise['roles'] ?? null, \sprintf('%s exige une authentification complète.', $url));
+        }
+        $noyau->shutdown();
+    }
 }
