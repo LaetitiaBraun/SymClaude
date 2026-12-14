@@ -179,8 +179,10 @@ openssl rand -hex 24    # MARIADB_PASSWORD et MARIADB_ROOT_PASSWORD (à génére
 | `MAILER_DSN` | `smtp://<identifiant>:<mot-de-passe>@<hôte-smtp>:587` | Fournisseur SMTP réel (§ 12). Caractères spéciaux du mot de passe encodés (`urlencode`) |
 | `DEFAULT_URI` | `https://<domaine>` | Liens absolus des emails, envoyés par le worker (sans requête HTTP) |
 | `SYMFONY_TRUSTED_HOSTS` | `'^<domaine avec points échappés>$'` | Entre apostrophes (Compose interprète sinon le `$`). Ex. `'^demo\.exemple\.org$'` |
+| `STRIPE_SECRET_KEY` | `rk_test_…` (recommandée) ou `sk_test_…` | **Seulement si `PAYMENT_GATEWAY=stripe`** (§ 6.5). Clé de test : une clé `live` est refusée au démarrage |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` | **Seulement si `PAYMENT_GATEWAY=stripe`** : secret du point de terminaison webhook en mode test (§ 6.5), différent de celui de la Stripe CLI |
 
-Fixées par `compose.prod.yaml` et **non modifiables** depuis `secrets.env` (les variables de `environment:` l'emportent sur `env_file:`) : `APP_ENV=prod`, `APP_DEBUG=0`, `PAYMENT_GATEWAY=fake`, `DEMO_BANDEAU=1`, `TRUSTED_PROXIES` (vide : nginx parle FastCGI directement, aucun proxy HTTP devant Symfony). Le quota de démonstration (`DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR=3`) vient du fichier `.env` figé dans l'image.
+Fixées par `compose.prod.yaml` et **non modifiables** depuis `secrets.env` (les variables de `environment:` l'emportent sur `env_file:`) : `APP_ENV=prod`, `APP_DEBUG=0`, `DEMO_BANDEAU=1`, `TRUSTED_PROXIES` (vide : nginx parle FastCGI directement, aucun proxy HTTP devant Symfony). Le quota de démonstration (`DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR=3`) vient du fichier `.env` figé dans l'image.
 
 **Ce que refuse `docker/php/entrypoint-prod.sh`** (le démarrage de `php` et `worker` échoue, avec un message dans `docker compose logs php`) :
 
@@ -189,6 +191,7 @@ Fixées par `compose.prod.yaml` et **non modifiables** depuis `secrets.env` (les
 - `DATABASE_URL` contenant `app_dev_password` (mot de passe de développement) ;
 - `MAILER_DSN` contenant `mailer:1025` ou `localhost`, `DEFAULT_URI` ou `SYMFONY_TRUSTED_HOSTS` contenant `localhost` : valeurs de développement, qui feraient un site inaccessible ou des liens faux ;
 - `APP_ENV` différent de `prod` ou `APP_DEBUG` différent de `0`.
+- `PAYMENT_GATEWAY` différent de `fake` et de `stripe`, ou `stripe` sans `STRIPE_SECRET_KEY` de test (`sk_test_…` ou `rk_test_…`) ni `STRIPE_WEBHOOK_SECRET` commençant par `whsec_` (§ 6.5).
 
 Ces refus empêchent une préproduction lancée avec des valeurs de développement (audit B1). Seul l'essai local (§ 13) pose `PROD_LOCAL=1` pour accepter `localhost` et Mailpit ; ne jamais mettre `PROD_LOCAL` dans `secrets.env`.
 
@@ -223,6 +226,7 @@ Sans `restic.env`, `scripts/sauvegarder.sh` ne fait que la copie locale et l'ann
 | `LETSENCRYPT_DIR` | `/etc/letsencrypt` | Valeur par défaut |
 | `ACME_DIR` | `/srv/maison-clavier/acme` | Valeur par défaut |
 | `HEBERGEUR_NOM`, `HEBERGEUR_ADRESSE` | nom et adresse du fournisseur du VPS | Affichés dans les mentions légales (`/mentions-legales`) et la page données personnelles ; non secrets. `compose.prod.yaml` les transmet à `php` et `worker`. Vides : texte provisoire « Hébergeur en cours de sélection ». Valeur entre guillemets si elle contient des espaces ; relancer `scripts/deployer.sh` pour qu'elle soit prise en compte |
+| `PAYMENT_GATEWAY` | `fake` (valeur par défaut si la ligne est absente) ou `stripe` | Passerelle de paiement. `stripe` = Stripe Checkout en mode test, procédure au § 6.5. Changement pris en compte par `scripts/deployer.sh` |
 
 ---
 
@@ -329,6 +333,54 @@ Sans `--aleatoire`, la commande demande le mot de passe deux fois, masqué (term
 ### 6.4 Planification
 
 Installer les tâches du § 9 (`crontab -e` de l'utilisateur de déploiement).
+
+### 6.5 Paiement Stripe en mode test (facultatif)
+
+Tant que `PAYMENT_GATEWAY=fake`, rien à faire : le paiement est simulé. Activer Stripe, **en mode test seulement** (ADR 0013), se fait en six étapes. Le compte Stripe est à créer et à gérer par l'exploitante.
+
+1. **Clé de test** : dans le tableau de bord Stripe, en mode test, créer une clé restreinte `rk_test_…` (droits en écriture pour les sessions Checkout, les PaymentIntents et les remboursements, rien d'autre) ou utiliser `sk_test_…`. Une clé `live` est refusée par l'application et par l'entrypoint.
+2. **Point de terminaison webhook**, en mode test : URL `https://<domaine>/webhook/stripe`, avec les événements `checkout.session.completed`, `checkout.session.expired`, `refund.failed` et `charge.refund.updated`. Noter le secret de signature `whsec_…` affiché pour ce point de terminaison. Il est **différent** de celui de la Stripe CLI (`docs/devops/docker-setup.md`, § 8).
+3. **`secrets.env`** (0600), sur le serveur :
+
+   ```bash
+   STRIPE_SECRET_KEY=rk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+
+   Vérifier les droits : `stat -c '%a %n' secrets.env` affiche `600`.
+4. **`deploiement.env`** : `PAYMENT_GATEWAY=stripe`.
+5. **Redéployer** avec la version déjà en service (son SHA est dans `IMAGE_TAG`) :
+
+   ```bash
+   cd /srv/maison-clavier
+   scripts/deployer.sh "$(grep '^IMAGE_TAG=' deploiement.env | cut -d= -f2)"
+   ```
+
+   Le script refait la sauvegarde et les migrations (sans effet si elles sont déjà jouées), puis relance `php` et `worker`. L'entrypoint refuse le démarrage si les clés ne sont pas de test ou si le secret n'a pas le format `whsec_…` (§ 4.1).
+6. **Contrôle** : `docker compose -f compose.prod.yaml ps worker` est en cours, et `messenger:failed:show` ne montre aucun message.
+
+Le worker consomme le transport `async` : les événements Stripe (`ConsumeRemoteEventMessage`) y passent, comme les emails. Un message en échec part dans la file `failed`, purgée à 30 jours (§ 9).
+
+**Retour à la simulation** : remettre `PAYMENT_GATEWAY=fake` dans `deploiement.env` et relancer `scripts/deployer.sh` avec le même SHA. Une commande payée par Stripe reste remboursable par Stripe (la passerelle qui a encaissé est celle qui rembourse).
+
+**Exploitation** :
+
+- Remboursement automatique impossible (commande annulée ou expirée après un paiement encaissé) : journal `critical`. Le rembourser à la main dans le tableau de bord Stripe, en mode test.
+- Événement `refund.failed` ou `charge.refund.updated` au statut `failed` : journal `critical`, la commande reste `refunded`. Traitement manuel dans le tableau de bord.
+- Remboursement tenté plus de 24 heures après une première tentative restée incertaine : Stripe répond `charge_already_refunded` si le remboursement a été fait, et la commande reste bloquée. Vérifier dans le tableau de bord avant d'agir (non géré par l'application).
+- Stripe injoignable : « paiement indisponible » pour la cliente ; la commande reste payable.
+- Le bandeau suit la passerelle active : avec `PAYMENT_GATEWAY=stripe`, il affiche `demo.bandeau_stripe` (`templates/base.html.twig`, global Twig `passerelle_stripe`) ; avec `fake`, `demo.bandeau`. Dans les deux cas, il reste exact : aucun argent réel ne circule.
+- Mentions de Stripe dans les pages légales (sous-traitant, transferts hors UE) : gabarits `templates/legal/`, avec le global Twig `usage_stripe` (`App\Legal\UsageDeStripe`). Elles restent affichées tant qu'une commande payée par Stripe existe, même après un retour à `fake` (la requête est gardée 300 s en cache : délai maximal de 5 min). La formulation est à relire par l'éditrice avant l'activation.
+
+**Liste de contrôle Stripe** (à cocher avant de dire que le paiement est en mode test) :
+
+- [ ] Clé `rk_test_…` ou `sk_test_…` dans `secrets.env` (0600) ; aucune clé `live` nulle part sur le serveur.
+- [ ] Point de terminaison webhook en mode test, quatre événements, secret `whsec_…` dans `secrets.env`.
+- [ ] `PAYMENT_GATEWAY=stripe` dans `deploiement.env`, redéploiement réussi, `php` et `worker` en cours.
+- [ ] Parcours avec la carte `4242 4242 4242 4242` : commande payée, email de confirmation reçu, paiement visible dans le tableau de bord Stripe (mode test).
+- [ ] Carte `4000 0000 0000 0002` : refusée, la commande reste en attente de paiement.
+- [ ] Remboursement depuis le back-office : remboursement visible dans Stripe, commande `refunded`.
+- [ ] `messenger:failed:show` vide après ces essais.
 
 ---
 
@@ -444,12 +496,15 @@ docker compose -f compose.prod.yaml exec php php bin/console app:demo:reinitiali
 
 ## 10. Limites de la démonstration
 
-Le paiement est **simulé** (`PAYMENT_GATEWAY=fake`) mais décrémente le **stock réel** : sans limite, quelques visiteurs suffisent à vider le catalogue. Les limites suivantes s'appliquent (ADR 0009 § 8, valeurs validées le 2026-12-04) :
+Le paiement est **simulé** (`PAYMENT_GATEWAY=fake`, valeur par défaut) ou passe par Stripe en **mode test** (§ 6.5), mais décrémente le **stock réel** : sans limite, quelques visiteurs suffisent à vider le catalogue. Les limites suivantes s'appliquent (ADR 0009 § 8, valeurs validées le 2026-12-04) :
 
 | Limite | Valeur | Où | Portée |
 |--------|--------|----|--------|
 | Validations de commande | 10 par heure et par compte | `commande_validation` (`POST /commande/valider`) | Réponse 429 |
 | Actions du paiement simulé | 20 par heure et par compte | `paiement_simule` (succès, échec, abandon) | Réponse 429 |
+| Démarrage du paiement Stripe | 20 par heure et par compte | `paiement_demarrage` (bouton « Payer ») | Réponse 429 |
+| Retour de Stripe | 10 par minute et par compte | `paiement_retour` (réconciliation de la page de retour) ; au-delà, l'état est affiché sans appel à Stripe | Pas de 429 |
+| Webhook Stripe | 120 par minute et par IP | `webhook_stripe` (route `/webhook/stripe`) | Réponse 429 ; Stripe réessaie |
 | Quantité par ligne de panier | 2 exemplaires au plus par piano | `CartService::QUANTITE_MAX_PAR_LIGNE` | Plafond au panier |
 | Quota d'achat | 3 exemplaires payés par compte sur 24 heures glissantes | `DEMO_QUOTA_EXEMPLAIRES_PAR_JOUR=3`, vérifié à la commande et au paiement | Compte les commandes payées, expédiées et remboursées ; un remboursement ne rend pas le quota. Administrateurs compris |
 | Remise à niveau du stock | Toutes les heures (§ 9) | `app:demo:reinitialiser-stock` | Pianos de démonstration seulement |
@@ -480,6 +535,11 @@ docker compose -f compose.prod.yaml exec database sh -c 'MYSQL_PWD="$MARIADB_ROO
 ```
 
 - [ ] Un administrateur créé par `app:admin:creer --aleatoire` et connecté avec succès.
+
+**Paiement (à cocher seulement si Stripe est activé, § 6.5)**
+
+- [ ] `PAYMENT_GATEWAY` vaut la valeur voulue dans `deploiement.env` (`grep '^PAYMENT_GATEWAY=' deploiement.env`) ; si c'est `stripe`, la liste de contrôle du § 6.5 est cochée.
+- [ ] Clés de test seulement : le démarrage n'a pas été refusé et aucune clé `live` n'apparaît dans `secrets.env`.
 
 **Réseau et exposition**
 
@@ -556,6 +616,7 @@ Si `maison-clavier.localhost` ne se résout pas sur le poste, ajouter `127.0.0.1
 - **Surveillance** : sonde externe sur `https://<domaine>/` ; une fois par semaine : `df -h`, `docker compose -f compose.prod.yaml ps`, `messenger:failed:show`.
 - **Journaux** : `docker compose -f compose.prod.yaml logs --tail=100 nginx php worker` (rotation automatique). Les jetons sont masqués (§ 11).
 - **Emails en échec** : `docker compose -f compose.prod.yaml exec php php bin/console messenger:failed:show`, puis après correction `messenger:failed:retry <id>` ; abandon définitif : `messenger:failed:remove <id>` (supprime le message, donc le lien de réinitialisation qu'il contenait).
+- **Paiements Stripe (si activés, § 6.5)** : les journaux `critical` concernant un remboursement sont à traiter le jour même dans le tableau de bord Stripe (mode test) ; après un changement de `PAYMENT_GATEWAY`, redéployer avec `scripts/deployer.sh`.
 - **Arrêt propre** : `docker compose -f compose.prod.yaml stop` (conteneurs conservés). Ne jamais lancer `down -v` sur le serveur : cela supprime `database_data`.
 
 ---
@@ -574,6 +635,7 @@ Si `maison-clavier.localhost` ne se résout pas sur le poste, ajouter `127.0.0.1
 | Le déploiement s'arrête après les migrations | Test de fumée ou contrôle `about` en échec | Le message indique l'étape ; retour arrière possible (§ 7) |
 | Toutes les adresses IP apparaissent comme la même (limiteurs qui se bloquent entre eux) | Client IPv6 passant par la passerelle Docker | Voir § 16 (IPv6) |
 | `docker pull` échoue sur le serveur | Paquet GHCR encore privé | Rendre le paquet public (§ 6.1) |
+| `php` ou `worker` refusent de démarrer avec `PAYMENT_GATEWAY=stripe` | Clé Stripe absente, non test, ou secret `whsec_` manquant dans `secrets.env` | Corriger `secrets.env` (§ 6.5), puis `up -d --wait php worker` |
 | Les pages du site donnent 400 | Hôte absent de `SYMFONY_TRUSTED_HOSTS` | Corriger `secrets.env` (domaine échappé), puis `up -d --wait php worker` |
 
 Après toute modification de `secrets.env`, recréer les conteneurs qui le lisent : `docker compose -f compose.prod.yaml up -d --wait php worker` (un simple `restart` ne relit pas `env_file`).
@@ -591,6 +653,9 @@ Reprise de l'audit de la stack de production (étape A8 du plan, ADR 0009). Chaq
 | — | `read_only` peu éprouvé sous charge réelle | À surveiller au premier mois ; tmpfs ciblés si besoin (§ 15) |
 | — | IPv6 : si le VPS a une adresse IPv6 et que Docker n'a pas IPv6 activé, les clients IPv6 passent par la passerelle Docker et partagent un seul compteur de limiteurs | Ne pas publier d'`AAAA` tant que ce point n'est pas réglé ; ou activer IPv6 sur le réseau `web`. Vérifier l'IP journalisée pour un client IPv4 et un client IPv6 |
 | — | Démonstration publique : paiement simulé actif, stock réel décrémenté | Limites du § 10 (décision de l'exploitante) |
+| — | Stripe en mode test : un remboursement automatique ou un remboursement d'échec (`critical`) est fait à la main dans le tableau de bord (ADR 0013, amendements 22 et 23) | Accepté ; traitement manuel (§ 6.5) |
+| — | Remboursement tenté après 24 heures, sur une première tentative incertaine : Stripe refuse (`charge_already_refunded`), commande bloquée (ADR 0013, amendement 21) | Accepté ; vérification manuelle dans le tableau de bord |
+| — | Mention de Stripe (sous-traitant, transferts hors UE) dans les pages légales : en place, affichée tant qu'une commande Stripe existe (délai maximal 5 min après un retour à `fake`) | Formulation à relire par l'éditrice avant l'activation (§ 6.5) |
 | — | Remise en stock au remboursement sans borne haute (théorique) | Sans conséquence pratique pour une démo |
 | — | Sauvegardes locales perdues avec le serveur si restic n'est pas configuré | À éviter : `restic.env` requis avant l'ouverture (§ 11) |
 | B2 (étape 16) | Un échec de mise en file d'un email est journalisé sans annuler la transition : commande validée sans email | Accepté (ADR 0012 § 4) |

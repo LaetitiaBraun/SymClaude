@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Order;
 use App\Entity\User;
 use App\Enum\OrderStatus;
+use App\Payment\Passerelle;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -136,5 +137,19 @@ class OrderRepository extends ServiceEntityRepository
     private function idsRfc4122(array $lignes): array
     {
         return array_map(static fn (array $ligne): string => $ligne['id']->toRfc4122(), $lignes);
+    }
+
+    /**
+     * Au moins une commande a-t-elle été payée par cette passerelle ? (une seule ligne lue).
+     */
+    public function existeAvecPasserelle(Passerelle $passerelle): bool
+    {
+        return null !== $this->createQueryBuilder('o')
+            ->select('o.id')
+            ->andWhere('o.paymentGateway = :passerelle')
+            ->setParameter('passerelle', $passerelle)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 }

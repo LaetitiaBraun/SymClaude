@@ -55,7 +55,7 @@ class Category implements \Stringable
      */
     #[ORM\Column(length: 100)]
     #[Assert\Length(max: 100)]
-    #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', message: 'Le slug ne contient que des minuscules, des chiffres et des tirets.')]
+    #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*\z/', message: 'Le slug ne contient que des minuscules, des chiffres et des tirets.')]
     private ?string $slug = null;
 
     /** Forme des pianos de la catégorie : pilote le son (et l'image de démo). */

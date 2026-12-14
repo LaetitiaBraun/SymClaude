@@ -2,7 +2,7 @@
 # Aucun code monté : tout est dans les images construites par la CI et publiées sur GHCR.
 #
 # Sur le serveur (/srv/maison-clavier), à côté de ce fichier :
-#   deploiement.env   non secret : IMAGE, IMAGE_TAG, DIGEST_PHP, DIGEST_NGINX, DOMAINE, NGINX_HSTS (modèle : deploiement.env.exemple)
+#   deploiement.env   non secret : IMAGE, IMAGE_TAG, DIGEST_PHP, DIGEST_NGINX, DOMAINE, NGINX_HSTS, PAYMENT_GATEWAY (modèle : deploiement.env.exemple)
 #                     DIGEST_* (« @sha256:... ») sont écrits par scripts/deployer.sh : l'image lancée est celle du digest, jamais
 #                     une étiquette qui aurait pu être déplacée après la récupération (audit B2).
 #   secrets.env       secrets de l'application, droits 0600 (modèle : secrets.env.exemple)
@@ -28,7 +28,9 @@ x-php: &php
     # TRUSTED_PROXIES reste vide : nginx parle FastCGI directement au client, aucun proxy HTTP n'est devant Symfony.
     APP_ENV: prod
     APP_DEBUG: "0"
-    PAYMENT_GATEWAY: fake
+    # Passerelle de paiement (ADR 0013, ADR 0009 amendement 11) : « fake » par défaut ; « stripe » (mode test) se choisit
+    # dans deploiement.env. Les clés Stripe, elles, ne vivent que dans secrets.env.
+    PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
     DEMO_BANDEAU: "1"
     TRUSTED_PROXIES: ""
     # Hébergeur des mentions légales : non secret, lu dans deploiement.env (interpolation Compose) ; vide = texte provisoire.
@@ -115,7 +117,8 @@ services:
       retries: 5
       start_period: 10s
 
-  # Envoi des emails (SendEmailMessage routé en « async » en production).
+  # Envoi des emails (SendEmailMessage) et traitement des événements Stripe (ConsumeRemoteEventMessage), tous deux routés
+  # en « async » (config/packages/messenger.yaml) : ce worker consomme le transport « async ».
   worker:
     <<: *php
     # -v (et non -vv) : un message en échec journalise son erreur sans l'ensemble de ses détails (B7). Les messages

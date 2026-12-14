@@ -77,6 +77,9 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "mariadb"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Stripe CLI (profil « stripe », ADR 0013) : correctifs et digests seulement ; changement de mineure à la main.
+      - dependency-name: "stripe/stripe-cli"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: ["dépendances", "docker"]
     commit-message:
       prefix: "chore(docker)"

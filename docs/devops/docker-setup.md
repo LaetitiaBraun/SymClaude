@@ -8,7 +8,7 @@ Les commandes se lancent depuis WSL, dans le dossier du clone (exemple : `~/SymC
 
 ## 1. Vue d'ensemble
 
-Le projet Compose s'appelle `ecommerce-sandbox` (clé `name:` de `compose.yaml`). Cinq services :
+Le projet Compose s'appelle `ecommerce-sandbox` (clé `name:` de `compose.yaml`). Cinq services, plus `stripe-cli` (profil `stripe`, § 8) :
 
 | Service | Image | Rôle | Accès |
 |---------|-------|------|-------|
@@ -17,6 +17,7 @@ Le projet Compose s'appelle `ecommerce-sandbox` (clé `name:` de `compose.yaml`)
 | `database` | `mariadb:11.4` (digest épinglé) | MariaDB, volume `database_data` | `127.0.0.1:3316` |
 | `phpmyadmin` | `phpmyadmin:5` (digest épinglé) | Interface web de la base | `http://localhost:8080` |
 | `mailer` | `axllent/mailpit:v1.34.1` (digest épinglé) | Capture des emails (SMTP interne) et interface web | `http://localhost:8025` |
+| `stripe-cli` (profil `stripe`) | `stripe/stripe-cli:v1.56.3` (digest épinglé) | Relais des événements Stripe (mode test) vers `/webhook/stripe`, voir § 8 | aucun port |
 
 **Séparation Nginx / PHP-FPM :** Nginx ne contient pas de PHP. Il transmet les requêtes du front contrôleur `index.php` au service `php` via FastCGI (`fastcgi_pass php:9000`). Le code du projet est monté dans les deux conteneurs : `nginx` en lecture seule (`./:/var/www/html:ro`), `php` en lecture-écriture (`./:/var/www/html`).
 
@@ -322,6 +323,84 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8000
 **`Access denied for user 'app'@'%' to database 'app_test'`.** Le volume de la base a été créé avant le script d'init : appliquer le `GRANT` manuel de la section « Base de données de test », puis `doctrine:database:create --env=test --if-not-exists`.
 
 **Base vide ou connexion refusée.** Vérifier que `database` est `healthy` (`docker compose ps`) et consulter `docker compose logs database`.
+
+## 8. Paiement Stripe en mode test (profil `stripe`)
+
+Décision : [ADR 0013](../architecture/decisions/0013-passerelle-stripe-mode-test.md). Le paiement reste simulé (`PAYMENT_GATEWAY=fake`) tant que la variable n'est pas changée. Avec Stripe, seules les **clés de test** sont acceptées : `sk_test_…` ou `rk_test_…`.
+
+**Jamais de clé réelle dans le dépôt, dans un fichier partagé, dans un journal ni dans une conversation avec Claude.** Les clés vont dans `.env.local` (ignoré par git). Ne pas coller la sortie de `docker compose config` : elle affiche les valeurs résolues, clés comprises.
+
+### 8.1 Service `stripe-cli`
+
+- Profil Compose `stripe` : il ne démarre jamais avec un simple `docker compose up`, et la CI ne le lance pas.
+- `network_mode: service:nginx` : la CLI partage le réseau de `nginx` et relaie vers `http://localhost/webhook/stripe`. L'hôte `localhost` est celui qu'accepte `trusted_hosts` en dev ; `nginx` coupe les autres hôtes.
+- Au démarrage, le conteneur s'arrête (code 1) si `STRIPE_SECRET_KEY` est absente ou n'est pas une clé de test. La garde accepte `sk_test_` ou `rk_test_` suivi d'au moins un caractère (`sk_test_?*|rk_test_?*`) : une clé vide après le préfixe est refusée.
+- Événements relayés : `checkout.session.completed`, `checkout.session.expired`, `refund.failed`, `charge.refund.updated`.
+- Durcissement : utilisateur `65534:65534` (sans privilège), système de fichiers en lecture seule (`read_only`), `no-new-privileges`, `cap_drop: [ALL]`, pas de redémarrage automatique.
+- Écritures autorisées seulement dans deux tmpfs : `/tmp` et `/home/stripe` (`HOME=/home/stripe`, où la CLI écrit sa configuration). Ils sont vides à chaque démarrage.
+- La clé est lue dans l'environnement de l'hôte ou dans `.env.local` (passé par `--env-file`). Une clé `rk_test_` doit avoir le droit d'écoute de la CLI : **à confirmer** au premier essai ; à défaut, utiliser `sk_test_`.
+
+### 8.2 Procédure pas à pas
+
+1. Dans `.env.local` :
+
+   ```bash
+   PAYMENT_GATEWAY=stripe
+   STRIPE_SECRET_KEY=sk_test_...      # ou rk_test_... ; jamais de clé live
+   ```
+
+2. Démarrer la CLI (elle lance aussi `nginx` et `php`) :
+
+   ```bash
+   docker compose --env-file .env.local --profile stripe up -d stripe-cli
+   ```
+
+3. Lire le secret de signature du webhook dans les journaux (« Ready! Your webhook signing secret is whsec_… ») :
+
+   ```bash
+   docker compose --profile stripe logs stripe-cli
+   ```
+
+4. Recopier ce secret dans `.env.local` :
+
+   ```bash
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+
+5. Relire la configuration par Symfony :
+
+   ```bash
+   docker compose exec php php bin/console cache:clear
+   ```
+
+6. Ouvrir une commande en attente de paiement, cliquer sur « Payer », puis saisir une carte de test :
+
+   | Carte | Résultat attendu |
+   |-------|------------------|
+   | `4242 4242 4242 4242` | acceptée |
+   | `4000 0000 0000 0002` | refusée |
+   | `4000 0025 0000 3155` | authentification 3-D Secure |
+
+   Date d'expiration future, CVC quelconque (cartes de test Stripe). Après la carte acceptée, la commande doit passer à « payée », l'email de confirmation doit arriver dans Mailpit (`http://localhost:8025`), et le PaymentIntent doit apparaître en mode test dans le tableau de bord Stripe.
+
+**Revenir à la simulation** :
+
+```bash
+# .env.local : PAYMENT_GATEWAY=fake
+docker compose exec php php bin/console cache:clear
+docker compose --profile stripe stop stripe-cli
+```
+
+### 8.3 Dépannage
+
+| Symptôme | Cause probable | Action |
+|----------|----------------|--------|
+| `stripe-cli` s'arrête avec « n'est pas une clé de test » | `STRIPE_SECRET_KEY` absente ou clé live | Corriger `.env.local` ; ne jamais utiliser de clé live |
+| Webhook en 406 dans les journaux de `php` | `STRIPE_WEBHOOK_SECRET` ne correspond pas à la CLI en cours | Recopier le secret affiché par `logs stripe-cli`, puis `cache:clear` |
+| Webhook en 404 | `PAYMENT_GATEWAY` différent de `stripe`, ou secret vide | Vérifier `.env.local` et `cache:clear` |
+| Pas de réponse de `stripe-cli` vers `localhost` | Hôte refusé par `nginx` (`default_server`, réponse 444) | Vérifier que la CLI tourne bien dans le réseau de `nginx` (`docker compose --profile stripe ps`) |
+| Les routes `/paiement/…` répondent 404 | Normal avec Stripe actif : la simulation est désactivée | Aucune action |
+| `stripe-cli` affiche « Authorization failed 401 » | Clé factice (le préfixe `sk_test_`/`rk_test_` passe la garde, mais la clé n'est pas reconnue par Stripe) | Normal avec une clé factice ; avec une vraie clé de test, vérifier `.env.local` |
 
 ## Références
 

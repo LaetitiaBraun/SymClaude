@@ -28,7 +28,7 @@ final class MasqueDonneesPersonnellesProcessor
 
     private const CLES_MASQUEES = ['error', 'username', 'user', 'token', 'email'];
     private const EMAIL = '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}/';
-    private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+    private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i';
 
     public function __invoke(LogRecord $record): LogRecord
     {

@@ -31,7 +31,7 @@
     <body>
         <a class="skip-link" href="#contenu">{{ 'navigation.aller_contenu'|trans }}</a>
         {% if demo_bandeau %}
-            <div class="demo-banner" role="note">{{ 'demo.bandeau'|trans }}</div>
+            <div class="demo-banner" role="note">{{ (passerelle_stripe.estActive ? 'demo.bandeau_stripe' : 'demo.bandeau')|trans }}</div>
         {% endif %}
         {# En-tête : nom de la maison et navigation, puis une fine bande de clavier (décorative). #}
         <header class="site-header">

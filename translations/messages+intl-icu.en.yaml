@@ -17,6 +17,7 @@ navigation:
 
 demo:
   bandeau: "Demo site: no real payment, no delivery."
+  bandeau_stripe: "Demo site: Stripe test-mode payment, no real money (test card 4242 4242 4242 4242), no delivery."
   quota_depasse: "Demo site: at most {quota, plural, one {# piano} other {# pianos}} per 24 hours."
   limite_atteinte: "Too many requests: the demo limit has been reached. Please try again later."
 
