@@ -21,6 +21,9 @@ framework:
             Symfony\Component\Mailer\Messenger\SendEmailMessage: async
             Symfony\Component\Notifier\Message\ChatMessage: async
             Symfony\Component\Notifier\Message\SmsMessage: async
+            # Événements Stripe (webhook) : asynchrones en préproduction (réponse 202 immédiate, l'appel à Stripe et le verrou
+            # ne bloquent pas la requête de Stripe), synchrones en dev et en test.
+            Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage: async
 
             # Route your messages to the transports
             # 'App\Message\YourMessage': async
@@ -32,9 +35,11 @@ when@dev:
         messenger:
             routing:
                 Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
+                Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage: sync
 
 when@test:
     framework:
         messenger:
             routing:
                 Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
+                Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage: sync

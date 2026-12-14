@@ -5,7 +5,7 @@
 {% block body %}
     <h1>{{ 'commande.paiement_termine.titre'|trans }}</h1>
 
-    {# Affichage seul : l'adresse de retour ne prouve rien, c'est l'état de la commande qui fait foi. #}
+    {# L'adresse de retour ne prouve rien : l'état affiché est celui de la commande après réconciliation par l'API (ADR 0013 § 5). #}
     <p class="notice" role="status">{{ ('commande.paiement_termine.' ~ etat)|trans }}</p>
 
     <p><a class="button button--link" href="{{ path('app_compte_commande', {id: order.id}) }}">{{ 'commande.paiement_termine.retour'|trans }}</a></p>

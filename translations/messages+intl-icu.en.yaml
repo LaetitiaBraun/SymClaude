@@ -164,6 +164,7 @@ commande:
     payee: "Your payment is confirmed. Thank you for your order."
     en_attente: "Your payment is being confirmed. Please refresh this page in a moment."
     autre: "This order is no longer awaiting payment. Check its status on the order page."
+    refusee: "Your payment could not be completed: no amount has been charged. The order remains pending; you can try again from its details."
     retour: "View the order"
   flash:
     deja_enregistree: "Your order has already been recorded."

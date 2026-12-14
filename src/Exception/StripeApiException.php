@@ -17,4 +17,13 @@ final class StripeApiException extends \RuntimeException
     ) {
         parent::__construct(\sprintf('Appel à l\'API Stripe en échec (statut %d).', $statutHttp), 0, $previous);
     }
+
+    /**
+     * Vrai quand l'issue de l'écriture est inconnue : l'opération a pu aboutir chez Stripe (réseau ou délai : 0,
+     * 429, 5xx, ou réponse 2xx illisible : 200). Faux pour un refus certain (4xx).
+     */
+    public function estIncertaine(): bool
+    {
+        return 0 === $this->statutHttp || 200 === $this->statutHttp || 429 === $this->statutHttp || $this->statutHttp >= 500;
+    }
 }

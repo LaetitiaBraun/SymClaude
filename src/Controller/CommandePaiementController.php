@@ -6,13 +6,14 @@ namespace App\Controller;
 
 use App\Dto\PaiementCommandeData;
 use App\Entity\Order;
-use App\Enum\OrderStatus;
 use App\Exception\PaiementIndisponibleException;
 use App\Exception\QuotaDemoDepasseException;
+use App\Payment\Stripe\ReconciliationRetourStripe;
 use App\Security\Voter\OrderVoter;
 use App\Service\DemarragePaiementService;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
@@ -29,6 +30,7 @@ final class CommandePaiementController extends AbstractController
 {
     public function __construct(
         private readonly DemarragePaiementService $demarrage,
+        private readonly ReconciliationRetourStripe $reconciliation,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -60,8 +62,9 @@ final class CommandePaiementController extends AbstractController
     }
 
     /**
-     * Retour de Stripe après le paiement (`success_url`). Affichage seul à ce lot : l'adresse ne prouve rien,
-     * l'état affiché est celui de la commande. Routes actives seulement si `PAYMENT_GATEWAY=stripe`.
+     * Retour de Stripe après le paiement (`success_url`). L'adresse ne prouve rien : si la commande est encore en
+     * attente, la session est relue par l'API et le même traitement idempotent que le webhook est appliqué
+     * (ADR 0013 § 5, option B). Routes actives seulement si `PAYMENT_GATEWAY=stripe`.
      */
     #[Route(
         '/commande/{id}/paiement-termine',
@@ -71,13 +74,11 @@ final class CommandePaiementController extends AbstractController
         condition: "service('passerelle_stripe').estActive()",
     )]
     #[IsGranted(OrderVoter::VIEW, subject: 'order', statusCode: Response::HTTP_NOT_FOUND)]
-    public function termine(#[MapEntity] Order $order): Response
+    public function termine(#[MapEntity] Order $order, Request $request): Response
     {
-        $etat = match ($order->getStatus()) {
-            OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Refunded => 'payee',
-            OrderStatus::PendingPayment => 'en_attente',
-            default => 'autre',
-        };
+        // Lu sans validation de l'attribut : un `session_id` mal formé est ignoré, pas une erreur 404 (le format est vérifié par le service).
+        $sessionId = $request->query->all()['session_id'] ?? null;
+        $etat = $this->reconciliation->reconcilier($order, \is_string($sessionId) ? $sessionId : null);
 
         return $this->render('commande/paiement_termine.html.twig', ['order' => $order, 'etat' => $etat]);
     }

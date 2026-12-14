@@ -198,4 +198,165 @@ final class StripeApiTest extends TestCase
 
         $this->api([new MockResponse('{"id":"cs_test_a1"}')])->creerSessionCheckout(['mode' => 'payment'], 'k');
     }
+
+    private const INTENT_OK = '{"id":"pi_test_1","status":"requires_capture","amount":1650000,"amount_capturable":1650000,"amount_received":0,"currency":"eur","livemode":false,"metadata":{"commande":"abc"}}';
+
+    #[Test]
+    public function laSessionEstRelueParUnGetSansCorpsNiCleDIdempotence(): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse('{"id":"cs_test_a1","status":"complete","payment_intent":"pi_test_1","livemode":false,"metadata":{"commande":"abc"}}')], requetes: $requetes);
+
+        $session = $api->lireSession('cs_test_a1');
+
+        self::assertSame('GET', $requetes[0][0]);
+        self::assertSame('https://api.stripe.com/v1/checkout/sessions/cs_test_a1', $requetes[0][1]);
+        self::assertSame('complete', $session->status);
+        self::assertSame('pi_test_1', $session->paymentIntent);
+        self::assertSame('abc', $session->commande);
+        self::assertFalse($session->livemode);
+    }
+
+    #[Test]
+    public function lePaymentIntentEstLuAvecDesMontantsEntiers(): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse(self::INTENT_OK)], requetes: $requetes);
+
+        $intent = $api->lirePaymentIntent('pi_test_1');
+
+        self::assertSame('https://api.stripe.com/v1/payment_intents/pi_test_1', $requetes[0][1]);
+        self::assertSame(1_650_000, $intent->amount);
+        self::assertSame(1_650_000, $intent->amountCapturable);
+        self::assertSame('requires_capture', $intent->status);
+        self::assertSame('eur', $intent->currency);
+        self::assertSame('abc', $intent->commande);
+    }
+
+    #[Test]
+    public function unMontantQuiNEstPasUnEntierFaitRejeterLaReponse(): void
+    {
+        $api = $this->api([new MockResponse('{"id":"pi_test_1","status":"requires_capture","amount":"1650000","currency":"eur","livemode":false}')]);
+
+        $this->expectException(StripeApiException::class);
+        $api->lirePaymentIntent('pi_test_1');
+    }
+
+    #[Test]
+    public function laCaptureEtLAnnulationSontDesPostAvecCleDIdempotence(): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse(self::INTENT_OK), new MockResponse(self::INTENT_OK)], requetes: $requetes);
+
+        $api->capturerPaymentIntent('pi_test_1', 'capture-abc');
+        $api->annulerPaymentIntent('pi_test_1', 'cancel-pi_test_1');
+
+        self::assertSame(['POST', 'https://api.stripe.com/v1/payment_intents/pi_test_1/capture'], [$requetes[0][0], $requetes[0][1]]);
+        self::assertContains('Idempotency-Key: capture-abc', $requetes[0][2]['headers']);
+        self::assertSame(['POST', 'https://api.stripe.com/v1/payment_intents/pi_test_1/cancel'], [$requetes[1][0], $requetes[1][1]]);
+        self::assertContains('Idempotency-Key: cancel-pi_test_1', $requetes[1][2]['headers']);
+    }
+
+    #[Test]
+    public function laCaptureFaitDeuxEssaisAuPlusEtLesAutresEcrituresTrois(): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse('{}', ['http_code' => 503]), new MockResponse('{}', ['http_code' => 503]), new MockResponse(self::INTENT_OK)], requetes: $requetes);
+        try {
+            $api->capturerPaymentIntent('pi_test_1', 'capture-pi_test_1');
+            self::fail('Deux 503 de suite doivent lever une exception.');
+        } catch (StripeApiException $e) {
+            self::assertSame(503, $e->statutHttp);
+            self::assertTrue($e->estIncertaine());
+        }
+        self::assertCount(2, $requetes, 'Capture : 2 essais au plus.');
+
+        $requetes = [];
+        $api = $this->api([new MockResponse('{}', ['http_code' => 503]), new MockResponse('{}', ['http_code' => 503]), new MockResponse(self::INTENT_OK)], requetes: $requetes);
+        $api->annulerPaymentIntent('pi_test_1', 'cancel-pi_test_1');
+        self::assertCount(3, $requetes, 'Les autres écritures gardent 3 essais.');
+    }
+
+    #[Test]
+    public function seuleUneErreurSansIssueCertaineEstIncertaine(): void
+    {
+        foreach ([0, 200, 429, 500, 503] as $statut) {
+            self::assertTrue((new StripeApiException($statut))->estIncertaine(), (string) $statut);
+        }
+        foreach ([400, 402, 404, 409] as $statut) {
+            self::assertFalse((new StripeApiException($statut))->estIncertaine(), (string) $statut);
+        }
+    }
+
+    #[Test]
+    public function uneLectureEstRejoueeSansCleMaisPasApresUneErreurDuClient(): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse('{}', ['http_code' => 503]), new MockResponse(self::INTENT_OK)], requetes: $requetes);
+        self::assertSame('requires_capture', $api->lirePaymentIntent('pi_test_1')->status);
+        self::assertCount(2, $requetes, 'Une lecture est sans danger : rejouée après un 503.');
+
+        $requetes = [];
+        $api = $this->api([new MockResponse('{"error":{"code":"resource_missing"}}', ['http_code' => 404]), new MockResponse(self::INTENT_OK)], requetes: $requetes);
+        try {
+            $api->lirePaymentIntent('pi_test_1');
+            self::fail('Un 404 doit lever une exception.');
+        } catch (StripeApiException $e) {
+            self::assertSame(404, $e->statutHttp);
+            self::assertSame('resource_missing', $e->codeStripe);
+        }
+        self::assertCount(1, $requetes, 'Une erreur du client n\'est jamais rejouée.');
+    }
+
+    #[Test]
+    public function uneCaptureRefuseeParLaCarteLeveUneExceptionSansRejeu(): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse('{"error":{"code":"card_declined"}}', ['http_code' => 402])], requetes: $requetes);
+
+        try {
+            $api->capturerPaymentIntent('pi_test_1', 'capture-abc');
+            self::fail('Une capture refusée doit lever une exception.');
+        } catch (StripeApiException $e) {
+            self::assertSame(402, $e->statutHttp);
+            self::assertSame('card_declined', $e->codeStripe);
+        }
+        self::assertCount(1, $requetes);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function identifiantsInvalides(): iterable
+    {
+        yield 'vide' => [''];
+        yield 'remontée de chemin' => ['pi_../../v1/refunds'];
+        yield 'mauvais préfixe' => ['cs_test_a1'];
+        yield 'espace' => ['pi_test 1'];
+        yield 'paramètre' => ['pi_test_1?expand=x'];
+    }
+
+    #[Test]
+    #[DataProvider('identifiantsInvalides')]
+    public function unIdentifiantQuiNaPasLaFormeAttendueNEntrePasDansLUrl(string $id): void
+    {
+        $requetes = [];
+        $api = $this->api([new MockResponse(self::INTENT_OK)], requetes: $requetes);
+
+        try {
+            $api->lirePaymentIntent($id);
+            self::fail('L\'identifiant doit être refusé.');
+        } catch (\InvalidArgumentException) {
+            self::assertSame([], $requetes, 'Aucune requête ne part.');
+        }
+    }
+
+    #[Test]
+    public function unIdentifiantDeSessionEstValideAvantLAppel(): void
+    {
+        $api = $this->api([new MockResponse('{}')]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $api->lireSession('pi_test_1');
+    }
 }

@@ -94,6 +94,12 @@ server {
         include /etc/nginx/fastcgi-symfony.inc;
     }
 
+    # Webhook de Stripe (ADR 0013 § 4) : corps de 256 Kio au plus (un événement en pèse quelques Kio).
+    location = /webhook/stripe {
+        client_max_body_size 256k;
+        include /etc/nginx/fastcgi-symfony.inc;
+    }
+
     # Ressources versionnées par AssetMapper : le nom change avec le contenu, cache d'un an.
     location /assets/ {
         try_files $uri =404;

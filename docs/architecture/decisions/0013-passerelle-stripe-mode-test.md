@@ -3,7 +3,7 @@
 [Retour à l'accueil](../../../README.md)
 
 - **Date :** 2026-12-14
-- **Statut :** acceptée le 2026-12-14 (toutes les recommandations du § 14 retenues par l'utilisatrice ; réponses au § 15) ; les trois choix produit (compte Stripe, Stripe sur la démo publique, pages légales) restent ouverts
+- **Statut :** acceptée le 2026-12-14 (toutes les recommandations du § 14 retenues par l'utilisatrice ; réponses au § 15) ; les trois choix produit (compte Stripe, Stripe sur la démo publique, pages légales) restent ouverts ; amendée le 2026-12-14 (lots 1 et 2, voir « Amendements »)
 - **Auteur :** agent `architecte`
 - **Liens :** `CLAUDE.md` § 4.4 ; ADR 0002 (marking store, `setMarking()`), 0005 (`readonly`), 0006 (workflow `order_process`, verrou pessimiste, pas de réservation de stock), 0008 (CSP par nonce), 0009 (préproduction : secrets, emails asynchrones, quotas, `compose.prod.yaml`), 0010 (langues fr/en/ja, `customer_order.locale`), 0012 (contrat `refund()`, `OrderRefundService`, motifs d'annulation, expiration à 24 h, règles des journaux) ; `PLAN.md`, « Plus tard » ; `.claude/MEMORY.md`, points ouverts « Paiement, reportés » (B4, email dans la transaction du `pay`)
 
@@ -68,7 +68,7 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 
 **Recommandé : A.** Il garde l'invariant de l'étape 10 (« produit retiré ou stock épuisé : non payable ») sans nouvelle transition ni nouvel état. Les autorisations non capturées expirent seules chez Stripe (7 jours pour les cartes) ; la libération explicite les rend aussitôt. Limite : la capture manuelle ne vaut que pour les cartes et quelques portefeuilles, suffisant en mode test.
 
-**Point technique à vérifier au lot 2** (comme le contexte de `transition` dans l'ADR 0012) : la valeur de `payment_status` d'une Checkout Session à capture manuelle au moment de `checkout.session.completed`. La décision ne s'y fie pas : le traitement relit le PaymentIntent par l'API et exige `status = requires_capture` (ou `succeeded` si la capture a déjà eu lieu, § 4).
+**Point technique à vérifier au lot 2** (comme le contexte de `transition` dans l'ADR 0012) : la valeur de `payment_status` d'une Checkout Session à capture manuelle au moment de `checkout.session.completed`. La décision ne s'y fie pas : le traitement relit le PaymentIntent par l'API et exige `status = requires_capture` (ou `succeeded` si la capture a déjà eu lieu, § 4). *Traité au lot 2 : `payment_status` n'est pas utilisé (amendement du 2026-12-14, point 5).*
 
 ### 4. Webhooks : composant `symfony/webhook` + `symfony/remote-event`
 
@@ -97,7 +97,7 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 1. Lire `metadata.commande` (UUID valide, sinon journal `warning` et arrêt) ; commande introuvable → arrêt.
 2. **Relire le PaymentIntent par l'API** (la charge utile signée n'est qu'un signal) : `status`, `amount`, `amount_capturable`, `currency`, `metadata.commande`, `livemode`.
 3. Contrôles : `currency === 'eur'`, `metadata.commande` identique, `amount === Order::getTotalInCents()` (entiers, comparaison stricte). Écart → journal `critical`, libération de l'autorisation, aucune transition.
-4. `OrderPaymentService::payer($order, new PaiementAutorise(Passerelle::Stripe, 'pi_…', montant))` : le contexte `OrderContext::PAIEMENT` atteint `completed.pay`, où un écouteur de **capture** (priorité 0 : après quota 20 et stock 10, avant l'email −10) appelle l'API (`capture`, clé d'idempotence `capture-<uuid de commande>`) ; `setMarking(Paid)` pose la passerelle et la référence (§ 5).
+4. `OrderPaymentService::payer($order, new PaiementAutorise(Passerelle::Stripe, 'pi_…', montant))` : le contexte `OrderContext::PAIEMENT` atteint `completed.pay`, où un écouteur de **capture** (priorité 0 : après quota 20 et stock 10, avant l'email −10) appelle l'API (`capture`, clé d'idempotence `capture-<uuid de commande>`, *devenue `capture-<pi>` : amendement du 2026-12-14, point 10*) ; `setMarking(Paid)` pose la passerelle et la référence (§ 5).
 5. Selon le résultat :
 
 | Résultat | Suite |
@@ -108,9 +108,10 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 | `OutOfStock` (commande annulée, motif `rupture_de_stock`, email existant) | libération de l'autorisation |
 | `QuotaExceeded` | libération ; commande toujours payable ; journal `info` |
 | capture refusée (`CaptureRefuseeException`, nouveau `PaymentOutcome::CaptureRefused`) | transaction annulée, EntityManager réinitialisé ; commande toujours payable ; journal `error` |
+| capture à issue incertaine (`PaymentOutcome::CaptureIncertaine`) | *ajouté par l'amendement du 2026-12-14, point 9* |
 
 6. **Idempotence et ordre** : pas de table des événements traités ; l'état de la commande sous le verrou d'`OrderTransitioner` et les clés d'idempotence suffisent (un rejeu retrouve `paid` et la même référence). Les événements d'une même session ne se contredisent pas ; ceux de sessions différentes sont arbitrés par l'état.
-7. **Capture faite mais transaction annulée** (erreur SQL à la validation) : la commande reste `pending_payment` alors que l'argent est pris ; le message est rejoué par Messenger (ou Stripe renvoie l'événement) ; au rejeu, le PaymentIntent est `succeeded` avec `amount_received` = total : l'écouteur de capture **considère la capture acquise** au lieu d'échouer. Journal `critical` si les nouveaux essais s'épuisent.
+7. **Capture faite mais transaction annulée** (erreur SQL à la validation) : la commande reste `pending_payment` alors que l'argent est pris ; le message est rejoué par Messenger (ou Stripe renvoie l'événement) ; au rejeu, le PaymentIntent est `succeeded` avec `amount_received` = total : l'écouteur de capture **considère la capture acquise** au lieu d'échouer. ~~Journal `critical` si les nouveaux essais s'épuisent.~~ *Pas de journal écrit à la main : l'exception remonte (amendement du 2026-12-14, point 8).*
 
 **Traitement asynchrone** : `ConsumeRemoteEventMessage` routé sur `async` en préproduction (réponse 202 immédiate, l'appel à Stripe et le verrou ne bloquent pas la requête de Stripe ; nouvel essai par Messenger, puis file `failed`) ; `sync` en dev et en test. En cas d'échec définitif, Stripe renvoie aussi l'événement pendant 3 jours si la réponse n'est pas 2xx — ce qui n'arrive pas en asynchrone : la file `failed` (purgée à 30 jours) et le journal `critical` sont la trace.
 
@@ -167,7 +168,7 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 | **A — `HttpClient` (client à portée `stripe.client`) + adaptateur maison `App\Payment\Stripe\StripeApi`** (6 appels : créer et lire une session, lire, capturer et annuler un PaymentIntent, créer un remboursement) | aucune dépendance nouvelle ; tests sans réseau par `MockHttpClient` (requêtes et réponses vérifiées) ; délais, nouveaux essais et journalisation de Symfony ; PHPStan niveau 6 sur des types à nous ; même outillage que `JetonApiGithubHttpClient` | encodage `application/x-www-form-urlencoded` des tableaux imbriqués et vérification de signature à écrire et tester (≈ 30 lignes, vecteurs de test), version d'API à épingler soi-même |
 | B — `stripe/stripe-php` | officiel, signature (`Webhook::constructEvent`), objets typés, nouvelles tentatives intégrées | client curl propre, non substituable par `MockHttpClient` (il faut quand même un adaptateur pour tester) ; grosse dépendance mise à jour très souvent (Dependabot) ; types en `StripeObject` dynamiques |
 
-**Recommandé : A.** Configuration : `base_uri: https://api.stripe.com`, `auth_bearer: '%env(STRIPE_SECRET_KEY)%'`, en-tête `Stripe-Version` **épinglé** (version courante relevée au lot 1 et notée dans l'ADR par amendement), `timeout: 5`, `max_duration: 10` ; `retry_failed` (2 essais, 429/500/502/503/504) **seulement sur des requêtes portant `Idempotency-Key`** (toutes les écritures en portent : `checkout-<uuid>-<aléa>`, `capture-<uuid>`, `cancel-<pi>`, `refund-<uuid>`). Erreurs HTTP traduites en exceptions du domaine ; jamais le corps de réponse dans un journal.
+**Recommandé : A.** Configuration : `base_uri: https://api.stripe.com`, `auth_bearer: '%env(STRIPE_SECRET_KEY)%'`, en-tête `Stripe-Version` **épinglé** (version courante relevée au lot 1 et notée dans l'ADR par amendement), `timeout: 5`, `max_duration: 10` ; `retry_failed` (2 essais, 429/500/502/503/504) **seulement sur des requêtes portant `Idempotency-Key`** (toutes les écritures en portent : `checkout-<uuid>-<aléa>`, `capture-<uuid>`, `cancel-<pi>`, `refund-<uuid>`). *Version, nouveaux essais et clé de capture réalisés autrement : amendement du 2026-12-14, points 1, 2, 10 et 15.* Erreurs HTTP traduites en exceptions du domaine ; jamais le corps de réponse dans un journal.
 
 ### 9. Bascule, secrets et refus du mode réel
 
@@ -220,9 +221,9 @@ Chacun : `dev-symfony` → (`migrations`) → `testeur` → `verificateur`.
 ## Risques
 
 - **Signature mal vérifiée** (code maison) : vecteurs de test, audit obligatoire au lot 2.
-- **Capture réussie, transaction annulée** : rejeu idempotent (§ 4.1, point 7) ; journal `critical` si les essais s'épuisent.
-- **Verrou de la commande tenu pendant un appel à Stripe** (capture, remboursement) : délais 5 s / 10 s ; en asynchrone, aucune requête de cliente n'attend.
-- **Comportement exact de Checkout à capture manuelle** (`payment_status`, événement) : à vérifier au lot 2 ; la décision s'appuie sur le statut du PaymentIntent.
+- **Capture réussie, transaction annulée** : rejeu idempotent (§ 4.1, point 7) ; ~~journal `critical` si les essais s'épuisent~~ *l'exception remonte si la relecture est impossible (amendement du 2026-12-14, points 8 et 9)*.
+- **Verrou de la commande tenu pendant un appel à Stripe** (capture, remboursement) : délais 5 s / 10 s par essai ; ~~en asynchrone, aucune requête de cliente n'attend~~ *capture en 2 essais au plus, verrou tenu ≈ 20 s au pire ; la réconciliation de la page de retour fait attendre la cliente, bornée par le limiteur `paiement_retour` (amendement du 2026-12-14, points 11 et 15)*.
+- **Comportement exact de Checkout à capture manuelle** (`payment_status`, événement) : à vérifier au lot 2 ; la décision s'appuie sur le statut du PaymentIntent. *Traité (amendement du 2026-12-14, point 5), à confirmer au parcours manuel du lot 4.*
 - **Stripe CLI derrière le `default_server` 444** : à vérifier au lot 4 (repli : CLI sur l'hôte).
 - **Version d'API Stripe** : épinglée ; montée volontaire, testée par les doublures et le parcours manuel.
 - **Données personnelles** : Stripe collecte l'email et les données de carte (en mode test, seules les cartes de test sont acceptées : un vrai numéro est refusé par Stripe) ; transfert possible hors UE (Stripe, États-Unis) ; pages légales à compléter (lot 4).
@@ -289,3 +290,35 @@ Toutes les recommandations du § 14 sont **retenues** :
 14. **Quatre lots** (§ 12), étape 17 de `PLAN.md`.
 
 **Restent ouverts (choix produit, non tranchés par cette ADR)** : création d'un compte Stripe en mode test par l'utilisatrice ; activation de Stripe sur la démo publique ; mention de Stripe comme sous-traitant dans les pages légales (rôle d'éditrice). Tant qu'ils ne sont pas tranchés, la préproduction reste en `fake`.
+
+## Amendements
+
+### 2026-12-14 — écarts et décisions des lots 1 et 2
+
+Réalisé différemment ou décidé après l'acceptation (lot 1 : commit `39f014a` ; lot 2 : non committé à la date de l'amendement).
+
+**Lot 1**
+
+1. **Version d'API** (§ 8) : en-tête `Stripe-Version` épinglé à `2026-11-18.endive`, dernière version stable publiée sur `https://docs.stripe.com/upgrades`, relevée le 2026-12-14.
+2. **Nouveaux essais** (§ 8) : pas de `retry_failed` dans la configuration du client `stripe.client`. `StripeApi` rejoue lui-même, **seulement les lectures et les écritures portant une `Idempotency-Key`** (même clé à chaque essai), sur erreur réseau, 429 ou 5xx, **jamais sur 4xx**, sans délai entre essais. Nombre d'essais : point 15.
+3. **Doublure en test** (§ 11) : doublure statique `DoublureStripeApi`, déclarée sous `when@test`.
+
+**Lot 2, points techniques**
+
+4. **Type d'événement non écouté** (§ 4) : réponse 202 et événement ignoré ; un rejet ferait réessayer Stripe. Format accepté : point 13.
+5. **`payment_status` de la session non utilisé** (§ 3, point technique ; § Risques) : seuls `session.status === 'complete'` et le statut du PaymentIntent relu par l'API font foi. **À confirmer au parcours manuel** du lot 4.
+6. **`session_id` de la page de retour** (§ 5) : lu sans `#[MapQueryParameter]` ; une valeur invalide donne une 404.
+7. **Paiement simulé** (§ 6) : enregistre aussi `payment_gateway = fake` et `payment_reference = SIMU-PAY-<uuid de commande>`.
+8. **Lecture impossible au traitement** (§ 4.1, point 7 ; § Risques) : pas de journal `critical` « essais épuisés » écrit à la main ; l'exception remonte et le nouvel essai revient à Messenger (asynchrone) ou à Stripe (réponse non 2xx).
+
+**Audit du lot 2 (2026-12-14)** : aucune faille critique ni haute. Corrections décidées par l'utilisatrice.
+
+9. **M1, capture à issue incertaine** (statut 0, réponse 200 illisible, 429, ≥ 500) : corrigé. Nouveau `PaymentOutcome::CaptureIncertaine` : après l'annulation de la transaction, relecture du PaymentIntent ; s'il est `succeeded` et conforme, rejeu du `pay` en `dejaCapture` ; sinon la commande reste payable. Relecture impossible : l'exception remonte (point 8). Le `cancel` n'est **jamais tenté sur un PaymentIntent `succeeded`** : journal `critical` ; remboursement automatique au lot 3.
+10. **M2, clé d'idempotence de capture** (§ 4.1, point 4 ; § 8) : corrigé, `capture-<pi>` au lieu de `capture-<uuid de commande>`.
+11. **M3, réconciliation de la page de retour** (§ 5) : corrigé, limiteur `paiement_retour` (10/min/compte) ; au-delà, l'état de la commande est affiché sans réconciliation (pas de 429).
+12. **B1, nginx de dev** : corrigé, webhook en FastCGI direct, la limite de 256 Kio s'appliquant aussi aux corps en `chunked`.
+13. **B3, types d'événements** : corrigé, après une signature valide, tout type au format `[a-z0-9_.]{1,100}` est accepté et ignoré s'il n'est pas écouté.
+14. **B2, remboursement Stripe impossible avant le lot 3** : **ne pas activer Stripe en préproduction avant le lot 3** (noté dans `PLAN.md`).
+15. **B4, durée du verrou** (§ Risques) : corrigé, la capture fait **2 essais au plus** (lectures et autres écritures : 3) ; verrou de la commande tenu ≈ 20 s au pire (2 × `max_duration` 10 s).
+16. **B5, 404/406 révélant l'activation de Stripe** : **accepté**.
+17. **Regex de validation** (anomalie relevée par `testeur`) : toutes les expressions de validation se terminent par `\z` (et non `$`, qui accepte un saut de ligne final), y compris la redirection après connexion et le montant saisi en back-office.

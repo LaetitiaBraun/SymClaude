@@ -38,6 +38,15 @@ framework:
                 timeout: 5
                 max_duration: 10
 
+    # Webhook de Stripe (ADR 0013 § 4) : `POST /webhook/stripe`, analysé par un parseur maison (signature, tolérance,
+    # mode test seulement, minimisation) ; le consommateur `#[AsRemoteEventConsumer('stripe')]` traite l'événement
+    # (asynchrone en préproduction, synchrone en dev et en test : voir messenger.yaml). Secret vide = webhook refusé (404).
+    webhook:
+        routing:
+            stripe:
+                service: App\Webhook\StripeRequestParser
+                secret: '%env(string:STRIPE_WEBHOOK_SECRET)%'
+
     #esi: true
     #fragments: true
 

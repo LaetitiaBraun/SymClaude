@@ -75,6 +75,10 @@ final class FakePaymentController extends AbstractController
             case PaymentOutcome::QuotaExceeded:
                 $this->addFlash('error', $this->translator->trans('paiement.flash.quota', ['quota' => $this->quota->getQuota()]));
                 break;
+            case PaymentOutcome::CaptureRefused:
+            case PaymentOutcome::CaptureIncertaine: // Jamais atteint en simulation (rien à capturer) : message neutre.
+                $this->addFlash('error', $this->translator->trans('paiement.flash.refuse'));
+                break;
         }
 
         return $this->redirectToRoute('app_compte_commande', ['id' => $id], Response::HTTP_SEE_OTHER);

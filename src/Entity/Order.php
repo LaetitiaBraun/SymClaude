@@ -8,6 +8,7 @@ use App\Enum\Langue;
 use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
 use App\Enum\Transporteur;
+use App\Payment\PaiementAutorise;
 use App\Payment\Passerelle;
 use App\Payment\Remboursement;
 use App\Repository\OrderRepository;
@@ -101,8 +102,8 @@ class Order
 
     /**
      * Passerelle qui a encaissé la commande et référence du paiement chez elle (`pi_…` pour Stripe), ADR 0013 § 6.
-     * Nulles pour une commande non payée, de démo ou payée avant la migration (considérée comme simulée). Seront
-     * posées une seule fois par le workflow (setMarking de `pay`, lot 2), jamais par un setter.
+     * Nulles pour une commande non payée, de démo ou payée avant la migration (considérée comme simulée). Posées
+     * une seule fois par le workflow (setMarking de `pay`, contexte `OrderContext::PAIEMENT`), jamais par un setter.
      */
     #[ORM\Column(length: 16, nullable: true, enumType: Passerelle::class)]
     private ?Passerelle $paymentGateway = null;
@@ -171,11 +172,33 @@ class Order
         }
 
         match ($marking) {
+            OrderStatus::Paid => $this->poserPaiement($context),
             OrderStatus::Shipped => $this->poserExpedition($context),
             OrderStatus::Refunded => $this->poserRemboursement($context),
             OrderStatus::Cancelled => $this->poserAnnulation($context),
             default => null,
         };
+    }
+
+    /**
+     * Passerelle et référence du paiement, posées une seule fois depuis le contexte (ADR 0013 § 6). Sans paiement dans
+     * le contexte (fabriques de démo et de test, anciennes commandes), les colonnes restent nulles : paiement simulé.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function poserPaiement(array $context): void
+    {
+        $paiement = $context[OrderContext::PAIEMENT] ?? null;
+        if (null !== $this->paymentGateway || !$paiement instanceof PaiementAutorise) {
+            return;
+        }
+
+        if ($paiement->montantEnCentimes !== $this->totalInCents || '' === $paiement->reference) {
+            throw new \LogicException('Le paiement autorisé ne correspond pas à la commande (montant ou référence).');
+        }
+
+        $this->paymentGateway = $paiement->passerelle;
+        $this->paymentReference = $paiement->reference;
     }
 
     /**
