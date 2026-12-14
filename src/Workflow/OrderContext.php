@@ -24,6 +24,12 @@ final class OrderContext
     /** `App\Enum\MotifAnnulation` : obligatoire pour la transition `cancel` (ADR 0012 § 4). */
     public const MOTIF_ANNULATION = 'motif_annulation';
 
+    /**
+     * `App\Payment\PaiementAutorise` : passerelle, référence et montant du paiement, lu par setMarking(Paid) (ADR 0013 § 6)
+     * et par l'écouteur de capture (`completed.pay`).
+     */
+    public const PAIEMENT = 'paiement';
+
     private function __construct()
     {
     }

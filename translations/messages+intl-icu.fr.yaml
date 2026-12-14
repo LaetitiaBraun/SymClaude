@@ -165,6 +165,7 @@ commande:
     payee: "Votre paiement est confirmé. Merci pour votre commande."
     en_attente: "Votre paiement est en cours de confirmation. Actualisez cette page dans un instant."
     autre: "Cette commande n'est plus en attente de paiement. Consultez son état dans le détail de la commande."
+    refusee: "Votre paiement n'a pas pu être finalisé : aucun montant n'a été débité. La commande reste en attente, vous pouvez réessayer depuis son détail."
     retour: "Voir la commande"
   flash:
     deja_enregistree: "Votre commande a déjà été enregistrée."

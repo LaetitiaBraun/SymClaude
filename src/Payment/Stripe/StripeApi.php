@@ -14,9 +14,11 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * porte l'adresse de base, la clé, la version d'API épinglée et les délais (voir `config/packages/framework.yaml`).
  *
  * Mode test seulement : toute clé qui ne commence pas par `sk_test_` ou `rk_test_` est refusée avant tout appel.
- * Les écritures portent une clé d'idempotence ; seules elles sont rejouées (deux nouveaux essais au plus) après une
+ * Les écritures portent une clé d'idempotence ; seules elles sont rejouées (3 essais au plus, 2 pour la capture) après une
  * erreur réseau, un 429 ou un 5xx. Le corps des réponses d'erreur n'est jamais conservé ni journalisé.
- * Les autres appels (lecture et capture du PaymentIntent, remboursement) arrivent aux lots 2 et 3.
+ * Lectures (session, PaymentIntent) : rejouables sans clé, elles ne changent rien chez Stripe. Le remboursement
+ * arrive au lot 3. Les identifiants reçus (dont `session_id` de la page de retour, saisi par la cliente) sont validés
+ * avant d'entrer dans un chemin d'URL.
  *
  * Classe non finale : substituée par une doublure dans les tests, qui n'appellent jamais le réseau.
  */
@@ -24,8 +26,15 @@ class StripeApi
 {
     private const PREFIXES_DE_CLE_ADMIS = ['sk_test_', 'rk_test_'];
 
-    /** Nombre total d'essais d'une écriture rejouable. */
+    /** Nombre total d'essais d'une lecture ou d'une écriture rejouable (création de session, annulation). */
     private const ESSAIS = 3;
+
+    /**
+     * Nombre total d'essais de la capture : 2 seulement. Avec les délais du client, 3 essais dépasseraient la durée
+     * d'une requête de webhook ou de page de retour ; l'issue restée incertaine est traitée par une relecture du
+     * PaymentIntent (OrderCaptureSubscriber, TraitementEvenementStripe).
+     */
+    private const ESSAIS_CAPTURE = 2;
 
     public function __construct(
         #[Autowire(service: 'stripe.client')]
@@ -58,23 +67,91 @@ class StripeApi
     }
 
     /**
+     * Relit une session Checkout (la réponse seule fait foi, jamais l'adresse de retour ni la charge utile d'un webhook).
+     *
+     * @throws StripeApiException
+     * @throws \InvalidArgumentException identifiant qui n'a pas la forme attendue
+     */
+    public function lireSession(string $id): SessionCheckoutLue
+    {
+        self::verifierIdentifiant($id, 'cs_');
+
+        return SessionCheckoutLue::depuis($this->appeler('GET', '/v1/checkout/sessions/'.$id));
+    }
+
+    /**
+     * @throws StripeApiException
+     * @throws \InvalidArgumentException identifiant qui n'a pas la forme attendue
+     */
+    public function lirePaymentIntent(string $id): PaymentIntentStripe
+    {
+        self::verifierIdentifiant($id, 'pi_');
+
+        return PaymentIntentStripe::depuis($this->appeler('GET', '/v1/payment_intents/'.$id));
+    }
+
+    /**
+     * Capture l'autorisation (montant total), en 2 essais au plus. Clé d'idempotence `capture-<pi>`, propre au
+     * PaymentIntent (jamais à la commande : deux sessions successives ont deux clés) : un rejeu dans les 24 h renvoie
+     * la même réponse au lieu d'échouer. Une exception à `estIncertaine()` signifie que la capture a pu aboutir.
+     *
+     * @throws StripeApiException
+     * @throws \InvalidArgumentException identifiant qui n'a pas la forme attendue
+     */
+    public function capturerPaymentIntent(string $id, string $cleIdempotence): PaymentIntentStripe
+    {
+        self::verifierIdentifiant($id, 'pi_');
+
+        return PaymentIntentStripe::depuis($this->appeler('POST', '/v1/payment_intents/'.$id.'/capture', [], $cleIdempotence, self::ESSAIS_CAPTURE));
+    }
+
+    /**
+     * Libère l'autorisation non capturée : aucun débit, aucun remboursement. Clé `cancel-<pi>`.
+     *
+     * @throws StripeApiException
+     * @throws \InvalidArgumentException identifiant qui n'a pas la forme attendue
+     */
+    public function annulerPaymentIntent(string $id, string $cleIdempotence): PaymentIntentStripe
+    {
+        self::verifierIdentifiant($id, 'pi_');
+
+        return PaymentIntentStripe::depuis($this->appeler('POST', '/v1/payment_intents/'.$id.'/cancel', [], $cleIdempotence));
+    }
+
+    /**
      * @param array<string, mixed> $parametres
      *
      * @return array<string, mixed>
      */
     private function ecrire(string $chemin, array $parametres, string $cleIdempotence): array
     {
+        return $this->appeler('POST', $chemin, $parametres, $cleIdempotence);
+    }
+
+    /**
+     * Une requête est rejouée (réseau, 429, 5xx) seulement si elle est une lecture ou porte une clé d'idempotence.
+     *
+     * @param array<string, mixed> $parametres
+     *
+     * @return array<string, mixed>
+     */
+    private function appeler(string $methode, string $chemin, array $parametres = [], ?string $cleIdempotence = null, int $essais = self::ESSAIS): array
+    {
         $this->verifierLaCle();
 
-        $options = [
-            'headers' => ['Idempotency-Key' => $cleIdempotence],
-            'body' => $parametres,
-        ];
+        $options = [];
+        if (null !== $cleIdempotence) {
+            $options['headers'] = ['Idempotency-Key' => $cleIdempotence];
+        }
+        if ('POST' === $methode) {
+            $options['body'] = $parametres;
+        }
+        $rejouable = 'GET' === $methode || null !== $cleIdempotence;
 
         $derniere = new StripeApiException(0);
-        for ($essai = 1; $essai <= self::ESSAIS; ++$essai) {
+        for ($essai = 1; $essai <= ($rejouable ? $essais : 1); ++$essai) {
             try {
-                $reponse = $this->client->request('POST', $chemin, $options);
+                $reponse = $this->client->request($methode, $chemin, $options);
                 $statut = $reponse->getStatusCode();
 
                 if ($statut < 400) {
@@ -94,12 +171,22 @@ class StripeApi
             } catch (StripeApiException $e) {
                 throw $e;
             } catch (ExceptionInterface $e) {
-                // Réseau, délai ou réponse illisible : la clé d'idempotence rend le nouvel essai sans danger.
+                // Réseau, délai ou réponse illisible : rejouable seulement si le nouvel essai est sans danger.
                 $derniere = new StripeApiException(0, null, $e);
             }
         }
 
         throw $derniere;
+    }
+
+    /**
+     * @throws \InvalidArgumentException identifiant qui n'a pas la forme `<préfixe>…` (lettres, chiffres, `_`)
+     */
+    private static function verifierIdentifiant(string $id, string $prefixe): void
+    {
+        if (1 !== preg_match('/^'.$prefixe.'[A-Za-z0-9_]{1,250}\z/', $id)) {
+            throw new \InvalidArgumentException('Identifiant Stripe invalide.');
+        }
     }
 
     private function verifierLaCle(): void

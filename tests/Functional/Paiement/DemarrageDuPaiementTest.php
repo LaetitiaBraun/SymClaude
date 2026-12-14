@@ -387,7 +387,7 @@ final class DemarrageDuPaiementTest extends WebTestCase
         $client->request('GET', \sprintf('/commande/%s/paiement-termine?session_id=cs_test_x', $enAttente->getId()->toRfc4122()));
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[role=status]', 'en cours de confirmation');
-        self::assertSame('pending_payment', $this->statut($enAttente), 'Affichage seul : l\'adresse de retour ne prouve rien.');
+        self::assertSame('pending_payment', $this->statut($enAttente), 'Session inconnue de Stripe : rien n\'est cru sur parole.');
 
         $client->request('GET', \sprintf('/en/commande/%s/paiement-termine', $payee->getId()->toRfc4122()));
         self::assertSelectorTextContains('[role=status]', 'payment is confirmed');

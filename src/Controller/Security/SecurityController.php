@@ -46,6 +46,6 @@ final class SecurityController extends AbstractController
      */
     private static function retourLocal(mixed $chemin): ?string
     {
-        return \is_string($chemin) && 1 === preg_match('#^/(?![/\\\\])[A-Za-z0-9/_\-.]*$#', $chemin) ? $chemin : null;
+        return \is_string($chemin) && 1 === preg_match('#^/(?![/\\\\])[A-Za-z0-9/_\-.]*\z#', $chemin) ? $chemin : null;
     }
 }

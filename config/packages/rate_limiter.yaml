@@ -44,3 +44,14 @@ framework:
             policy: 'sliding_window'
             limit: 20
             interval: '1 hour'
+        # Réconciliations de la page de retour de Stripe (une lecture API à chaque affichage d'une commande en attente) :
+        # 10 par minute et par compte ; au-delà, l'état est affiché sans appel à Stripe (ADR 0013 § 5).
+        paiement_retour:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 minute'
+        # Webhook de Stripe (route publique, sans session, ADR 0013 § 4) : 120 par minute et par IP, avant lecture du corps.
+        webhook_stripe:
+            policy: 'sliding_window'
+            limit: 120
+            interval: '1 minute'

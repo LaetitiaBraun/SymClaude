@@ -47,7 +47,7 @@ final class EurosEnCentimesTransformer implements DataTransformerInterface
 
         // Espaces ordinaires, insécables (U+00A0) et fins insécables (U+202F) retirés.
         $texte = preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $value);
-        if (null === $texte || 1 !== preg_match('/^(\d{1,7})(?:[.,](\d{1,2}))?$/', $texte, $m)) {
+        if (null === $texte || 1 !== preg_match('/^(\d{1,7})(?:[.,](\d{1,2}))?\z/', $texte, $m)) {
             throw new TransformationFailedException(self::MESSAGE, 0, null, self::MESSAGE);
         }
 

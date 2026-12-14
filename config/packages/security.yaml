@@ -19,6 +19,12 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # Webhook de Stripe : ni session, ni cookie, ni CSRF, ni authentification (l'authenticité vient de la signature
+        # vérifiée par App\Webhook\StripeRequestParser). Avant `main`, qui est `lazy` et ouvrirait une session.
+        webhook:
+            pattern: ^/webhook/
+            stateless: true
+            security: false
         main:
             lazy: true
             provider: app_user_provider
