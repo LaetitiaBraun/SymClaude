@@ -33,7 +33,7 @@ services:
 
   # Remplace le SMTP d'un fournisseur : tous les emails de l'essai arrivent dans Mailpit (http://127.0.0.1:8026).
   mailer:
-    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    image: axllent/mailpit:v1.35.0@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
     networks: [web]
     ports:
       - "127.0.0.1:8026:8025"
