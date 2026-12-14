@@ -197,10 +197,23 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
   - [x] Lot 4 (2026-12-13, avec `app:messenger:purger-echecs`, 30 jours) — Commandes console et documentation : `app:commandes:expirer` (24 heures, `COMMANDES_EXPIRATION_HEURES`), `app:demo:expedier-commandes` (commandes payées depuis plus de 15 minutes), `scripts/crontab.exemple` ; `testeur` ; puis `redacteur-docs` (schéma, vue d'ensemble, `vps-preprod.md`, README si besoin).
 - [ ] Contrôle par l'utilisatrice : emails dans Mailpit (trois langues), « Mon compte », relecture de l'anglais des nouveaux textes ; en préproduction, nouvelles lignes de la crontab.
 
+## Étape 17 — Passerelle Stripe en mode test
+
+**Agents :** `architecte` → `dev-symfony` → `migrations` → `testeur` → `auditeur-securite` (obligatoire après le lot 2, court après le lot 4) → `verificateur` (+ `redacteur-docs`)
+
+Préalable côté utilisatrice : un compte Stripe en mode test (aucune activation requise) ; les clés (`rk_test_…` ou `sk_test_…`, `whsec_…`) sont saisies par elle dans `.env.local` ou `secrets.env`, jamais dans le dépôt ni dans un échange avec Claude.
+
+- [x] [ADR 0013](docs/architecture/decisions/0013-passerelle-stripe-mode-test.md) : Stripe Checkout hébergé, capture manuelle, webhook par `symfony/webhook`, remboursement réel, bascule par `PAYMENT_GATEWAY` — acceptée le 2026-12-14 (toutes les recommandations du § 14 ; compte Stripe, Stripe sur la démo publique et pages légales restent ouverts).
+- [ ] Mise en œuvre, tests et documentation (lots de l'ADR 0013 § 12, chacun suivi de `verificateur`) :
+  - [x] Lot 1 (2026-12-14) — Socle et démarrage du paiement : enum `Passerelle`, `PaiementAutorise`, composite `PasserelleDePaiement` (passerelle active pour le paiement, passerelle de la commande pour le remboursement) et liste blanche des redirections (B4), `PaiementIndisponibleException`, bouton « Payer » en POST (`app_commande_payer` : CSRF, quota, limiteur) à la place du lien calculé à l'affichage, client `stripe.client` et `StripeApi`, `StripePaymentGateway::startPayment()` (Checkout, capture manuelle, langue de la commande, UUID en seule métadonnée, plafond), refus des clés `live`, pages de retour et d'interruption, CSP `form-action`, textes fr/en/ja ; `dev-symfony` → `migrations` (`payment_gateway`, `payment_reference` sur `customer_order`) → `testeur`.
+  - [ ] Lot 2 — Webhook et paiement : `symfony/webhook` + `symfony/remote-event`, route `/webhook/stripe` (hors préfixe de langue, pare-feu sans état, limiteur par IP, nginx), parseur maison (signature, tolérance de 300 s, `livemode`, minimisation), traitement de `checkout.session.completed` (relecture du PaymentIntent, contrôle du montant et de la devise, `pay` sous le verrou, capture dans la transaction, libération de l'autorisation sinon), Messenger asynchrone en préproduction, réconciliation de la page de retour (si retenue) ; `testeur` → `auditeur-securite` → `dev-symfony` si besoin.
+  - [ ] Lot 3 — Remboursement réel : `StripePaymentGateway::refund()` (clé d'idempotence `refund-<uuid>`, délai court), remboursement par la passerelle qui a encaissé, échec de remboursement journalisé, textes conditionnels du back-office et de l'email ; `testeur`.
+  - [ ] Lot 4 — Outillage, préproduction et documentation : Stripe CLI (profil Compose `stripe`), `compose.prod.yaml` (`PAYMENT_GATEWAY` lu dans `deploiement.env`, `fake` par défaut), entrypoint, `secrets.env.exemple`, bandeau et pages légales (Stripe comme sous-traitant si actif, trois langues), `vps-preprod.md`, `docker-setup.md`, schéma et vue d'ensemble ; `auditeur-securite` (court) → `redacteur-docs`.
+- [ ] Parcours manuel en mode test par l'utilisatrice (carte acceptée, refusée, 3-D Secure, remboursement, rupture de stock), relecture de l'anglais des nouveaux textes.
+
 ## Plus tard
 
-- [ ] Mise en service de la préproduction sur VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md` (reportée de l'étape 13).
-- [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`, y compris le remboursement réel par `refund()` (contrat posé à l'étape 16, ADR 0012 § 3 : référence de paiement à stocker, idempotence, délai d'attente HTTP court).
+- [ ] Mise en service de la préproduction sur VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md` (reportée de l'étape 13) ; activation éventuelle de Stripe en mode test sur la démo publique (étape 17, ADR 0013 § 9).
 - [ ] Production.
 
 ---

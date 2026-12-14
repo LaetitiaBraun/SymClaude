@@ -39,3 +39,8 @@ framework:
             policy: 'sliding_window'
             limit: 20
             interval: '1 hour'
+        # Démarrages du paiement (bouton « Payer », une session Stripe par clic, ADR 0013 § 2) : 20 par heure et par compte.
+        paiement_demarrage:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'

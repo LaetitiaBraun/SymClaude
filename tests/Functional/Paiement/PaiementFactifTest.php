@@ -391,11 +391,12 @@ final class PaiementFactifTest extends WebTestCase
         $enAttente = OrderFactory::new()->avecLignes([[$produit, 1]])->enAttenteDePaiement()->create(['user' => $cliente]);
         $payee = OrderFactory::new()->avecLignes([[$produit, 1]])->payee()->create(['user' => $cliente]);
 
-        $crawler = $client->request('GET', '/compte/commandes/'.$enAttente->getId()->toRfc4122());
-        self::assertSelectorExists('a.button--link', 'Le bouton Payer doit être visible.');
-        self::assertSame('/paiement/'.$enAttente->getId()->toRfc4122(), $crawler->selectLink('Payer')->attr('href'));
+        $client->request('GET', '/compte/commandes/'.$enAttente->getId()->toRfc4122());
+        // Un formulaire POST (jeton CSRF) et non plus un lien calculé à l'affichage (ADR 0013 § 2).
+        self::assertSelectorExists('form[action$="/commande/'.$enAttente->getId()->toRfc4122().'/payer"] button', 'Le bouton Payer doit être visible.');
+        self::assertSelectorNotExists('a[href^="/paiement/"]', 'Plus de lien direct vers la page de paiement.');
 
         $client->request('GET', '/compte/commandes/'.$payee->getId()->toRfc4122());
-        self::assertSelectorNotExists('a.button--link', 'Aucun bouton Payer sur une commande payée.');
+        self::assertSelectorNotExists('form[action$="/payer"]', 'Aucun bouton Payer sur une commande payée.');
     }
 }

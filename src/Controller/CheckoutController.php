@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\ValidationCommandeData;
 use App\Entity\User;
 use App\Exception\CommandeException;
+use App\Exception\PaiementIndisponibleException;
 use App\Payment\PaymentGatewayInterface;
 use App\Service\CartService;
 use App\Service\CheckoutService;
@@ -74,6 +75,16 @@ final class CheckoutController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('commande.flash.enregistree'));
 
-        return $this->redirect($this->paymentGateway->startPayment($order), Response::HTTP_SEE_OTHER);
+        // L'identifiant est lu avant tout appel à la passerelle.
+        $id = $order->getId()->toRfc4122();
+
+        try {
+            return $this->redirect($this->paymentGateway->startPayment($order), Response::HTTP_SEE_OTHER);
+        } catch (PaiementIndisponibleException $e) {
+            // La commande existe : la cliente réessaie depuis le détail (bouton « Payer »).
+            $this->addFlash('error', $e->affichable->trans($this->translator));
+
+            return $this->redirectToRoute('app_compte_commande', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
     }
 }

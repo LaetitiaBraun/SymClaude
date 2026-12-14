@@ -8,6 +8,7 @@ use App\Enum\Langue;
 use App\Enum\MotifAnnulation;
 use App\Enum\OrderStatus;
 use App\Enum\Transporteur;
+use App\Payment\Passerelle;
 use App\Payment\Remboursement;
 use App\Repository\OrderRepository;
 use App\Workflow\DonneesExpedition;
@@ -29,6 +30,7 @@ use Symfony\Component\Uid\UuidV7;
 #[ORM\Table(name: 'customer_order')]
 #[ORM\Index(name: 'IDX_CUSTOMER_ORDER_STATUS', columns: ['status'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_CUSTOMER_ORDER_TRACKING', columns: ['tracking_number'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_CUSTOMER_ORDER_PAYMENT_REFERENCE', columns: ['payment_reference'])]
 class Order
 {
     /**
@@ -96,6 +98,17 @@ class Order
 
     #[ORM\Column(length: 32, nullable: true, enumType: MotifAnnulation::class)]
     private ?MotifAnnulation $cancellationReason = null;
+
+    /**
+     * Passerelle qui a encaissé la commande et référence du paiement chez elle (`pi_…` pour Stripe), ADR 0013 § 6.
+     * Nulles pour une commande non payée, de démo ou payée avant la migration (considérée comme simulée). Seront
+     * posées une seule fois par le workflow (setMarking de `pay`, lot 2), jamais par un setter.
+     */
+    #[ORM\Column(length: 16, nullable: true, enumType: Passerelle::class)]
+    private ?Passerelle $paymentGateway = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $paymentReference = null;
 
     /**
      * Langue de la requête à la création : celle que la cliente a vue. Sert au snapshot des lignes et aux emails
@@ -301,6 +314,16 @@ class Order
     public function getCancellationReason(): ?MotifAnnulation
     {
         return $this->cancellationReason;
+    }
+
+    public function getPaymentGateway(): ?Passerelle
+    {
+        return $this->paymentGateway;
+    }
+
+    public function getPaymentReference(): ?string
+    {
+        return $this->paymentReference;
     }
 
     public function getUpdatedAt(): \DateTimeImmutable

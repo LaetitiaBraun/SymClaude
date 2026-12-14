@@ -21,7 +21,8 @@ nelmio_security:
             font-src: ["'self'"]
             connect-src: ["'self'"]
             manifest-src: ["'self'"]
-            form-action: ["'self'"]
+            # checkout.stripe.com : redirection vers la page de paiement hébergée par Stripe (ADR 0013 § 10).
+            form-action: ["'self'", 'https://checkout.stripe.com']
             frame-ancestors: ["'none'"]
             base-uri: ["'none'"]
             object-src: ["'none'"]

@@ -25,6 +25,18 @@ framework:
         default_options:
             timeout: 5
             max_duration: 5
+        # API Stripe, mode test seulement (ADR 0013 § 8) : adresse de base, clé (refusée par `StripeApi` si ce n'est
+        # pas une clé de test), version d'API épinglée (à monter volontairement, après essai) et délais courts.
+        # Pas de `retry_failed` : `StripeApi` ne rejoue que les écritures portant une clé d'idempotence.
+        scoped_clients:
+            stripe.client:
+                base_uri: 'https://api.stripe.com'
+                auth_bearer: '%env(default::STRIPE_SECRET_KEY)%'
+                headers:
+                    # Dernière version stable publiée (https://docs.stripe.com/upgrades), relevée le 2026-12-14.
+                    Stripe-Version: '2026-11-18.endive'
+                timeout: 5
+                max_duration: 10
 
     #esi: true
     #fragments: true

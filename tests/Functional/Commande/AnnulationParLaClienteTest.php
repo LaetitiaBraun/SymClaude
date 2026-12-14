@@ -296,9 +296,10 @@ final class AnnulationParLaClienteTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('form[action$="/annuler"]'), 'Pas de bouton d\'annulation sans connexion complète.');
-        $lien = $crawler->filter('a[href^="/connexion?"]');
-        self::assertCount(1, $lien, 'Un lien de reconnexion est proposé.');
-        self::assertStringContainsString('Reconnectez-vous pour annuler cette commande', $lien->text());
+        // Deux liens de reconnexion : un pour payer (ADR 0013), un pour annuler.
+        self::assertCount(2, $crawler->filter('a[href^="/connexion?"]'));
+        $lien = $crawler->selectLink('Reconnectez-vous pour annuler cette commande');
+        self::assertCount(1, $lien, 'Un lien de reconnexion est proposé pour annuler.');
 
         $connexion = $client->click($lien->link());
         self::assertSame('/compte/commandes/'.$id, $connexion->filter('input[name="_target_path"]')->attr('value'), 'Retour au détail après connexion.');
