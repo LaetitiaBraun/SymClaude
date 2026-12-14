@@ -67,6 +67,7 @@ commande_remboursee:
   annonce_texte: "ご注文 {reference} を返金いたしました：{montant}"
   reference: "返金の参照番号：{reference}"
   simule: "これは模擬の返金です。実際の金銭の移動はありません。"
+  stripe_test: "Stripeのテストモードで返金を行いました。実際の金銭の移動はありません。"
   voir: "注文を見る"
   consulter: "ご注文を確認する：{url}"
 

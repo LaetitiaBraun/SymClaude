@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Paiement;
 
 use App\Exception\StripeApiException;
 use App\Payment\Stripe\PaymentIntentStripe;
+use App\Payment\Stripe\RemboursementStripe;
 use App\Payment\Stripe\SessionCheckout;
 use App\Payment\Stripe\SessionCheckoutLue;
 use App\Payment\Stripe\StripeApi;
@@ -35,6 +36,9 @@ final class DoublureStripeApi extends StripeApi
     /** @var list<array{id: string, cle: string}> */
     public static array $annulations = [];
 
+    /** @var list<array{id: string, cle: string, commande: string}> remboursements demandés (`id` = PaymentIntent) */
+    public static array $remboursements = [];
+
     /** @var array<string, PaymentIntentStripe> */
     public static array $intents = [];
 
@@ -48,6 +52,13 @@ final class DoublureStripeApi extends StripeApi
     public static ?StripeApiException $echecLecture = null;
     public static ?StripeApiException $echecCapture = null;
     public static ?StripeApiException $echecAnnulation = null;
+    public static ?StripeApiException $echecRemboursement = null;
+
+    /** Statut de la réponse au remboursement (`succeeded`, `pending`, `failed`…). */
+    public static string $statutRemboursement = 'succeeded';
+
+    /** @var array<string, RemboursementStripe> réponses de remboursement par clé d'idempotence */
+    private static array $reponsesDeRemboursement = [];
 
     /** Simule une capture réussie chez Stripe dont la réponse est perdue (avec `$echecCapture`). */
     public static bool $captureAboutieMalgreEchec = false;
@@ -57,8 +68,9 @@ final class DoublureStripeApi extends StripeApi
 
     public static function reinitialiser(): void
     {
-        self::$appels = self::$lectures = self::$captures = self::$annulations = self::$intents = self::$sessions = self::$reponsesDeCapture = [];
-        self::$echec = self::$echecLecture = self::$echecCapture = self::$echecAnnulation = self::$echecLectureApresCapture = null;
+        self::$appels = self::$lectures = self::$captures = self::$annulations = self::$remboursements = self::$reponsesDeRemboursement = self::$intents = self::$sessions = self::$reponsesDeCapture = [];
+        self::$echec = self::$echecLecture = self::$echecCapture = self::$echecAnnulation = self::$echecRemboursement = self::$echecLectureApresCapture = null;
+        self::$statutRemboursement = 'succeeded';
         self::$captureAboutieMalgreEchec = false;
     }
 
@@ -154,5 +166,24 @@ final class DoublureStripeApi extends StripeApi
         }
 
         return self::$intents[$id] = new PaymentIntentStripe($id, 'canceled', $intent->amount, 0, 0, $intent->currency, $intent->commande, false);
+    }
+
+    public function creerRemboursement(string $paymentIntent, string $cleIdempotence, string $commande): RemboursementStripe
+    {
+        self::$remboursements[] = ['id' => $paymentIntent, 'cle' => $cleIdempotence, 'commande' => $commande];
+
+        if (null !== self::$echecRemboursement) {
+            throw self::$echecRemboursement;
+        }
+        if (isset(self::$reponsesDeRemboursement[$cleIdempotence])) {
+            return self::$reponsesDeRemboursement[$cleIdempotence]; // Même clé : même réponse, pas de second remboursement.
+        }
+
+        $intent = self::$intents[$paymentIntent] ?? throw new StripeApiException(404, 'resource_missing');
+        if ('succeeded' !== $intent->status) {
+            throw new StripeApiException(400, 'charge_not_refundable');
+        }
+
+        return self::$reponsesDeRemboursement[$cleIdempotence] = new RemboursementStripe('re_test_'.\count(self::$reponsesDeRemboursement), self::$statutRemboursement, $intent->amount);
     }
 }

@@ -3,7 +3,7 @@
 
 {{ 'commande_remboursee.annonce_texte'|trans({reference: order.id, montant: montantEnCentimes|prix}) }}
 {{ 'commande_remboursee.reference'|trans({reference: order.refundReference}) }}
-{{ 'commande_remboursee.simule'|trans }}
+{{ (order.paymentGateway.value ?? null) == 'stripe' ? 'commande_remboursee.stripe_test'|trans : 'commande_remboursee.simule'|trans }}
 
 {% for item in order.items %}
 - {{ item.productName }} : {{ item.quantity }} × {{ item.unitPriceInCents|prix }} = {{ item.lineTotalInCents|prix }}

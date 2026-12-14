@@ -3,7 +3,7 @@
 [Retour à l'accueil](../../../README.md)
 
 - **Date :** 2026-12-14
-- **Statut :** acceptée le 2026-12-14 (toutes les recommandations du § 14 retenues par l'utilisatrice ; réponses au § 15) ; les trois choix produit (compte Stripe, Stripe sur la démo publique, pages légales) restent ouverts ; amendée le 2026-12-14 (lots 1 et 2, voir « Amendements »)
+- **Statut :** acceptée le 2026-12-14 (toutes les recommandations du § 14 retenues par l'utilisatrice ; réponses au § 15) ; les trois choix produit (compte Stripe, Stripe sur la démo publique, pages légales) restent ouverts ; amendée le 2026-12-14 (lots 1, 2 et 3, voir « Amendements »)
 - **Auteur :** agent `architecte`
 - **Liens :** `CLAUDE.md` § 4.4 ; ADR 0002 (marking store, `setMarking()`), 0005 (`readonly`), 0006 (workflow `order_process`, verrou pessimiste, pas de réservation de stock), 0008 (CSP par nonce), 0009 (préproduction : secrets, emails asynchrones, quotas, `compose.prod.yaml`), 0010 (langues fr/en/ja, `customer_order.locale`), 0012 (contrat `refund()`, `OrderRefundService`, motifs d'annulation, expiration à 24 h, règles des journaux) ; `PLAN.md`, « Plus tard » ; `.claude/MEMORY.md`, points ouverts « Paiement, reportés » (B4, email dans la transaction du `pay`)
 
@@ -88,7 +88,7 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 |---|---|
 | `checkout.session.completed` | § 4.1 |
 | `checkout.session.expired` | aucun changement ; journal `info` (la commande reste payable, l'expiration à 24 h s'en charge) |
-| `refund.failed` (ou `charge.refund.updated` avec `status=failed`, à confirmer au lot 3) | journal `critical` (UUID de commande, `re_…`) ; traitement manuel, la commande reste `refunded` (ADR 0012 § 3 : `refunded` = « remboursement émis ») |
+| `refund.failed` (ou `charge.refund.updated` avec `status=failed`, à confirmer au lot 3) | journal `critical` (UUID de commande, `re_…`) ; traitement manuel, la commande reste `refunded` (ADR 0012 § 3 : `refunded` = « remboursement émis ») ; *événements retenus et journal précisés : amendement du 2026-12-14, point 22* |
 
 `payment_intent.payment_failed` n'est pas écouté : Checkout affiche l'erreur et la cliente réessaie sur la même page. `charge.dispute.*` : sans objet en mode test.
 
@@ -104,7 +104,7 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 |---|---|
 | `Paid` | rien (capture faite dans la transaction) |
 | `AlreadyProcessed` et `paymentReference` === ce `pi_…` | rien (événement rejoué) |
-| `AlreadyProcessed` sinon (commande annulée, expirée, payée par une autre session) | libération de l'autorisation (`cancel` du PaymentIntent, clé `cancel-<pi>`) |
+| `AlreadyProcessed` sinon (commande annulée, expirée, payée par une autre session) | libération de l'autorisation (`cancel` du PaymentIntent, clé `cancel-<pi>`) ; *PaymentIntent déjà `succeeded` : remboursement automatique (amendement du 2026-12-14, point 23)* |
 | `OutOfStock` (commande annulée, motif `rupture_de_stock`, email existant) | libération de l'autorisation |
 | `QuotaExceeded` | libération ; commande toujours payable ; journal `info` |
 | capture refusée (`CaptureRefuseeException`, nouveau `PaymentOutcome::CaptureRefused`) | transaction annulée, EntityManager réinitialisé ; commande toujours payable ; journal `error` |
@@ -155,9 +155,9 @@ Sans réservation de stock (ADR 0006), le stock et le quota ne sont vérifiés q
 `StripePaymentGateway::refund()` (contrat ADR 0012 § 3, appelé sous le verrou par `OrderRefundGatewaySubscriber`, inchangé) :
 
 - `POST /v1/refunds` avec `payment_intent` = `paymentReference`, **sans montant** (total), clé d'idempotence `refund-<uuid de commande>` (annoncée par le contrat) ; délai 10 s ;
-- réponse `succeeded` ou `pending` → `Remboursement('re_…', amount)` (montant contrôlé par l'abonné existant) ; `failed`, `canceled` ou erreur 4xx → `RemboursementRefuseException` (flash d'erreur du back-office, état inchangé) ; délai dépassé ou 5xx après nouvel essai → `RemboursementRefuseException` aussi (l'administratrice recommence : sans danger grâce à la clé) ;
-- les clés d'idempotence de Stripe expirent après 24 h : au-delà, la machine à états (`refunded` terminal, verrou) empêche seule un second remboursement ; un remboursement fait chez Stripe mais dont la transaction a échoué est détecté au nouvel essai par la clé (dans les 24 h) ou à la main (journal `critical` existant).
-- Textes : `ApercuRemboursement` et l'email `commande_remboursee.simule` deviennent conditionnels à la passerelle de la commande (« remboursement simulé » ou « remboursement émis en mode test Stripe, aucun argent réel ») ; fr/en/ja.
+- réponse `succeeded` ou `pending` → `Remboursement('re_…', amount)` (montant contrôlé par l'abonné existant) ; `failed`, `canceled` ou erreur 4xx → `RemboursementRefuseException` (flash d'erreur du back-office, état inchangé) ; délai dépassé ou 5xx après nouvel essai → `RemboursementRefuseException` aussi (l'administratrice recommence : sans danger grâce à la clé) ; *statuts, issue incertaine et nombre d'essais précisés : amendement du 2026-12-14, points 18 et 19 ; `metadata[commande]` envoyée aussi : point 20* ;
+- les clés d'idempotence de Stripe expirent après 24 h : au-delà, la machine à états (`refunded` terminal, verrou) empêche seule un second remboursement ; un remboursement fait chez Stripe mais dont la transaction a échoué est détecté au nouvel essai par la clé (dans les 24 h) ou à la main (journal `critical` existant). *Au-delà de 24 h, la commande reste bloquée : risque ajouté, amendement du 2026-12-14, point 21.*
+- Textes : `ApercuRemboursement` et l'email `commande_remboursee.simule` deviennent conditionnels à la passerelle de la commande (« remboursement simulé » ou « remboursement émis en mode test Stripe, aucun argent réel ») ; fr/en/ja. *Textes retenus : amendement du 2026-12-14, point 25.*
 
 **Annulation et expiration** : rien à faire chez Stripe (pas de session stockée ; l'autorisation tardive est libérée au § 4.1). `app:commandes:expirer` inchangée.
 
@@ -224,6 +224,8 @@ Chacun : `dev-symfony` → (`migrations`) → `testeur` → `verificateur`.
 - **Capture réussie, transaction annulée** : rejeu idempotent (§ 4.1, point 7) ; ~~journal `critical` si les essais s'épuisent~~ *l'exception remonte si la relecture est impossible (amendement du 2026-12-14, points 8 et 9)*.
 - **Verrou de la commande tenu pendant un appel à Stripe** (capture, remboursement) : délais 5 s / 10 s par essai ; ~~en asynchrone, aucune requête de cliente n'attend~~ *capture en 2 essais au plus, verrou tenu ≈ 20 s au pire ; la réconciliation de la page de retour fait attendre la cliente, bornée par le limiteur `paiement_retour` (amendement du 2026-12-14, points 11 et 15)*.
 - **Comportement exact de Checkout à capture manuelle** (`payment_status`, événement) : à vérifier au lot 2 ; la décision s'appuie sur le statut du PaymentIntent. *Traité (amendement du 2026-12-14, point 5), à confirmer au parcours manuel du lot 4.*
+- **Remboursement fait chez Stripe, transaction locale annulée, nouvel essai après 24 h** : *ajouté par l'amendement du 2026-12-14, point 21* — la clé `refund-<uuid>` a expiré, Stripe répond 4xx (`charge_already_refunded`), la commande reste bloquée ; vérification dans le tableau de bord Stripe et traitement manuel (non géré en mode test).
+- **Paiement encaissé sur une commande qui ne peut plus l'être** (annulée, expirée, rupture, quota, autre session) : *remboursé automatiquement ; échec = journal `critical` et remboursement à la main (amendement du 2026-12-14, point 23)*.
 - **Stripe CLI derrière le `default_server` 444** : à vérifier au lot 4 (repli : CLI sur l'hôte).
 - **Version d'API Stripe** : épinglée ; montée volontaire, testée par les doublures et le parcours manuel.
 - **Données personnelles** : Stripe collecte l'email et les données de carte (en mode test, seules les cartes de test sont acceptées : un vrai numéro est refusé par Stripe) ; transfert possible hors UE (Stripe, États-Unis) ; pages légales à compléter (lot 4).
@@ -293,7 +295,7 @@ Toutes les recommandations du § 14 sont **retenues** :
 
 ## Amendements
 
-### 2026-12-14 — écarts et décisions des lots 1 et 2
+### 2026-12-14 — écarts et décisions des lots 1, 2 et 3
 
 Réalisé différemment ou décidé après l'acceptation (lot 1 : commit `39f014a` ; lot 2 : non committé à la date de l'amendement).
 
@@ -318,7 +320,18 @@ Réalisé différemment ou décidé après l'acceptation (lot 1 : commit `39f014
 11. **M3, réconciliation de la page de retour** (§ 5) : corrigé, limiteur `paiement_retour` (10/min/compte) ; au-delà, l'état de la commande est affiché sans réconciliation (pas de 429).
 12. **B1, nginx de dev** : corrigé, webhook en FastCGI direct, la limite de 256 Kio s'appliquant aussi aux corps en `chunked`.
 13. **B3, types d'événements** : corrigé, après une signature valide, tout type au format `[a-z0-9_.]{1,100}` est accepté et ignoré s'il n'est pas écouté.
-14. **B2, remboursement Stripe impossible avant le lot 3** : **ne pas activer Stripe en préproduction avant le lot 3** (noté dans `PLAN.md`).
+14. **B2, remboursement Stripe impossible avant le lot 3** : **ne pas activer Stripe en préproduction avant le lot 3** (noté dans `PLAN.md`). *Levé côté code au lot 3 : point 24.*
 15. **B4, durée du verrou** (§ Risques) : corrigé, la capture fait **2 essais au plus** (lectures et autres écritures : 3) ; verrou de la commande tenu ≈ 20 s au pire (2 × `max_duration` 10 s).
 16. **B5, 404/406 révélant l'activation de Stripe** : **accepté**.
 17. **Regex de validation** (anomalie relevée par `testeur`) : toutes les expressions de validation se terminent par `\z` (et non `$`, qui accepte un saut de ligne final), y compris la redirection après connexion et le montant saisi en back-office.
+
+**Lot 3 (2026-12-14)**
+
+18. **Statuts du remboursement** (§ 7) : `pending` est accepté comme `succeeded` (`Remboursement('re_…', montant)`) ; `requires_action`, `canceled`, `failed` et toute 4xx valent refus : `RemboursementRefuseException`, transaction annulée, état inchangé, EntityManager réinitialisé, message d'erreur à l'administratrice.
+19. **Issue incertaine** (§ 7, § 8) : erreur réseau, délai dépassé, 429, 5xx après les essais ou 2xx illisible = refus propre, **sans relecture** du remboursement ; **3 essais** sous la même clé `refund-<uuid de commande>`. L'administratrice peut recommencer sans double remboursement pendant 24 h (durée de vie de la clé chez Stripe).
+20. **Métadonnée** (§ 7) : `metadata[commande]` (UUID de commande) est envoyée aussi à la création du remboursement, pour relier un événement d'échec à la commande.
+21. **Risque ajouté** (§ 7, § Risques) : au-delà de 24 h, si Stripe a remboursé mais que la transaction locale a échoué, un nouvel essai reçoit une 4xx (`charge_already_refunded`) et la commande reste bloquée ; vérification dans le tableau de bord Stripe et traitement manuel (non géré en mode test).
+22. **Événement d'échec de remboursement** (§ 4) : `refund.failed`, ainsi que `charge.refund.updated` et `refund.updated` **seulement si le statut vaut `failed`** ; journal `critical` (`re_…`, `pi_…`, UUID de commande, identifiant d'événement), aucune transition, aucune lecture d'API. Événements à cocher dans le tableau de bord Stripe : `checkout.session.completed`, `checkout.session.expired`, `refund.failed` (et `charge.refund.updated` par prudence) ; à décrire au lot 4 dans `vps-preprod.md` et **à confirmer au parcours manuel**.
+23. **Remboursement automatique** (§ 4.1 ; remplace le journal `critical` provisoire du point 9, M1) : un PaymentIntent `succeeded` sur une commande annulée, expirée, en rupture, au quota dépassé ou déjà payée par une autre session est remboursé (clé `refund-<pi>`), **sans transition** de la commande ; succès = journal `warning` ; échec = journal `critical`, sans exception ni nouvel essai (remboursement à faire à la main).
+24. **B2 levé côté code** (point 14) : le remboursement Stripe existe ; l'activation en préproduction attend encore le lot 4 (outillage, préproduction, pages légales) et les choix produit ouverts.
+25. **Textes** (§ 7) : back-office en français seulement (« Le remboursement réel est demandé à Stripe (mode test : aucun argent réel ne bouge). ») ; email de remboursement Stripe avec la référence `re_…` et la mention du mode test, en fr/en/ja (japonais non relu par un locuteur natif).

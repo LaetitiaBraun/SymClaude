@@ -6,6 +6,7 @@ namespace App\Service\Admin;
 
 use App\Entity\Order;
 use App\Enum\OrderStatus;
+use App\Payment\Passerelle;
 
 /**
  * Conséquences annoncées avant un remboursement (ADR 0007, § 5) : lecture seule, aucune écriture.
@@ -17,7 +18,9 @@ class ApercuRemboursement
      */
     public function decrire(Order $order): array
     {
-        $details = ['Le remboursement est demandé à la passerelle (simulée : aucun mouvement d\'argent).'];
+        $details = [Passerelle::Stripe === $order->getPaymentGateway()
+            ? 'Le remboursement réel est demandé à Stripe (mode test : aucun argent réel ne bouge).'
+            : 'Le remboursement est demandé à la passerelle (simulée : aucun mouvement d\'argent).'];
 
         if (OrderStatus::Paid !== $order->getStatus()) {
             $details[] = 'La commande est expédiée : les pianos ne sont pas remis en stock.';

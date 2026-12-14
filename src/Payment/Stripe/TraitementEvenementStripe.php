@@ -54,8 +54,29 @@ final class TraitementEvenementStripe implements ConsumerInterface
                 'commande' => \is_string($charge['commande'] ?? null) ? $charge['commande'] : null,
                 'evenement' => $event->getId(),
             ]),
+            // Échec d'un remboursement (ADR 0013 § 4, amendement du lot 3) : `refund.failed`, ou la mise à jour d'un
+            // remboursement dont le statut est `failed`. Journal seulement : la commande reste `refunded`.
+            'refund.failed' => $this->remboursementEchoue($event),
+            'charge.refund.updated', 'refund.updated' => 'failed' === ($charge['statut'] ?? null) ? $this->remboursementEchoue($event) : null,
             default => null, // Événement non écouté : accepté (202) et ignoré.
         };
+    }
+
+    /**
+     * Un remboursement a échoué chez Stripe alors que la commande est déjà `refunded` (ADR 0012 § 3 : « remboursement
+     * émis ») : aucune transition, l'argent est à rendre à la main depuis le tableau de bord Stripe. Journal
+     * `critical` avec l'UUID de commande et les identifiants Stripe seulement.
+     */
+    private function remboursementEchoue(RemoteEvent $event): void
+    {
+        $charge = $event->getPayload();
+
+        $this->logger->critical('Stripe : le remboursement {remboursement} (commande {commande}, paiement {paiement}) a échoué, à traiter à la main.', [
+            'remboursement' => \is_string($charge['objet'] ?? null) ? $charge['objet'] : null,
+            'commande' => \is_string($charge['commande'] ?? null) ? $charge['commande'] : null,
+            'paiement' => \is_string($charge['payment_intent'] ?? null) ? $charge['payment_intent'] : null,
+            'evenement' => $event->getId(),
+        ]);
     }
 
     /**
@@ -189,17 +210,15 @@ final class TraitementEvenementStripe implements ConsumerInterface
     /**
      * Libère l'autorisation (aucun débit, aucun remboursement). Un échec est journalisé sans bloquer : l'autorisation
      * non capturée expire seule chez Stripe (7 jours). Un PaymentIntent déjà capturé (`succeeded`) ne s'annule pas : il
-     * faudrait le rembourser.
+     * est remboursé automatiquement ({@see self::rembourserAutomatiquement()}).
      */
     private function liberer(PaymentIntentStripe $intent, string $commande): ResultatStripe
     {
         $paymentIntent = $intent->id;
         if ('succeeded' === $intent->status) {
-            // TODO lot 3 : rembourser automatiquement (PaymentIntent capturé sans commande payée), remboursement idempotent.
-            $this->logger->critical('Stripe : PaymentIntent {paiement} capturé mais la commande {commande} n\'est pas payée, remboursement manuel requis.', [
-                'paiement' => $paymentIntent,
-                'commande' => $commande,
-            ]);
+            // Argent déjà pris sans commande payée (ADR 0013 § 4.1 et amendement du lot 3) : remboursement automatique,
+            // sans aucune transition de la commande (la commande n'est pas ce qui a été encaissé).
+            $this->rembourserAutomatiquement($paymentIntent, $commande);
 
             return ResultatStripe::Libere;
         }
@@ -217,5 +236,44 @@ final class TraitementEvenementStripe implements ConsumerInterface
         }
 
         return ResultatStripe::Libere;
+    }
+
+    /**
+     * Rembourse en totalité un PaymentIntent capturé qu'aucune commande payée ne justifie. Clé `refund-<pi>`, propre au
+     * PaymentIntent (un rejeu de l'événement ne rembourse pas deux fois). Un échec est journalisé en `critical` et
+     * n'interrompt pas le traitement : l'argent est alors à rendre à la main depuis le tableau de bord Stripe.
+     */
+    private function rembourserAutomatiquement(string $paymentIntent, string $commande): void
+    {
+        try {
+            $remboursement = $this->api->creerRemboursement($paymentIntent, 'refund-'.$paymentIntent, $commande);
+        } catch (StripeApiException $e) {
+            $this->logger->critical('Stripe : PaymentIntent {paiement} capturé mais la commande {commande} n\'est pas payée, et le remboursement automatique a échoué : remboursement manuel requis.', [
+                'paiement' => $paymentIntent,
+                'commande' => $commande,
+                'statut_http' => $e->statutHttp,
+                'code_stripe' => $e->codeStripe,
+                'exception' => $e::class,
+            ]);
+
+            return;
+        }
+
+        if (!$remboursement->estAccepte()) {
+            $this->logger->critical('Stripe : remboursement automatique {remboursement} du PaymentIntent {paiement} au statut {statut} (commande {commande}) : remboursement manuel requis.', [
+                'remboursement' => $remboursement->id,
+                'paiement' => $paymentIntent,
+                'statut' => $remboursement->status,
+                'commande' => $commande,
+            ]);
+
+            return;
+        }
+
+        $this->logger->warning('Stripe : PaymentIntent {paiement} capturé sans commande payée (commande {commande}), remboursé automatiquement ({remboursement}).', [
+            'paiement' => $paymentIntent,
+            'commande' => $commande,
+            'remboursement' => $remboursement->id,
+        ]);
     }
 }

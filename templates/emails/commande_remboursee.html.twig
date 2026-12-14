@@ -4,7 +4,7 @@
     {% set reference %}<strong>{{ order.id }}</strong>{% endset %}
     <p>{{ 'commande_remboursee.annonce_html'|trans({reference: reference ~ '', montant: montantEnCentimes|prix})|raw }}</p>
     <p>{{ 'commande_remboursee.reference'|trans({reference: order.refundReference}) }}<br>
-        {{ 'commande_remboursee.simule'|trans }}</p>
+        {{ (order.paymentGateway.value ?? null) == 'stripe' ? 'commande_remboursee.stripe_test'|trans : 'commande_remboursee.simule'|trans }}</p>
     <table style="border-collapse: collapse; width: 100%;">
         <thead>
             <tr style="border-bottom: 2px solid #1b1b1f; text-align: left;">

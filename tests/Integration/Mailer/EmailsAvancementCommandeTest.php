@@ -20,6 +20,7 @@ use App\Payment\Remboursement;
 use App\Service\EnvoyeurEmail;
 use App\Service\OrderRefundService;
 use App\Service\OrderStatusMailer;
+use App\Tests\Functional\Paiement\DoublureStripeApi;
 use App\Workflow\DonneesExpedition;
 use App\Workflow\OrderContext;
 use App\Workflow\OrderTransition;
@@ -183,6 +184,57 @@ final class EmailsAvancementCommandeTest extends KernelTestCase
             self::assertStringContainsString('SIMU-RB-'.$commande->getId()->toRfc4122(), $corps, 'Référence de remboursement de la passerelle.');
             self::assertStringContainsString($lien.$commande->getId()->toRfc4122(), $corps);
             self::assertStringContainsString(Langue::Francais === $langue ? 'Grand queue' : (Langue::Anglais === $langue ? 'Concert grand' : 'コンサートグランド'), $corps);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('languesRemboursement')]
+    public function leRemboursementSimuleNeMentionneNiStripeNiReferenceReEtAnnonceLaSimulation(Langue $langue, string $sujet, string $montant, string $lien): void
+    {
+        self::bootKernel();
+        $commande = $this->commande($langue, 'payee');
+
+        self::assertTrue($this->transitioner()->appliquer($this->recharger($commande), OrderTransition::REFUND));
+
+        $courriel = $this->courriel();
+        foreach ([(string) $courriel->getHtmlBody(), (string) $courriel->getTextBody()] as $corps) {
+            self::assertStringNotContainsString('Stripe', $corps);
+            self::assertDoesNotMatchRegularExpression('/\bre_/', $corps, 'Aucune référence de remboursement Stripe.');
+            self::assertStringContainsString('SIMU-RB-', $corps);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{Langue, string, string}>
+     */
+    public static function mentionsDeRemboursement(): iterable
+    {
+        yield 'fr' => [Langue::Francais, "Remboursement émis chez Stripe en mode test : aucun argent réel n'a été rendu.", 'Remboursement simulé'];
+        yield 'en' => [Langue::Anglais, 'Refund issued through Stripe in test mode: no real money has moved.', 'Simulated refund'];
+        yield 'ja' => [Langue::Japonais, 'Stripeのテストモードで返金を行いました。', '模擬の返金'];
+    }
+
+    #[Test]
+    #[DataProvider('mentionsDeRemboursement')]
+    public function leRemboursementStripeAnnonceLeModeTestEtNePretendPasEtreSimule(Langue $langue, string $mention, string $mentionSimulee): void
+    {
+        DoublureStripeApi::reinitialiser();
+        self::bootKernel();
+        $commande = $this->commande($langue, 'payee');
+        $this->em()->getConnection()->executeStatement(
+            "UPDATE customer_order SET payment_gateway = 'stripe', payment_reference = 'pi_test_1' WHERE id = :id",
+            ['id' => $commande->getId()->toBinary()],
+        );
+        DoublureStripeApi::capture('pi_test_1', $commande->getId()->toRfc4122(), $commande->getTotalInCents());
+
+        self::assertTrue($this->transitioner()->appliquer($this->recharger($commande), OrderTransition::REFUND));
+        DoublureStripeApi::reinitialiser();
+
+        $courriel = $this->courriel();
+        foreach ([(string) $courriel->getHtmlBody(), (string) $courriel->getTextBody()] as $corps) {
+            self::assertStringContainsString($mention, html_entity_decode($corps, \ENT_QUOTES | \ENT_HTML5));
+            self::assertStringContainsString('re_test_0', $corps, 'Référence du remboursement Stripe.');
+            self::assertStringNotContainsString($mentionSimulee, $corps);
         }
     }
 

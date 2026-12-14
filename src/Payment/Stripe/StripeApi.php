@@ -17,7 +17,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Les écritures portent une clé d'idempotence ; seules elles sont rejouées (3 essais au plus, 2 pour la capture) après une
  * erreur réseau, un 429 ou un 5xx. Le corps des réponses d'erreur n'est jamais conservé ni journalisé.
  * Lectures (session, PaymentIntent) : rejouables sans clé, elles ne changent rien chez Stripe. Le remboursement
- * arrive au lot 3. Les identifiants reçus (dont `session_id` de la page de retour, saisi par la cliente) sont validés
+ * (clé d'idempotence obligatoire, valable 24 h chez Stripe) est rejoué comme les autres écritures. Les identifiants reçus (dont `session_id` de la page de retour, saisi par la cliente) sont validés
  * avant d'entrer dans un chemin d'URL.
  *
  * Classe non finale : substituée par une doublure dans les tests, qui n'appellent jamais le réseau.
@@ -116,6 +116,24 @@ class StripeApi
         self::verifierIdentifiant($id, 'pi_');
 
         return PaymentIntentStripe::depuis($this->appeler('POST', '/v1/payment_intents/'.$id.'/cancel', [], $cleIdempotence));
+    }
+
+    /**
+     * Rembourse en totalité un PaymentIntent capturé (aucun montant envoyé : Stripe rend ce qui a été encaissé).
+     * La clé d'idempotence rend l'appel rejouable sans double remboursement (24 h) ; la métadonnée `commande`
+     * (UUID, seule donnée de la boutique envoyée) permet de relier un événement d'échec à la commande.
+     *
+     * @throws StripeApiException
+     * @throws \InvalidArgumentException identifiant qui n'a pas la forme attendue
+     */
+    public function creerRemboursement(string $paymentIntent, string $cleIdempotence, string $commande): RemboursementStripe
+    {
+        self::verifierIdentifiant($paymentIntent, 'pi_');
+
+        return RemboursementStripe::depuis($this->ecrire('/v1/refunds', [
+            'payment_intent' => $paymentIntent,
+            'metadata' => ['commande' => $commande],
+        ], $cleIdempotence));
     }
 
     /**
