@@ -53,8 +53,12 @@ updates:
       default-days: 3
     # nginx : branche stable seulement (numéro pair, ADR 0009) ; Dependabot proposerait la mainline (impair).
     # Correctifs et digests de la même branche toujours proposés ; passage à la stable suivante à la main.
+    # php : 8.5 ; passage de version à la main, en alignant Dockerfile, CI (setup-php) et composer.json.
+    # 8.6 écarté le 2026-12-13 (image sans pecl, pcov non installable, image ZTS). Digests et correctifs proposés.
     ignore:
       - dependency-name: "nginx"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "php"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: ["dépendances", "docker"]
     commit-message:
