@@ -14,7 +14,7 @@
         <h2>Nature of the site</h2>
         <p>
             Maison Clavier is a <strong>personal technical demonstration project</strong> with no commercial activity
-            whatsoever. No real sale takes place: payment is simulated, no real means of payment is requested, and no
+            whatsoever. No real sale takes place: {% if passerelle_stripe.estActive %}payment goes through Stripe in test mode (only test cards are accepted, no real money moves){% else %}payment is simulated, no real means of payment is requested{% if usage_stripe.estConcerne %} (some payments have already gone through Stripe in test mode, with no real money){% endif %}{% endif %}, and no
             goods are delivered. The pianos, their brands and their prices are fictitious.
         </p>
 

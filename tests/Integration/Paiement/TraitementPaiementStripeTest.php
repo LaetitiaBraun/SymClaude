@@ -19,6 +19,9 @@ use App\Service\OrderPaymentService;
 use App\Tests\Functional\Paiement\DoublureStripeApi;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\Processor\PsrLogMessageProcessor;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -304,7 +307,7 @@ final class TraitementPaiementStripeTest extends KernelTestCase
     }
 
     #[Test]
-    public function uneCaptureDejaFaiteSansCommandePayeeNEstJamaisAnnuleeEtResteEnJournalCritique(): void
+    public function uneCaptureDejaFaiteSansCommandePayeeNEstJamaisAnnuleeMaisRembourseeAutomatiquement(): void
     {
         [$commande, , $total] = $this->commande();
         $uuid = $commande->getId()->toRfc4122();
@@ -314,8 +317,143 @@ final class TraitementPaiementStripeTest extends KernelTestCase
         DoublureStripeApi::capture('pi_test_B', $uuid, $total);
 
         self::assertSame(ResultatStripe::Libere, $this->traiter($commande, 'pi_test_B'));
+        self::assertSame(ResultatStripe::Libere, $this->traiter($commande, 'pi_test_B'), 'Un rejeu de l\'événement est sans danger.');
 
-        self::assertSame([], DoublureStripeApi::$annulations, 'Un PaymentIntent capturé ne s\'annule pas (remboursement au lot 3).');
+        self::assertSame([], DoublureStripeApi::$annulations, 'Un PaymentIntent capturé ne s\'annule pas : il est remboursé.');
+        self::assertCount(2, DoublureStripeApi::$remboursements, 'Deux demandes, une seule clé d\'idempotence : un seul remboursement chez Stripe.');
+        self::assertSame(['id' => 'pi_test_B', 'cle' => 'refund-pi_test_B', 'commande' => $uuid], DoublureStripeApi::$remboursements[0]);
+        self::assertSame('refund-pi_test_B', DoublureStripeApi::$remboursements[1]['cle']);
+        self::assertSame('paid', $this->statut($commande), 'La commande reste payée avec le premier PaymentIntent.');
+        self::assertSame('pi_test_A', $this->paiement($commande)['payment_reference']);
+    }
+
+    #[Test]
+    public function unPaymentIntentCaptureSurUneCommandeAnnuleeEstRembourseSansTransition(): void
+    {
+        self::bootKernel();
+        $commande = OrderFactory::new()->avecLignes([[ProductFactory::createOne(['stock' => 5, 'priceInCents' => 1_650_000]), 1]])->annulee()->create();
+        DoublureStripeApi::capture('pi_test_1', $commande->getId()->toRfc4122(), $commande->getTotalInCents());
+
+        self::assertSame(ResultatStripe::Libere, $this->traiter($commande, 'pi_test_1'));
+
+        self::assertSame('cancelled', $this->statut($commande), 'Aucune transition de la commande.');
+        self::assertCount(1, DoublureStripeApi::$remboursements);
+        self::assertSame('refund-pi_test_1', DoublureStripeApi::$remboursements[0]['cle']);
+    }
+
+    #[Test]
+    public function unRemboursementAutomatiqueEnEchecResteEnJournalCritiqueSansExceptionNiTransition(): void
+    {
+        self::bootKernel();
+        $gestionnaire = new TestHandler();
+        $gestionnaire->pushProcessor(new PsrLogMessageProcessor());
+        self::getContainer()->get('logger')->pushHandler($gestionnaire);
+        $commande = OrderFactory::new()->avecLignes([[ProductFactory::createOne(['stock' => 5, 'priceInCents' => 1_650_000]), 1]])->annulee()->create();
+        DoublureStripeApi::capture('pi_test_1', $commande->getId()->toRfc4122(), $commande->getTotalInCents());
+        DoublureStripeApi::$echecRemboursement = new StripeApiException(503);
+
+        self::assertSame(ResultatStripe::Libere, $this->traiter($commande, 'pi_test_1'));
+
+        self::assertSame('cancelled', $this->statut($commande));
+        $critiques = array_filter($gestionnaire->getRecords(), static fn ($r): bool => Level::Critical === $r->level);
+        self::assertCount(1, $critiques);
+        $enregistrement = array_values($critiques)[0];
+        self::assertStringContainsString('pi_test_1', $enregistrement->message);
+        self::assertStringContainsString($commande->getId()->toRfc4122(), $enregistrement->message);
+        self::assertSame(StripeApiException::class, $enregistrement->context['exception']);
+    }
+
+    #[Test]
+    public function uneRuptureDeStockSurUneCaptureDejaFaiteRembourseAuLieuDAnnuler(): void
+    {
+        [$commande, , $total] = $this->commande(stock: 0);
+        DoublureStripeApi::capture('pi_test_1', $commande->getId()->toRfc4122(), $total);
+
+        self::assertSame(ResultatStripe::Libere, $this->traiter($commande, 'pi_test_1'));
+
+        self::assertSame([], DoublureStripeApi::$annulations);
+        self::assertCount(1, DoublureStripeApi::$remboursements);
+        self::assertSame('cancelled', $this->statut($commande), 'La rupture de stock annule la commande comme avant.');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function misesAJourSansEchec(): iterable
+    {
+        foreach (['charge.refund.updated', 'refund.updated'] as $type) {
+            foreach (['succeeded', 'pending', 'canceled', 'requires_action'] as $statut) {
+                yield $type.' '.$statut => [$type, $statut];
+            }
+        }
+        yield 'statut absent' => ['charge.refund.updated', ''];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('misesAJourSansEchec')]
+    public function uneMiseAJourDeRemboursementQuiNEstPasUnEchecNeJournalisePasEnCritique(string $type, string $statut): void
+    {
+        self::bootKernel();
+        $gestionnaire = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($gestionnaire);
+
+        $this->traitement()->consume(new RemoteEvent($type, 'evt_3', ['objet' => 're_test_1', 'statut' => '' === $statut ? null : $statut]));
+
+        self::assertFalse($gestionnaire->hasCriticalRecords());
+        self::assertSame([], DoublureStripeApi::$remboursements);
+    }
+
+    #[Test]
+    public function lesJournauxDeRemboursementAutomatiqueEtDEchecNeContiennentNiEmailNiNom(): void
+    {
+        self::bootKernel();
+        $gestionnaire = new TestHandler();
+        $gestionnaire->pushProcessor(new PsrLogMessageProcessor());
+        self::getContainer()->get('logger')->pushHandler($gestionnaire);
+        $commande = OrderFactory::new()->avecLignes([[ProductFactory::createOne(['stock' => 5, 'priceInCents' => 1_650_000]), 1]])->annulee()->create();
+        $uuid = $commande->getId()->toRfc4122();
+        $email = $commande->getUser()->getEmail();
+        DoublureStripeApi::capture('pi_test_1', $uuid, $commande->getTotalInCents());
+
+        $this->traiter($commande, 'pi_test_1'); // remboursement accepté : journal `warning`
+        DoublureStripeApi::reinitialiser();
+        DoublureStripeApi::capture('pi_test_2', $uuid, $commande->getTotalInCents());
+        DoublureStripeApi::$echecRemboursement = new StripeApiException(503);
+        $this->traiter($commande, 'pi_test_2'); // échec : journal `critical`
+        $this->traitement()->consume(new RemoteEvent('refund.failed', 'evt_4', ['objet' => 're_test_1', 'payment_intent' => 'pi_test_1', 'commande' => $uuid, 'statut' => 'failed']));
+
+        self::assertGreaterThanOrEqual(3, \count($gestionnaire->getRecords()));
+        foreach ($gestionnaire->getRecords() as $enregistrement) {
+            $texte = $enregistrement->message.json_encode($enregistrement->context, \JSON_PARTIAL_OUTPUT_ON_ERROR);
+            self::assertStringNotContainsString((string) $email, $texte);
+            self::assertStringNotContainsString('@', $texte);
+        }
+    }
+
+    #[Test]
+    public function unEvenementDEchecDeRemboursementEstJournaliseEnCritiqueSansChangerLEtat(): void
+    {
+        self::bootKernel();
+        $gestionnaire = new TestHandler();
+        $gestionnaire->pushProcessor(new PsrLogMessageProcessor());
+        self::getContainer()->get('logger')->pushHandler($gestionnaire);
+        $commande = OrderFactory::new()->avecLignes([[ProductFactory::createOne(['stock' => 5, 'priceInCents' => 1_650_000]), 1]])->remboursee()->create();
+        $uuid = $commande->getId()->toRfc4122();
+
+        foreach (['refund.failed', 'charge.refund.updated', 'refund.updated'] as $type) {
+            $this->traitement()->consume(new RemoteEvent($type, 'evt_1', ['objet' => 're_test_1', 'payment_intent' => 'pi_test_1', 'commande' => $uuid, 'statut' => 'failed']));
+        }
+        // Une mise à jour qui n'est pas un échec n'alerte pas.
+        $this->traitement()->consume(new RemoteEvent('charge.refund.updated', 'evt_2', ['objet' => 're_test_1', 'statut' => 'succeeded']));
+
+        $critiques = array_values(array_filter($gestionnaire->getRecords(), static fn ($r): bool => Level::Critical === $r->level));
+        self::assertCount(3, $critiques);
+        self::assertStringContainsString('re_test_1', $critiques[0]->message);
+        self::assertStringContainsString($uuid, $critiques[0]->message);
+        self::assertStringContainsString('pi_test_1', $critiques[0]->message);
+        self::assertSame('refunded', $this->statut($commande));
+        self::assertSame([], DoublureStripeApi::$remboursements, 'Aucun nouveau remboursement automatique.');
+        self::assertSame([], DoublureStripeApi::$lectures);
     }
 
     #[Test]

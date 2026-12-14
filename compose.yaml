@@ -75,5 +75,44 @@ services:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     # Le SMTP (1025) n'est joignable que depuis le réseau Docker (mailer:1025).
 
+  # Stripe CLI (ADR 0013 § 10) : relaie les événements Stripe (mode test) vers /webhook/stripe, sans exposer le poste.
+  # Profil « stripe » : ne démarre JAMAIS avec un simple « docker compose up » (et n'est pas lancé par la CI).
+  #   docker compose --env-file .env.local --profile stripe up -d stripe-cli
+  #   docker compose --profile stripe logs stripe-cli      (affiche « Ready! Your webhook signing secret is whsec_… »)
+  # La clé vient de STRIPE_SECRET_KEY (environnement de l'hôte ou .env.local, jamais le dépôt) et doit être une clé de TEST.
+  # Réseau partagé avec nginx : la CLI appelle http://localhost/..., donc avec l'hôte « localhost » (le default_server
+  # de nginx coupe tout autre hôte, 444) ; aucun --skip-verify : la cible est en HTTP simple.
+  stripe-cli:
+    # v1.56.3, relevée sur Docker Hub le 2026-12-14 ; mise à jour : docker buildx imagetools inspect stripe/stripe-cli:<version>
+    image: stripe/stripe-cli:v1.56.3@sha256:f4d6c76768863e4b59a5b6ab5a21ca6c3e2ff16cf28fd2a78e5a33bdbfa83c59
+    profiles: ["stripe"]
+    network_mode: "service:nginx"
+    depends_on:
+      - nginx
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+      HOME: /home/stripe
+    entrypoint:
+      - sh
+      - -c
+      - |
+        case "$${STRIPE_API_KEY:-}" in
+          sk_test_?*|rk_test_?*) ;;
+          *) echo "stripe-cli : STRIPE_SECRET_KEY absente ou n'est pas une clé de test (sk_test_/rk_test_). Voir docs/devops/." >&2; exit 1 ;;
+        esac
+        exec stripe listen --skip-update \
+          --events checkout.session.completed,checkout.session.expired,refund.failed,charge.refund.updated \
+          --forward-to http://localhost/webhook/stripe
+    restart: "no"
+    # Utilisateur sans privilège, système de fichiers en lecture seule ; la CLI écrit sa configuration dans HOME (tmpfs).
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/stripe:uid=65534,gid=65534,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
 volumes:
   database_data:

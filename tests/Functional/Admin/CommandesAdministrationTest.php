@@ -100,6 +100,24 @@ final class CommandesAdministrationTest extends WebTestCase
     }
 
     #[Test]
+    public function laConfirmationDeRemboursementAnnonceLaPasserelleQuiAEncaisse(): void
+    {
+        [$simulee] = $this->commande('payee');
+        $this->client->request('GET', self::url('commandes', $simulee->getId(), '/rembourser'));
+        self::assertSelectorTextContains('body', 'simulée : aucun mouvement d\'argent');
+        self::assertSelectorTextNotContains('body', 'Stripe');
+
+        [$stripe] = $this->commande('payee');
+        static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->getConnection()->executeStatement(
+            "UPDATE customer_order SET payment_gateway = 'stripe', payment_reference = 'pi_test_1' WHERE id = :id",
+            ['id' => $stripe->getId()->toBinary()],
+        );
+        $this->client->request('GET', self::url('commandes', $stripe->getId(), '/rembourser'));
+        self::assertSelectorTextContains('body', 'remboursement réel est demandé à Stripe (mode test');
+        self::assertSelectorTextNotContains('body', 'simulée');
+    }
+
+    #[Test]
     public function rembourserUneCommandeExpedieeNeChangePasLeStock(): void
     {
         [$commande, $piano] = $this->commande('expediee', 5, 2);

@@ -67,6 +67,7 @@ commande_remboursee:
   annonce_texte: "Your order {reference} has been refunded: {montant}."
   reference: "Refund reference: {reference}"
   simule: "Simulated refund: no money has moved."
+  stripe_test: "Refund issued through Stripe in test mode: no real money has moved."
   voir: "View my order"
   consulter: "View your order: {url}"
 

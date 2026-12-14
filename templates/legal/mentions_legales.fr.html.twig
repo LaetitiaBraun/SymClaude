@@ -9,7 +9,7 @@
         <h2>Nature du site</h2>
         <p>
             Maison Clavier est un <strong>projet personnel de démonstration technique</strong>, sans aucune activité commerciale.
-            Aucune vente réelle n'a lieu : le paiement est simulé, aucun moyen de paiement réel n'est demandé, aucune
+            Aucune vente réelle n'a lieu : {% if passerelle_stripe.estActive %}le paiement passe par Stripe en mode test (seules des cartes de test sont acceptées, aucun argent réel ne circule){% else %}le paiement est simulé, aucun moyen de paiement réel n'est demandé{% if usage_stripe.estConcerne %} (des paiements sont déjà passés par Stripe en mode test, sans argent réel){% endif %}{% endif %}, aucune
             marchandise n'est livrée. Les pianos, leurs marques et leurs prix sont fictifs.
         </p>
 

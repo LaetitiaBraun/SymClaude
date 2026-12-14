@@ -16,7 +16,7 @@ readonly class CatalogueQuery
         #[Assert\LessThanOrEqual(100000)]
         public int $page = 1,
         #[Assert\Length(max: 100)]
-        #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/')]
+        #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*\z/')]
         public ?string $categorie = null,
     ) {
     }

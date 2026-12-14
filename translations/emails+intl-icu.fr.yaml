@@ -67,6 +67,7 @@ commande_remboursee:
   annonce_texte: "Votre commande {reference} a été remboursée : {montant}."
   reference: "Référence du remboursement : {reference}"
   simule: "Remboursement simulé : aucun mouvement d'argent n'a eu lieu."
+  stripe_test: "Remboursement émis chez Stripe en mode test : aucun argent réel n'a été rendu."
   voir: "Voir ma commande"
   consulter: "Consulter votre commande : {url}"
 

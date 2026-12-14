@@ -9,6 +9,7 @@
 # mot de passe de base de dev, hôte « localhost ») serait pire qu'une panne. Sont refusés : variable vide ou, pour
 # DATABASE_URL, MAILER_DSN, DEFAULT_URI et SYMFONY_TRUSTED_HOSTS, valeur de développement. APP_SECRET doit avoir au
 # moins 32 caractères ; APP_ENV doit être « prod » et APP_DEBUG « 0 ».
+# Passerelle de paiement : voir le contrôle PAYMENT_GATEWAY plus bas (clés Stripe de test seulement).
 # Exception explicite : PROD_LOCAL=1, posée UNIQUEMENT par compose.prod-local.yaml (essai local de la pile de
 # production, qui utilise légitimement « localhost » et Mailpit). Elle désactive seulement les refus de « localhost »
 # et de « mailer:1025 » ; le mot de passe de dev de la base reste refusé dans tous les cas.
@@ -52,5 +53,22 @@ else
     verifier_absent DEFAULT_URI "localhost"
     verifier_absent SYMFONY_TRUSTED_HOSTS "localhost"
 fi
+
+# Passerelle de paiement (ADR 0013 § 10) : « fake » ou « stripe » seulement. Avec « stripe », la clé doit être une clé de
+# TEST (sk_test_ ou rk_test_) et le secret de webhook présent (whsec_) ; les valeurs ne sont jamais affichées.
+case "${PAYMENT_GATEWAY:-fake}" in
+    fake) ;;
+    stripe)
+        case "${STRIPE_SECRET_KEY:-}" in
+            sk_test_?*|rk_test_?*) ;;
+            *) refuser "PAYMENT_GATEWAY=stripe exige STRIPE_SECRET_KEY de test (sk_test_… ou rk_test_…) dans secrets.env." ;;
+        esac
+        case "${STRIPE_WEBHOOK_SECRET:-}" in
+            whsec_?*) ;;
+            *) refuser "PAYMENT_GATEWAY=stripe exige STRIPE_WEBHOOK_SECRET (whsec_…) dans secrets.env." ;;
+        esac
+        ;;
+    *) refuser "PAYMENT_GATEWAY doit valoir « fake » ou « stripe »." ;;
+esac
 
 exec docker-php-entrypoint "$@"

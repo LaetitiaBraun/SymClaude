@@ -3,7 +3,7 @@
 [Retour à l'accueil](../../../README.md)
 
 - **Date :** 2026-12-04
-- **Statut :** acceptée le 2026-12-04 par l'utilisatrice, avec toutes les recommandations du § 12 (réponses au § 13) ; amendée le 2026-12-07 après implémentation (§ 14) et le 2026-12-14 (amendement 11 : `PAYMENT_GATEWAY` lu depuis `deploiement.env`, ADR 0013)
+- **Statut :** acceptée le 2026-12-04 par l'utilisatrice, avec toutes les recommandations du § 12 (réponses au § 13) ; amendée le 2026-12-07 après implémentation (§ 14) et le 2026-12-14 (amendements 11 et 12 : `PAYMENT_GATEWAY` lu depuis `deploiement.env`, contrôles de l'entrypoint, ADR 0013)
 - **Auteur :** agent `architecte`
 - **Liens :** ADR 0006 (workflow, décrément atomique), 0007 (back-office), 0008 (CSP, HSTS, `Permissions-Policy`, COOP) ; `PLAN.md` étape 13 ; audits de sécurité des étapes 7, 10, 11 et 12 (reports H1, H2, M4, B2, B3, B6, M2 de la CI) ; `docs/devops/docker-setup.md`, `docs/devops/github-actions.md`
 
@@ -347,3 +347,10 @@ Conformes au § 8 et aux réponses du § 13, précisées par l'implémentation :
 - L'amendement 8 fixait `PAYMENT_GATEWAY=fake` dans `compose.prod.yaml`. Avec l'ADR 0013 (Stripe en mode test, acceptée le 2026-12-14), la valeur devient `PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}` : lue dans `deploiement.env` (non secret), **`fake` par défaut**. La préproduction reste donc en paiement simulé tant que l'utilisatrice n'a pas décidé d'activer Stripe (choix produit ouvert).
 - Passer à `stripe` exige `STRIPE_SECRET_KEY` (`rk_test_…` ou `sk_test_…`) et `STRIPE_WEBHOOK_SECRET` dans `secrets.env` : l'entrypoint de production refuse de démarrer si l'une est vide ou si la clé est une clé `live` (ADR 0013 § 9). `APP_ENV`, `APP_DEBUG`, `DEMO_BANDEAU` et `TRUSTED_PROXIES` restent fixés dans `compose.prod.yaml`.
 - Mise en œuvre au lot 4 de l'ADR 0013 (avec `secrets.env.exemple` et `vps-preprod.md`).
+
+### Amendement 12 — Passerelle de paiement mise en œuvre (2026-12-14, ADR 0013 lot 4)
+
+- Amendement 11 réalisé : `PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}` pour php et le worker, `deploiement.env.exemple` et `secrets.env.exemple` à jour.
+- L'entrypoint de production (amendement 8) refuse aussi toute passerelle autre que `fake`/`stripe` ; avec `stripe`, il exige une clé de test (`sk_test_`/`rk_test_`) et un secret `whsec_`, sans afficher les valeurs (ADR 0013, amendement 27).
+- Le worker consomme aussi les événements Stripe (`ConsumeRemoteEventMessage`, transport `async`).
+- La CI valide les fichiers Compose, dont la production en `fake` et en `stripe` (valeurs factices).

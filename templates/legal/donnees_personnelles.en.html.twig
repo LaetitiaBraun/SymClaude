@@ -57,9 +57,19 @@
         </table>
         <p>
             No data is required beyond your email address and password: the site does not ask for your name, postal
-            address, telephone number or bank details (payment is simulated).
+            address, telephone number or bank details (payment is simulated{% if usage_stripe.estConcerne %} or, when payment goes or went through Stripe, entered with Stripe in test mode: see “Recipients and processors”{% endif %}).
             No automated decision-making or profiling is carried out.
         </p>
+
+        {% if usage_stripe.estConcerne %}
+        <p>
+            The additions in this section apply when payment goes or went through Stripe (test mode): for each paid order, the site
+            also keeps the identifier of the payment at Stripe (<code>payment_reference</code>, of the form <code>pi_…</code>),
+            the identifier of the refund where there is one (<code>re_…</code>) and the name of the gateway used. These are
+            pseudonymous identifiers: they are linked to your account through the order, and Stripe can link them to the data
+            you entered with it.
+        </p>
+        {% endif %}
 
         <h2>Retention periods</h2>
         <ul>
@@ -71,6 +81,9 @@
             <li><strong>Password reset request:</strong> link valid for 1 hour, stored as a hash, deleted after use.</li>
             <li><strong>Rate-limiting counters:</strong> only during their calculation window, from 1 minute to 1 hour depending on the limit (15 minutes for login attempts).</li>
             <li><strong>Technical logs:</strong> kept by the server's container engine in rotating files (at most 5 files of 10 MB per service), and therefore overwritten as the site is used.</li>
+            {% if usage_stripe.estConcerne %}
+            <li><strong>Stripe identifiers:</strong> the payment identifier (<code>pi_…</code>) and the refund identifier (<code>re_…</code>) are kept with the order, therefore for as long as your account exists. The payment (<code>pi_…</code>), event (<code>evt_…</code>) and refund (<code>re_…</code>) identifiers also appear in the site's technical logs, with the order identifier but without amounts, and never your email address, your name or card data; they are kept under the same conditions as the other logs. Amounts appear only in pending or failed webhook messages, which are purged after 30 days. Stripe keeps the data it processes according to its own policy.</li>
+            {% endif %}
             <li><strong>Backups:</strong> the database (which contains accounts and orders) is backed up every night; local copies are kept for 7 days, and the encrypted copy sent off the server keeps 7 daily and 4 weekly backups. Data erased from the database therefore disappears from the backups after this period at the latest.</li>
         </ul>
 
@@ -86,6 +99,19 @@
                 {% endif %};
             </li>
             <li><strong>an email delivery provider</strong>, which transmits the site's emails (address confirmation, forgotten password, demonstration order confirmation): it receives your email address and the content of the message; provider not yet chosen;</li>
+            {% if usage_stripe.estConcerne %}
+            <li>
+                <strong>Stripe Payments Europe Limited</strong> (Ireland), payment provider, when you pay or have paid through Stripe
+                (<strong>test mode</strong>: no real money moves and only test cards are accepted).
+                The site sends it the order identifier, the amount, the currency, the language of the page and the basket lines
+                (piano name, price, quantity); <strong>it does not send it your email address or your name</strong>.
+                On the payment page hosted by Stripe, it is Stripe that asks you for your email address and card details, and
+                it is the controller of that data for its own purposes: they never pass through this site.
+                Stripe may transfer data outside the European Union, notably to the United States, with the safeguards set out
+                in its documentation. See
+                <a href="https://stripe.com/en-be/privacy" rel="noopener noreferrer">Stripe's privacy policy</a>;
+            </li>
+            {% endif %}
             <li><strong>an encrypted storage service outside the server</strong> for backups: backups are encrypted before being sent there; provider not yet chosen.</li>
         </ul>
         <p>

@@ -74,10 +74,10 @@ docker compose exec php php bin/console app:demo:expedier-commandes --dry-run   
 docker compose exec php php bin/console app:messenger:purger-echecs --dry-run    # emails en échec de plus de 30 jours
 ```
 
-**Fonctionnalités** (état au 2026-12-13) :
+**Fonctionnalités** (état au 2026-12-14) :
 
 - catalogue des pianos à queue et des pianos droits, filtre par catégorie (`/?categorie=pianos-droits`), fiche détaillée, panier sans compte ;
-- commande après connexion, puis paiement factice (`PAYMENT_GATEWAY=fake`, par défaut) : succès, échec ou abandon ;
+- commande après connexion, puis paiement factice (`PAYMENT_GATEWAY=fake`, par défaut) : succès, échec ou abandon ; ou paiement par Stripe Checkout en **mode test** (`PAYMENT_GATEWAY=stripe`, clés de test seulement) : autorisation puis capture, webhook signé, remboursement (`docs/devops/docker-setup.md`, § 8) ;
 - expédition simulée (transporteur fictif, numéro de suivi), remboursement simulé (aucun mouvement d'argent), emails à la cliente à chaque étape, chronologie de la commande et annulation d'une commande en attente de paiement dans « Mon compte » ; commandes en attente annulées après 24 heures ;
 - back-office EasyAdmin : pianos, catégories, commandes, comptes, stock ;
 - son des pianos : accord égrené au survol des cartes du catalogue (bouton « son » coupé par défaut) ; clavier jouable de 4 octaves sur la fiche d'un piano, au clavier d'ordinateur, à la souris ou au toucher ;

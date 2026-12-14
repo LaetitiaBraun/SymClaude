@@ -220,6 +220,108 @@ final class WebhookStripeTest extends WebTestCase
     }
 
     #[Test]
+    public function unEchecDeRemboursementSigneRepond202SansChangerLaCommande(): void
+    {
+        $client = $this->client();
+        $commande = $this->commande();
+        $corps = json_encode([
+            'id' => 'evt_test_9', 'type' => 'refund.failed', 'livemode' => false,
+            'data' => ['object' => [
+                'id' => 're_test_1', 'payment_intent' => 'pi_test_1', 'amount' => 1_650_000, 'currency' => 'eur', 'status' => 'failed',
+                'metadata' => ['commande' => $commande->getId()->toRfc4122()],
+            ]],
+        ], \JSON_THROW_ON_ERROR);
+
+        $this->poster($client, $corps);
+
+        self::assertResponseStatusCodeSame(202);
+        self::assertSame('pending_payment', $this->statut($commande));
+        self::assertSame([], DoublureStripeApi::$remboursements);
+        self::assertSame([], DoublureStripeApi::$lectures, 'Aucune lecture : le journal suffit.');
+    }
+
+    /**
+     * @param array<string, mixed> $surcharge
+     */
+    private function evenementDeRemboursement(string $commande, string $type = 'refund.failed', string $statut = 'failed', array $surcharge = []): string
+    {
+        return json_encode(array_replace([
+            'id' => 'evt_test_9', 'type' => $type, 'livemode' => false,
+            'data' => ['object' => [
+                'id' => 're_test_1', 'payment_intent' => 'pi_test_1', 'amount' => 1_650_000, 'currency' => 'eur', 'status' => $statut,
+                'metadata' => ['commande' => $commande],
+            ]],
+        ], $surcharge), \JSON_THROW_ON_ERROR);
+    }
+
+    #[Test]
+    public function unEchecDeRemboursementNonSigneOuMalSigneRepond406(): void
+    {
+        $client = $this->client();
+        $commande = $this->commande();
+        $corps = $this->evenementDeRemboursement($commande->getId()->toRfc4122());
+
+        $this->poster($client, $corps, secret: null);
+        self::assertResponseStatusCodeSame(406, 'Sans signature.');
+        $this->poster($client, $corps, secret: 'whsec_autre');
+        self::assertResponseStatusCodeSame(406, 'Mauvais secret.');
+
+        self::assertSame('pending_payment', $this->statut($commande));
+        self::assertSame([], DoublureStripeApi::$remboursements);
+    }
+
+    #[Test]
+    public function unEchecDeRemboursementEnModeReelRepond406MemeSigne(): void
+    {
+        $client = $this->client();
+        $commande = $this->commande();
+
+        $this->poster($client, $this->evenementDeRemboursement($commande->getId()->toRfc4122(), surcharge: ['livemode' => true]));
+
+        self::assertResponseStatusCodeSame(406);
+    }
+
+    #[Test]
+    public function unEchecDeRemboursementPourUneCommandeInconnueRepond202SansAucunAppelAStripe(): void
+    {
+        $client = $this->client();
+
+        $this->poster($client, $this->evenementDeRemboursement('0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'));
+
+        self::assertResponseStatusCodeSame(202);
+        self::assertSame([], DoublureStripeApi::$lectures);
+        self::assertSame([], DoublureStripeApi::$remboursements);
+        self::assertSame([], DoublureStripeApi::$captures);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function misesAJourDeRemboursement(): iterable
+    {
+        foreach (['charge.refund.updated', 'refund.updated'] as $type) {
+            foreach (['succeeded', 'pending', 'canceled', 'requires_action', 'failed'] as $statut) {
+                yield $type.' '.$statut => [$type, $statut];
+            }
+        }
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('misesAJourDeRemboursement')]
+    public function uneMiseAJourDeRemboursementRepond202QuelQueSoitLeStatutSansRienChanger(string $type, string $statut): void
+    {
+        $client = $this->client();
+        $commande = $this->commande();
+
+        $this->poster($client, $this->evenementDeRemboursement($commande->getId()->toRfc4122(), $type, $statut));
+
+        self::assertResponseStatusCodeSame(202);
+        self::assertSame('pending_payment', $this->statut($commande));
+        self::assertSame([], DoublureStripeApi::$remboursements);
+        self::assertSame([], DoublureStripeApi::$lectures);
+    }
+
+    #[Test]
     public function uneSessionExpireeRepond202EtLaCommandeResteEnAttente(): void
     {
         $client = $this->client();

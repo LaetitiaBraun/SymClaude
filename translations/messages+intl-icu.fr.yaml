@@ -18,6 +18,7 @@ navigation:
 
 demo:
   bandeau: "Site de démonstration : aucun paiement réel, aucune livraison."
+  bandeau_stripe: "Site de démonstration : paiement en mode test Stripe, aucun argent réel (carte de test 4242 4242 4242 4242), aucune livraison."
   quota_depasse: "Site de démonstration : {quota, plural, one {# exemplaire} other {# exemplaires}} au plus par période de 24 heures."
   limite_atteinte: "Trop de requêtes : limite de la démonstration atteinte. Réessayez plus tard."
 

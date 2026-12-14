@@ -2,7 +2,7 @@
 
 [Retour à l'accueil](../../README.md)
 
-Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) , `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14) `Version20261211103448.php` (`category.forme` et `category.slug`, étape 15) et `Version20261213091552.php` (expédition, remboursement et annulation de `customer_order`, étape 16), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
+Ce document décrit le modèle de données de l'étape 4 de `PLAN.md` (conçu par `architecte` le 2026-12-02). Il est **implémenté** : entités dans `src/Entity/`, migrations `migrations/Version20261202093723.php` (modèle), `Version20261202105655.php` (authentification) `Version20261207091341.php` (`customer_order.paid_at`, étape 13) , `Version20261210095330.php` (traductions et `customer_order.locale`, étape 14) `Version20261211103448.php` (`category.forme` et `category.slug`, étape 15) et `Version20261213091552.php` (expédition, remboursement et annulation de `customer_order`, étape 16), `Version20261214095940.php` (`customer_order.payment_gateway` et `payment_reference`, étape 17), `doctrine:schema:validate` OK à l'origine (2026-12-02). Toute évolution passe par une nouvelle migration et la mise à jour de ce document.
 
 Décisions associées (ADR) :
 
@@ -15,6 +15,7 @@ Décisions associées (ADR) :
 - [0010 — Internationalisation : anglais et japonais](decisions/0010-internationalisation.md) (colonnes de traduction et `customer_order.locale`, migration `Version20261210095330`)
 - [0011 — Pianos droits et filtre par catégorie](decisions/0011-pianos-droits-et-filtre-par-categorie.md) (`category.forme` et `category.slug`, migration `Version20261211103448`)
 - [0012 — Expédition simulée, remboursement et emails à la cliente](decisions/0012-expedition-simulee-et-remboursement.md) (sept colonnes nullables de `customer_order`, migration `Version20261213091552`)
+- [0013 — Passerelle Stripe en mode test](decisions/0013-passerelle-stripe-mode-test.md) (deux colonnes nullables de `customer_order`, migration `Version20261214095940`)
 
 ## 1. Conventions transverses
 
@@ -115,11 +116,13 @@ Commande. Créée uniquement par le code métier (étape 9), jamais par le back-
 | `carrier` | `carrier` | `Transporteur` (`enumType`) | `VARCHAR(32)` | **oui** | Transporteur fictif (`App\Enum\Transporteur`, valeur `pianissimo`, « Transports Pianissimo »). Posé avec `shippedAt`. |
 | `trackingNumber` | `tracking_number` | `string` | `VARCHAR(20)` | **oui** | Numéro de suivi `PN-XXXX-XXXX-XXXX` (`App\Expedition\NumeroSuiviAleatoire`, 12 caractères de Crockford, tirage aléatoire). **Index unique** `UNIQ_CUSTOMER_ORDER_TRACKING` : plusieurs `NULL` sont admis. |
 | `refundedAt` | `refunded_at` | `DATETIME_IMMUTABLE` | `DATETIME` | **oui** | Date du remboursement, posée une seule fois par `setMarking(Refunded)`. |
-| `refundReference` | `refund_reference` | `string` | `VARCHAR(64)` | **oui** | Référence renvoyée par `PaymentGatewayInterface::refund()` (passerelle simulée : `SIMU-RB-<uuid de la commande>`). Aucune référence de paiement sur `Order` pour l'instant. |
+| `refundReference` | `refund_reference` | `string` | `VARCHAR(64)` | **oui** | Référence renvoyée par `PaymentGatewayInterface::refund()` (passerelle simulée : `SIMU-RB-<uuid de la commande>`). La référence du paiement encaissé est `payment_reference` (§ 2.4, étape 17). |
 | `cancelledAt` | `cancelled_at` | `DATETIME_IMMUTABLE` | `DATETIME` | **oui** | Date de l'annulation, posée par `setMarking(Cancelled)`. |
 | `cancellationReason` | `cancellation_reason` | `MotifAnnulation` (`enumType`) | `VARCHAR(32)` | **oui** | Motif de l'annulation : `cliente`, `administration`, `rupture_de_stock` ou `expiration`. Obligatoire pour toute annulation (`\LogicException` sinon). |
+| `paymentGateway` | `payment_gateway` | `Passerelle` (`enumType`) | `VARCHAR(16)` | **oui** | Passerelle qui a encaissé : `fake` ou `stripe` (`App\Payment\Passerelle`). Posée une seule fois par `setMarking(Paid)` depuis le contexte de paiement (ADR 0013 § 6). Nulle pour les commandes payées avant l'étape 17 et les commandes de démo, considérées comme simulées. Migration `Version20261214095940` (étape 17). |
+| `paymentReference` | `payment_reference` | `string` | `VARCHAR(255)` | **oui** | Référence du paiement : identifiant du PaymentIntent Stripe (`pi_…`) ou `SIMU-PAY-<uuid de la commande>` en simulation. Posée avec `paymentGateway`. **Index unique** `UNIQ_CUSTOMER_ORDER_PAYMENT_REFERENCE`. |
 
-Volontairement absent : adresse de livraison (ADR 0012 § 1 : aucune adresse dans cette démo), numéro de commande lisible, frais de port, taxes détaillées, remboursement partiel (le remboursement est toujours total). La date de paiement `paidAt` existe depuis l'étape 13 (quota de la démo) ; les dates d'expédition, de remboursement et d'annulation depuis l'étape 16.
+Volontairement absent : adresse de livraison (ADR 0012 § 1 : aucune adresse dans cette démo), numéro de commande lisible, frais de port, taxes détaillées, remboursement partiel (le remboursement est toujours total). La date de paiement `paidAt` existe depuis l'étape 13 (quota de la démo) ; les dates d'expédition, de remboursement et d'annulation depuis l'étape 16 ; la passerelle et la référence de paiement depuis l'étape 17.
 
 ### 2.5 `OrderItem` — table `order_item`
 
@@ -196,6 +199,7 @@ Les relations inverses non listées (`Category.products`, `User.orders`) ne sont
 | `category` | `UNIQ_CATEGORY_SLUG` | `slug` | unique | Adresse stable du filtre du catalogue (étape 15) |
 | `customer_order` | `IDX_CUSTOMER_ORDER_STATUS` | `status` | index | Filtres du back-office et traitements par état ; sert aussi aux commandes d'expiration (`app:commandes:expirer`) |
 | `customer_order` | `UNIQ_CUSTOMER_ORDER_TRACKING` | `tracking_number` | unique | Numéro de suivi unique (étape 16) ; plusieurs `NULL` admis |
+| `customer_order` | `UNIQ_CUSTOMER_ORDER_PAYMENT_REFERENCE` | `payment_reference` | unique | Une référence de paiement ne sert qu'à une commande (étape 17) ; plusieurs `NULL` admis |
 | `order_item` | `UNIQ_ORDER_ITEM_ORDER_PRODUCT` | `order_id`, `product_id` | unique | Un produit par ligne et par commande |
 | toutes | index de clé étrangère | `category_id`, `user_id`, `order_id`, `product_id` | index | Créés automatiquement |
 

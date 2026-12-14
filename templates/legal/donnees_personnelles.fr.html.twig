@@ -53,9 +53,19 @@
         </table>
         <p>
             Aucune donnée n'est exigée au-delà de l'adresse email et du mot de passe : le site ne demande ni nom, ni
-            adresse postale, ni numéro de téléphone, ni coordonnées bancaires (le paiement est simulé).
+            adresse postale, ni numéro de téléphone, ni coordonnées bancaires (le paiement est simulé{% if usage_stripe.estConcerne %} ou, lorsque le paiement passe ou est passé par Stripe, saisi chez Stripe en mode test : voir « Destinataires et sous-traitants »{% endif %}).
             Aucune décision automatisée ni profilage ne sont réalisés.
         </p>
+
+        {% if usage_stripe.estConcerne %}
+        <p>
+            Les ajouts de cette section valent lorsque le paiement passe ou est passé par Stripe (mode test) : pour chaque commande payée,
+            le site conserve en plus l'identifiant du paiement chez Stripe (<code>payment_reference</code>, de la forme
+            <code>pi_…</code>), l'identifiant du remboursement le cas échéant (<code>re_…</code>) et le nom de la passerelle
+            utilisée. Ce sont des identifiants pseudonymes : ils sont rattachés à votre compte par la commande, et Stripe peut
+            les relier aux données que vous avez saisies chez lui.
+        </p>
+        {% endif %}
 
         <h2>Durées de conservation</h2>
         <ul>
@@ -67,6 +77,9 @@
             <li><strong>Demande de réinitialisation du mot de passe :</strong> lien valable 1 heure, enregistré sous forme d'empreinte, supprimé après utilisation.</li>
             <li><strong>Compteurs de limitation :</strong> uniquement pendant leur fenêtre de calcul, de 1 minute à 1 heure selon la limite (15 minutes pour les tentatives de connexion).</li>
             <li><strong>Journaux techniques :</strong> conservés par le moteur de conteneurs du serveur dans des fichiers tournants (au plus 5 fichiers de 10 Mo par service), donc écrasés au fil de l'activité du site.</li>
+            {% if usage_stripe.estConcerne %}
+            <li><strong>Identifiants Stripe :</strong> l'identifiant du paiement (<code>pi_…</code>) et celui du remboursement (<code>re_…</code>) sont conservés avec la commande, donc aussi longtemps que votre compte. Les identifiants du paiement (<code>pi_…</code>), de l'événement (<code>evt_…</code>) et du remboursement (<code>re_…</code>) apparaissent aussi dans les journaux techniques du site, avec l'identifiant de la commande mais sans les montants, et jamais votre adresse email, votre nom ou des données de carte ; ils sont conservés dans les mêmes conditions que les autres journaux. Les montants figurent seulement dans les messages de webhook en attente ou en échec, purgés au bout de 30 jours. Stripe conserve de son côté les données qu'il traite selon sa propre politique.</li>
+            {% endif %}
             <li><strong>Sauvegardes :</strong> la base de données (qui contient les comptes et les commandes) est sauvegardée chaque nuit ; les copies locales sont gardées 7 jours, et la copie chiffrée envoyée hors du serveur conserve 7 sauvegardes quotidiennes et 4 hebdomadaires. Une donnée effacée de la base disparaît donc des sauvegardes au plus tard après cette période.</li>
         </ul>
 
@@ -82,6 +95,19 @@
                 {% endif %} ;
             </li>
             <li><strong>un fournisseur d'envoi d'emails</strong>, qui transmet les emails du site (confirmation d'adresse, mot de passe oublié, confirmation de commande de démonstration) : il reçoit votre adresse email et le contenu du message ; fournisseur non encore choisi ;</li>
+            {% if usage_stripe.estConcerne %}
+            <li>
+                <strong>Stripe Payments Europe Limited</strong> (Irlande), prestataire de paiement, lorsque vous payez ou avez payé par Stripe
+                (<strong>mode test</strong> : aucun argent réel ne circule et seules des cartes de test sont acceptées).
+                Le site lui transmet l'identifiant de la commande, le montant, la devise, la langue de la page et les lignes du
+                panier (nom du piano, prix, quantité) ; <strong>il ne lui transmet ni votre adresse email ni votre nom</strong>.
+                Sur la page de paiement hébergée par Stripe, c'est Stripe qui vous demande votre adresse email et les données de
+                carte, et qui en est responsable de traitement pour ses propres finalités : elles ne passent jamais par ce site.
+                Stripe peut transférer des données hors de l'Union européenne, notamment vers les États-Unis, avec les garanties
+                prévues par sa documentation. Voir la
+                <a href="https://stripe.com/fr-be/privacy" rel="noopener noreferrer">politique de confidentialité de Stripe</a> ;
+            </li>
+            {% endif %}
             <li><strong>un service de stockage chiffré hors du serveur</strong> pour les sauvegardes : les sauvegardes y sont chiffrées avant l'envoi ; prestataire non encore choisi.</li>
         </ul>
         <p>
