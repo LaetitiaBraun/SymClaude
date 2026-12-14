@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Limites de la démonstration publique (ADR 0009 § 8) : le paiement simulé décrémente le vrai stock,
- * donc la validation d'une commande et les actions de paiement sont bornées par compte (UUID de
+ * donc la validation d'une commande, le démarrage du paiement et les actions de paiement sont bornées par compte (UUID de
  * l'utilisateur, jamais l'IP). Réponse 429 avec `Retry-After`, comme les autres limiteurs.
  *
  * Posé sur `kernel.controller` (après le pare-feu, avant la résolution des arguments) pour que les
@@ -33,6 +33,9 @@ final class LimitesDeDemoSubscriber
         #[Autowire(service: 'limiter.paiement_simule')]
         #[Target('paiement_simule')]
         private readonly RateLimiterFactoryInterface $paiementSimuleLimiter,
+        #[Autowire(service: 'limiter.paiement_demarrage')]
+        #[Target('paiement_demarrage')]
+        private readonly RateLimiterFactoryInterface $paiementDemarrageLimiter,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -46,6 +49,7 @@ final class LimitesDeDemoSubscriber
 
         $limiteur = match ($event->getRequest()->attributes->get('_route')) {
             'app_commande_valider' => $this->commandeValidationLimiter,
+            'app_commande_payer' => $this->paiementDemarrageLimiter,
             'app_paiement_succes', 'app_paiement_echec', 'app_paiement_abandon' => $this->paiementSimuleLimiter,
             default => null,
         };

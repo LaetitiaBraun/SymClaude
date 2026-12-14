@@ -3,7 +3,7 @@
 [Retour à l'accueil](../../../README.md)
 
 - **Date :** 2026-12-04
-- **Statut :** acceptée le 2026-12-04 par l'utilisatrice, avec toutes les recommandations du § 12 (réponses au § 13) ; amendée le 2026-12-07 après implémentation (§ 14)
+- **Statut :** acceptée le 2026-12-04 par l'utilisatrice, avec toutes les recommandations du § 12 (réponses au § 13) ; amendée le 2026-12-07 après implémentation (§ 14) et le 2026-12-14 (amendement 11 : `PAYMENT_GATEWAY` lu depuis `deploiement.env`, ADR 0013)
 - **Auteur :** agent `architecte`
 - **Liens :** ADR 0006 (workflow, décrément atomique), 0007 (back-office), 0008 (CSP, HSTS, `Permissions-Policy`, COOP) ; `PLAN.md` étape 13 ; audits de sécurité des étapes 7, 10, 11 et 12 (reports H1, H2, M4, B2, B3, B6, M2 de la CI) ; `docs/devops/docker-setup.md`, `docs/devops/github-actions.md`
 
@@ -319,7 +319,7 @@ Conformes au § 8 et aux réponses du § 13, précisées par l'implémentation :
 
 ### Amendement 8 — Durcissements issus de l'audit A8
 
-- **`APP_ENV=prod` et `APP_DEBUG=0` fixés dans `compose.prod.yaml`** (`environment`, qui l'emporte sur `env_file`), avec `PAYMENT_GATEWAY=fake`, `DEMO_BANDEAU=1`, `TRUSTED_PROXIES` vide : un `secrets.env` mal rempli ne peut pas faire passer la préproduction en dev ou en debug.
+- **`APP_ENV=prod` et `APP_DEBUG=0` fixés dans `compose.prod.yaml`** (`environment`, qui l'emporte sur `env_file`), avec `PAYMENT_GATEWAY=fake` *(voir amendement 11 : `${PAYMENT_GATEWAY:-fake}`)*, `DEMO_BANDEAU=1`, `TRUSTED_PROXIES` vide : un `secrets.env` mal rempli ne peut pas faire passer la préproduction en dev ou en debug.
 - **Point d'entrée `docker/php/entrypoint-prod.sh`** : outre `umask 0022`, il **refuse de démarrer** si `APP_ENV` ≠ `prod`, `APP_DEBUG` ≠ `0`, si `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN`, `DEFAULT_URI` ou `SYMFONY_TRUSTED_HOSTS` est vide, si `APP_SECRET` fait moins de 32 caractères, ou si une valeur de dev subsiste (`app_dev_password`, `mailer:1025`, `localhost`). Seule exception : `PROD_LOCAL=1`, posée uniquement par `compose.prod-local.yaml`, qui autorise `localhost` et Mailpit (le mot de passe de dev de la base reste refusé).
 - **`php` et `worker`** : `read_only: true` avec tmpfs `/tmp` et un **tmpfs dédié au cache de métadonnées de VichUploader** (`var/cache/prod/vich_uploader`, non réchauffé par `cache:warmup`) ; `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 256`. nginx et MariaDB : `cap_drop: [ALL]` puis seules les capacités nécessaires.
 - **Limites mémoire** : `php` 768 Mo, `worker` 256 Mo, `database` 640 Mo, `nginx` 128 Mo, soit **1,8 Go au total** ; FPM `pm.max_children = 8` (`docker/php/fpm/zz-prod.conf`).
@@ -341,3 +341,9 @@ Conformes au § 8 et aux réponses du § 13, précisées par l'implémentation :
 - **Page de mentions légales et d'information sur les données personnelles** : nom de l'éditrice **à demander à l'utilisatrice** (aucun nom ne doit être inventé) et hébergeur une fois le VPS choisi (§ 13, point 6).
 - **Premier passage des jobs CI sur GitHub** (`ci`, `image` sur `main`, `image-pr` sur pull request) et vérification que le paquet GHCR est public (le serveur le télécharge sans jeton).
 - **VPS et nom de domaine** : toute la partie B du § 10.
+
+### Amendement 11 — `PAYMENT_GATEWAY` lu depuis `deploiement.env` (2026-12-14, ADR 0013)
+
+- L'amendement 8 fixait `PAYMENT_GATEWAY=fake` dans `compose.prod.yaml`. Avec l'ADR 0013 (Stripe en mode test, acceptée le 2026-12-14), la valeur devient `PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}` : lue dans `deploiement.env` (non secret), **`fake` par défaut**. La préproduction reste donc en paiement simulé tant que l'utilisatrice n'a pas décidé d'activer Stripe (choix produit ouvert).
+- Passer à `stripe` exige `STRIPE_SECRET_KEY` (`rk_test_…` ou `sk_test_…`) et `STRIPE_WEBHOOK_SECRET` dans `secrets.env` : l'entrypoint de production refuse de démarrer si l'une est vide ou si la clé est une clé `live` (ADR 0013 § 9). `APP_ENV`, `APP_DEBUG`, `DEMO_BANDEAU` et `TRUSTED_PROXIES` restent fixés dans `compose.prod.yaml`.
+- Mise en œuvre au lot 4 de l'ADR 0013 (avec `secrets.env.exemple` et `vps-preprod.md`).

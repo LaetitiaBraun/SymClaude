@@ -66,11 +66,20 @@
 
     <p class="cart__subtotal">{{ 'commande.total'|trans }} <span class="price price--large">{{ order.totalInCents|prix }}</span></p>
 
-    {% if paymentUrl %}
+    {% if payable %}
         <section class="notice" aria-labelledby="paiement-titre">
             <h2 id="paiement-titre">{{ 'commande.detail.paiement'|trans }}</h2>
             <p>{{ 'commande.detail.attente_reglement'|trans }}</p>
-            <p><a class="button button--link" href="{{ paymentUrl }}">{{ 'commande.detail.payer'|trans }}</a></p>
+            {% if is_granted('IS_AUTHENTICATED_FULLY') %}
+                {# Un POST avec jeton à état : le paiement ne démarre jamais sur un simple affichage (ADR 0013 § 2). #}
+                <form method="post" action="{{ path('app_commande_payer', {id: order.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('commande_payer_' ~ order.id) }}">
+                    <button type="submit" class="button">{{ 'commande.detail.payer'|trans }}</button>
+                </form>
+            {% else %}
+                {# Reconnue par le seul cookie « se souvenir de moi » : le paiement exige une connexion complète. #}
+                <p><a href="{{ path('app_connexion', {_target_path: path('app_compte_commande', {id: order.id})}) }}">{{ 'commande.detail.payer_reconnexion'|trans }}</a></p>
+            {% endif %}
         </section>
     {% endif %}
 

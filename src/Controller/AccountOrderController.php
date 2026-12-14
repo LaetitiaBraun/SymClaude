@@ -7,7 +7,6 @@ namespace App\Controller;
 use App\Dto\HistoriqueCommandesQuery;
 use App\Entity\Order;
 use App\Entity\User;
-use App\Payment\PaymentGatewayInterface;
 use App\Repository\OrderRepository;
 use App\Security\Voter\OrderVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -30,7 +29,6 @@ final class AccountOrderController extends AbstractController
 
     public function __construct(
         private readonly OrderRepository $orders,
-        private readonly PaymentGatewayInterface $paymentGateway,
     ) {
     }
 
@@ -59,8 +57,8 @@ final class AccountOrderController extends AbstractController
     {
         return $this->render('account/commande.html.twig', [
             'order' => $order,
-            // Seulement si la commande est payable : le lien passe par la passerelle active.
-            'paymentUrl' => $this->isGranted(OrderVoter::PAY, $order) ? $this->paymentGateway->startPayment($order) : null,
+            // Le paiement démarre par un POST (CommandePaiementController) : aucun appel à la passerelle sur ce GET.
+            'payable' => $this->isGranted(OrderVoter::PAY, $order),
         ]);
     }
 }

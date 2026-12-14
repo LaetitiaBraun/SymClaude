@@ -20,6 +20,9 @@ parameters:
     env(COMMANDES_EXPIRATION_HEURES): '24'
     app.commandes.expiration_heures: '%env(int:COMMANDES_EXPIRATION_HEURES)%'
 
+    # Hôtes `https` vers lesquels la passerelle de paiement peut rediriger la cliente (ADR 0013 § 6, point B4).
+    app.paiement.hotes_autorises: ['checkout.stripe.com']
+
     # Éditrice du site (mentions légales et données personnelles). Information publique, non secrète.
     app.editrice.nom: 'Laetitia Braun'
     app.editrice.email: 'laetitia.pianiste@gmail.com'
@@ -40,6 +43,12 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Aucun appel réseau vers Stripe en test (ADR 0013 § 11) : doublure qui enregistre les appels.
+        App\Payment\Stripe\StripeApi:
+            class: App\Tests\Functional\Paiement\DoublureStripeApi
 
 when@prod:
     services:

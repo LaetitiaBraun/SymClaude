@@ -5,20 +5,16 @@ declare(strict_types=1);
 namespace App\Payment;
 
 use App\Entity\Order;
+use App\Exception\PaiementIndisponibleException;
 use App\Exception\RemboursementRefuseException;
 
 /**
  * Passerelle de paiement : les contrôleurs ne connaissent que ce contrat.
  *
- * Implémentation par défaut : {@see FakePaymentGateway} (simulation interne).
- * Extension prévue : une implémentation Stripe Test Mode, qui créerait la session de paiement
- * ici et appliquerait la transition `pay` depuis un webhook (composant Symfony Webhook),
- * en passant par `App\Workflow\OrderTransitioner` comme le fait la simulation.
- *
- * Choix de la passerelle : l'alias de ce contrat pointe aujourd'hui vers FakePaymentGateway
- * (autowiring, une seule implémentation). Une future passerelle prendra l'alias ; la variable
- * d'environnement `PAYMENT_GATEWAY` (`fake` par défaut) devra alors changer de valeur, ce qui
- * désactive les routes du paiement simulé (condition `passerelle_simulee`).
+ * Implémentations : {@see FakePaymentGateway} (simulation interne, par défaut) et
+ * {@see Stripe\StripePaymentGateway} (Stripe Checkout en mode test, ADR 0013). L'alias de ce contrat pointe vers
+ * {@see PasserelleDePaiement}, qui délègue à la passerelle active (`PAYMENT_GATEWAY`) pour démarrer un paiement et
+ * à celle qui a encaissé la commande pour la rembourser : les contrôleurs ne changent pas à la bascule.
  */
 interface PaymentGatewayInterface
 {
@@ -26,10 +22,14 @@ interface PaymentGatewayInterface
      * Démarre le paiement d'une commande « en attente de paiement ».
      *
      * L'URL renvoyée est utilisée telle quelle pour une redirection : elle doit être interne à
-     * l'application ou appartenir au domaine de la passerelle. Une passerelle externe devra
-     * valider l'hôte de l'URL contre une liste blanche avant de la renvoyer (redirection ouverte).
+     * l'application ou appartenir au domaine de la passerelle ; {@see PasserelleDePaiement} la valide contre une
+     * liste blanche d'hôtes (`app.paiement.hotes_autorises`) avant de la renvoyer (redirection ouverte, point B4).
+     *
+     * Appelée uniquement depuis une action POST : avec une passerelle externe, chaque appel crée une session de paiement.
      *
      * @return string URL vers laquelle rediriger la cliente (page de paiement)
+     *
+     * @throws PaiementIndisponibleException si la passerelle ne peut pas démarrer le paiement
      */
     public function startPayment(Order $order): string;
 
