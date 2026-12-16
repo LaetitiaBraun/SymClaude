@@ -260,7 +260,7 @@ paiement:
 formulaire:
   email: "Email address"
   mot_de_passe: "Password"
-  mot_de_passe_aide: "At least 12 characters."
+  mot_de_passe_aide: "At least 12 characters. The easiest way: a phrase of several words."
   mot_de_passe_confirmation: "Confirm password"
   nouveau_mot_de_passe: "New password"
   nouveau_mot_de_passe_confirmation: "Confirm new password"

@@ -9,7 +9,7 @@ email:
 mot_de_passe:
   obligatoire: "Veuillez saisir un mot de passe."
   trop_court: "Le mot de passe doit contenir au moins {limit} caractères."
-  trop_faible: "Ce mot de passe est trop faible : mélangez majuscules, minuscules, chiffres et symboles."
+  trop_faible: "Ce mot de passe est trop facile à deviner : allongez-le, par exemple avec une phrase de plusieurs mots."
   compromis: "Ce mot de passe figure dans une fuite de données connue : choisissez-en un autre."
   different: "Les deux mots de passe ne correspondent pas."
 

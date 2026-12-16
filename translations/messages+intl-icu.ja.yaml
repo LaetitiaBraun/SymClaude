@@ -260,7 +260,7 @@ paiement:
 formulaire:
   email: "メールアドレス"
   mot_de_passe: "パスワード"
-  mot_de_passe_aide: "12文字以上で入力してください。"
+  mot_de_passe_aide: "12文字以上で入力してください。複数の単語を並べたフレーズにすると簡単です。"
   mot_de_passe_confirmation: "パスワード（確認）"
   nouveau_mot_de_passe: "新しいパスワード"
   nouveau_mot_de_passe_confirmation: "新しいパスワード（確認）"

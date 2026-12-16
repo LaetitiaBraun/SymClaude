@@ -31,7 +31,7 @@
 {% block form_help -%}
     {%- if help is not empty -%}
         <p id="{{ id }}_help" class="field__help">
-            {{- help -}}
+            {{- translation_domain is same as(false) ? help : help|trans(help_translation_parameters, translation_domain) -}}
         </p>
     {%- endif -%}
 {%- endblock form_help %}
