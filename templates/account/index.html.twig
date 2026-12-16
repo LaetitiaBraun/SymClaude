@@ -25,6 +25,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('renvoyer_verification') }}">
                 <button type="submit" class="button">{{ 'compte.renvoyer_email'|trans }}</button>
             </form>
+            {% include '_boite_emails_dev.html.twig' %}
         {% endif %}
     </section>
 

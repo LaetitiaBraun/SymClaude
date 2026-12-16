@@ -9,6 +9,16 @@ twig:
         editrice_email: '%app.editrice.email%'
         hebergeur_nom: '%app.hebergeur.nom%'
         hebergeur_adresse: '%app.hebergeur.adresse%'
+        # Adresse de la boîte Mailpit : vide partout, sauf en dev (ci-dessous). Vide = aucun lien affiché.
+        boite_emails_dev: ''
+
+when@dev:
+    parameters:
+        # À surcharger dans .env.local si MAILPIT_UI_PORT change.
+        env(MAILPIT_URL): 'http://localhost:8025'
+    twig:
+        globals:
+            boite_emails_dev: '%env(MAILPIT_URL)%'
 
 when@test:
     twig:

@@ -1,0 +1,8 @@
+{# Développement seulement : les emails n'arrivent pas dans une vraie boîte mais dans Mailpit.
+   La variable est vide hors de l'environnement dev (config/packages/twig.yaml) : rien n'est alors affiché. #}
+{% if boite_emails_dev %}
+    <p class="notice" data-boite-emails-dev>
+        {{ 'developpement.boite_emails'|trans }}
+        <a href="{{ boite_emails_dev }}" target="_blank" rel="noopener">{{ 'developpement.ouvrir_boite_emails'|trans }}</a>
+    </p>
+{% endif %}

@@ -16,7 +16,7 @@ Le projet Compose s'appelle `ecommerce-sandbox` (clé `name:` de `compose.yaml`)
 | `php` | build local, cible `dev` du `Dockerfile` (base `php:8.5-fpm`, digest épinglé) | php-fpm (écoute sur `php:9000` dans le réseau Docker). Exécute Symfony, Composer, la console et PHPUnit | pas de port publié |
 | `database` | `mariadb:11.4` (digest épinglé) | MariaDB, volume `database_data` | `127.0.0.1:3316` |
 | `phpmyadmin` | `phpmyadmin:5` (digest épinglé) | Interface web de la base | `http://localhost:8080` |
-| `mailer` | `axllent/mailpit:v1.34.1` (digest épinglé) | Capture des emails (SMTP interne) et interface web | `http://localhost:8025` |
+| `mailer` | `axllent/mailpit:v1.35.0` (digest épinglé) | Capture des emails (SMTP interne) et interface web, volume `mailpit_data` | `http://localhost:8025` |
 | `stripe-cli` (profil `stripe`) | `stripe/stripe-cli:v1.56.3` (digest épinglé) | Relais des événements Stripe (mode test) vers `/webhook/stripe`, voir § 8 | aucun port |
 
 **Séparation Nginx / PHP-FPM :** Nginx ne contient pas de PHP. Il transmet les requêtes du front contrôleur `index.php` au service `php` via FastCGI (`fastcgi_pass php:9000`). Le code du projet est monté dans les deux conteneurs : `nginx` en lecture seule (`./:/var/www/html:ro`), `php` en lecture-écriture (`./:/var/www/html`).
@@ -153,7 +153,9 @@ Les images de production ont leur propre configuration (`docker/php/conf.d/prod.
 
 `database_data` persiste les données MariaDB (`/var/lib/mysql`). Le volume est préfixé par le nom du projet (`ecommerce-sandbox_database_data`).
 
-> **Attention :** `docker compose down -v` supprime le volume `database_data` et **efface toute la base** (migrations et fixtures sont à rejouer). Utiliser `docker compose stop` ou `docker compose down` (sans `-v`).
+`mailpit_data` conserve les emails reçus par Mailpit (`/data/mailpit.db`, variable `MP_DATABASE`) quand le conteneur redémarre ou est recréé. En dev, la page de connexion et « Mon compte » (adresse non confirmée) affichent un lien vers Mailpit ; si `MAILPIT_UI_PORT` change, renseigner aussi `MAILPIT_URL` dans `.env.local`.
+
+> **Attention :** `docker compose down -v` supprime les volumes `database_data` et `mailpit_data` et **efface toute la base** (migrations et fixtures sont à rejouer). Utiliser `docker compose stop` ou `docker compose down` (sans `-v`).
 
 ### Base de données de test
 
@@ -404,7 +406,7 @@ docker compose --profile stripe stop stripe-cli
 
 ## Références
 
-- `compose.yaml` : services de développement, ports, variables, volume `database_data`.
+- `compose.yaml` : services de développement, ports, variables, volumes `database_data` et `mailpit_data`.
 - `Dockerfile` (racine) : étapes `dev`, `prod`, `nginx-prod`.
 - `docker/php/conf.d/dev.ini`, `docker/nginx/default.conf`, `docker/mariadb/init/`.
 - [vps-preprod.md](vps-preprod.md) : préproduction, `compose.prod.yaml`, scripts d'exploitation.

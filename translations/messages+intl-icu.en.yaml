@@ -282,6 +282,10 @@ inscription:
     lien_invalide: "This confirmation link is invalid. Log in to request a new one from “My account”."
     confirmee: "Your email address is confirmed. You can now place orders."
 
+developpement:
+  boite_emails: "Development site: emails are not delivered to your real inbox, but to Mailpit."
+  ouvrir_boite_emails: "Open Mailpit"
+
 connexion:
   titre_onglet: "Log in — Maison Clavier"
   titre: "Log in"

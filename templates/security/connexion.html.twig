@@ -10,6 +10,8 @@
             <div class="flash flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
         {% endif %}
 
+        {% include '_boite_emails_dev.html.twig' %}
+
         <form class="form" method="post" action="{{ path('app_connexion') }}">
             <div class="field">
                 <label for="connexion_email">{{ 'connexion.email'|trans }}</label>

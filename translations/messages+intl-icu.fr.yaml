@@ -283,6 +283,10 @@ inscription:
     lien_invalide: "Ce lien de confirmation est invalide. Connectez-vous pour en demander un nouveau depuis « Mon compte »."
     confirmee: "Votre adresse email est confirmée. Vous pouvez désormais commander."
 
+developpement:
+  boite_emails: "Site en développement : les emails n’arrivent pas dans votre vraie boîte, mais dans Mailpit."
+  ouvrir_boite_emails: "Ouvrir Mailpit"
+
 connexion:
   titre_onglet: "Connexion — Maison Clavier"
   titre: "Connexion"

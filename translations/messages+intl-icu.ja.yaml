@@ -282,6 +282,10 @@ inscription:
     lien_invalide: "この確認リンクは無効です。ログインして、「マイアカウント」から新しいリンクをご請求ください。"
     confirmee: "メールアドレスを確認しました。ご注文いただけます。"
 
+developpement:
+  boite_emails: "開発環境のため、メールは実際の受信箱ではなくMailpitに届きます。"
+  ouvrir_boite_emails: "Mailpitを開く"
+
 connexion:
   titre_onglet: "ログイン — Maison Clavier"
   titre: "ログイン"

@@ -74,6 +74,11 @@ services:
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     # Le SMTP (1025) n'est joignable que depuis le réseau Docker (mailer:1025).
+    environment:
+      # Sans base sur disque, les emails reçus disparaissent dès que le conteneur redémarre.
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
 
   # Stripe CLI (ADR 0013 § 10) : relaie les événements Stripe (mode test) vers /webhook/stripe, sans exposer le poste.
   # Profil « stripe » : ne démarre JAMAIS avec un simple « docker compose up » (et n'est pas lancé par la CI).
@@ -115,4 +120,5 @@ services:
     cap_drop: [ALL]
 
 volumes:
+  mailpit_data:
   database_data:
