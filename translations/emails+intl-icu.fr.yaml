@@ -84,3 +84,17 @@ commande_annulee:
   aucun_debit: "Aucun montant n'a été débité."
   voir: "Voir ma commande"
   consulter: "Consulter votre commande : {url}"
+
+contact:
+  objet: "Maison Clavier — contact : {sujet}"
+  titre: "Message reçu par le formulaire de contact"
+  nom: "Nom :"
+  adresse: "Adresse email :"
+  sujet: "Sujet :"
+  langue: "Langue de la page :"
+  langues:
+    fr: "français"
+    en: "anglais"
+    ja: "japonais"
+  repondre: "Pour répondre, utilisez la fonction « Répondre » de votre messagerie : la réponse part à l'adresse de la visiteuse. Aucun accusé de réception n'a été envoyé."
+  non_verifiee: "Cette adresse est déclarée par l'expéditrice et n'a pas été vérifiée : demandez-lui une confirmation avant toute action sur un compte."

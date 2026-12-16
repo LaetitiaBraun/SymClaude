@@ -238,6 +238,29 @@ final class InscriptionTest extends WebTestCase
         self::assertSelectorTextContains('.flash--error', 'Requête invalide');
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function adressesRefuseesParLaNormeProvider(): iterable
+    {
+        yield 'deux points consécutifs' => ['a..b@example.com'];
+        yield 'point initial' => ['.a@example.com'];
+        yield 'point avant l\'arobase' => ['a.@example.com'];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('adressesRefuseesParLaNormeProvider')]
+    public function uneAdresseContraireALaNormeEstRefuseeEn422SansCreerDeCompte(string $adresse): void
+    {
+        $client = static::createClient();
+
+        $this->soumettreInscription($client, $adresse, self::MOT_DE_PASSE_SOLIDE);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull($this->chercherUtilisateur($adresse));
+        self::assertEmailCount(0);
+    }
+
     private static function sessionAvecFlashes(KernelBrowser $client): FlashBagAwareSessionInterface
     {
         $session = $client->getRequest()->getSession();

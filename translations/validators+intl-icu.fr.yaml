@@ -12,3 +12,14 @@ mot_de_passe:
   trop_faible: "Ce mot de passe est trop faible : mélangez majuscules, minuscules, chiffres et symboles."
   compromis: "Ce mot de passe figure dans une fuite de données connue : choisissez-en un autre."
   different: "Les deux mots de passe ne correspondent pas."
+
+contact:
+  trop_long: "Ce champ ne doit pas dépasser {limit} caractères."
+  nom:
+    obligatoire: "Veuillez saisir votre nom."
+    invalide: "Votre nom ne doit contenir ni saut de ligne ni caractère de contrôle."
+  sujet:
+    obligatoire: "Veuillez choisir un sujet."
+  message:
+    obligatoire: "Veuillez saisir votre message."
+    trop_court: "Votre message doit contenir au moins {limit} caractères."

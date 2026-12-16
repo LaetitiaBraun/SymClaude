@@ -35,12 +35,17 @@
                     <td>Exécution de la fonctionnalité demandée (art. 6.1.b)</td>
                 </tr>
                 <tr>
+                    <td>Formulaire de contact : nom, adresse email, sujet choisi dans une liste, texte du message, et version linguistique de la page utilisée</td>
+                    <td>Vous répondre. Le message est transmis par email à l'éditrice ; il n'est pas conservé en base de données au-delà de son envoi (il transite par la file d'attente du site)</td>
+                    <td>Exécution de la demande que vous formulez (art. 6.1.b) ; intérêt légitime de répondre aux messages reçus (art. 6.1.f)</td>
+                </tr>
+                <tr>
                     <td>Journaux techniques du serveur web : adresse IP, date et heure, méthode et adresse de la page, code de réponse, taille, navigateur (user-agent), durée</td>
                     <td>Sécurité, détection des abus, résolution des pannes</td>
                     <td>Intérêt légitime (art. 6.1.f)</td>
                 </tr>
                 <tr>
-                    <td>Compteurs de limitation (tentatives de connexion, inscriptions, demandes de mot de passe oublié, renvois d'email, rapports de sécurité), associés à votre adresse IP ou à votre compte ; limites de la démonstration par compte (commandes, paiements simulés)</td>
+                    <td>Compteurs de limitation (tentatives de connexion, inscriptions, demandes de mot de passe oublié, renvois d'email, envois du formulaire de contact, rapports de sécurité), associés à votre adresse IP ou à votre compte ; limites de la démonstration par compte (commandes, paiements simulés)</td>
                     <td>Protéger le site contre les abus et les tentatives d'intrusion ; borner l'usage de la démonstration</td>
                     <td>Intérêt légitime (art. 6.1.f)</td>
                 </tr>
@@ -52,7 +57,7 @@
             </tbody>
         </table>
         <p>
-            Aucune donnée n'est exigée au-delà de l'adresse email et du mot de passe : le site ne demande ni nom, ni
+            Pour le compte et les commandes, aucune donnée n'est exigée au-delà de l'adresse email et du mot de passe : le site ne demande ni nom, ni
             adresse postale, ni numéro de téléphone, ni coordonnées bancaires (le paiement est simulé{% if usage_stripe.estConcerne %} ou, lorsque le paiement passe ou est passé par Stripe, saisi chez Stripe en mode test : voir « Destinataires et sous-traitants »{% endif %}).
             Aucune décision automatisée ni profilage ne sont réalisés.
         </p>
@@ -73,6 +78,7 @@
             <li><strong>Compte confirmé et commandes :</strong> conservés tant que le compte existe, c'est-à-dire tant que vous n'en demandez pas la suppression (voir « Vos droits »). Le site étant une démonstration, il peut aussi être remis à zéro à tout moment.</li>
             <li><strong>Commandes non payées :</strong> annulées automatiquement au bout de 24 heures (un email vous en informe).</li>
             <li><strong>Emails dont l'envoi a échoué :</strong> conservés au plus 30 jours (ils contiennent l'adresse du destinataire et le texte du message), puis supprimés automatiquement.</li>
+            <li><strong>Messages du formulaire de contact :</strong> non conservés en base de données au-delà de leur envoi : le message transite par la file d'attente du site, le temps de son envoi. Il est conservé dans la boîte email de l'éditrice le temps de traiter votre demande. Si son envoi échoue, il reste dans la file d'attente au plus 30 jours (voir ci-dessus), puis est supprimé automatiquement.</li>
             <li><strong>Lien de confirmation de l'adresse :</strong> lien signé, non enregistré en base, à durée de validité limitée.</li>
             <li><strong>Demande de réinitialisation du mot de passe :</strong> lien valable 1 heure, enregistré sous forme d'empreinte, supprimé après utilisation.</li>
             <li><strong>Compteurs de limitation :</strong> uniquement pendant leur fenêtre de calcul, de 1 minute à 1 heure selon la limite (15 minutes pour les tentatives de connexion).</li>
@@ -95,6 +101,7 @@
                 {% endif %} ;
             </li>
             <li><strong>un fournisseur d'envoi d'emails</strong>, qui transmet les emails du site (confirmation d'adresse, mot de passe oublié, confirmation de commande de démonstration) : il reçoit votre adresse email et le contenu du message ; fournisseur non encore choisi ;</li>
+            <li><strong>le fournisseur de la messagerie de l'éditrice</strong> (Gmail, service de Google), qui reçoit les messages du formulaire de contact, donc votre nom, votre adresse email et le texte de votre message. Google peut traiter ces données hors de l'Union européenne ; nous n'avons pas vérifié les garanties applicables à ce traitement : voir la politique de confidentialité de Google ;</li>
             {% if usage_stripe.estConcerne %}
             <li>
                 <strong>Stripe Payments Europe Limited</strong> (Irlande), prestataire de paiement, lorsque vous payez ou avez payé par Stripe

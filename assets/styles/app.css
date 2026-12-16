@@ -13,13 +13,16 @@
  * Typographie : Palatino (pile système) pour les titres, les prix et le nom de la maison ;
  * une linéale système pour le texte courant et l'interface.
  *
- * Signature : une fine bande de clavier sous l'en-tête. Le reste reste sobre.
+ * Signature : sous l'en-tête, un filet de laiton, une bande de feutre et un clavier ombré, comme sous le
+ * cylindre d'un piano. Titres en programme de concert (surtitre en petites capitales, portée de cinq filets),
+ * laque et reflets sur les images et les boutons, panneaux à double filet comme une gravure de partition,
+ * pied de page en laque noire. Le reste reste sobre.
  * Arrondis hiérarchisés : grands panneaux 20px, images et encadrés 14px, champs 10px, boutons en pilule.
  */
 :root {
     color-scheme: light dark;
 
-    --bg: light-dark(#f4f4f2, #0e0e10);
+    --bg: light-dark(#f5f3ee, #0e0e10);
     --surface: light-dark(#ffffff, #17171a);
     --surface-2: light-dark(#ecebe7, #222226);
     --text: light-dark(#16161a, #ece9e3);
@@ -29,6 +32,17 @@
     --accent: light-dark(#7a1f2b, #d4b26a);
     --accent-hover: light-dark(#5e1621, #e6c88a);
     --brass: light-dark(#9a7a3c, #d4b26a);
+    /* Laiton pour du texte : plus soutenu en mode clair, pour garder un contraste d'au moins 4,5:1. */
+    --brass-text: light-dark(#7a5e26, #d9bb78);
+    --brass-soft: light-dark(rgb(154 122 60 / .38), rgb(212 178 106 / .32));
+    /* Feutre rouge des marteaux et de la bande sous le cylindre. */
+    --felt: light-dark(#7a1f2b, #8a2232);
+
+    /* Laque noire (boutons, pied de page, joues du clavier) : la même dans les deux modes. */
+    --lacquer-top: #2a2a2f;
+    --lacquer-bottom: #0b0b0d;
+    --on-lacquer: #f1ece2;
+    --on-lacquer-muted: #a9a5ad;
 
     --ok-text: light-dark(#24573a, #a9d8b6);
     --ok-bg: light-dark(#e7f2ea, #16291e);
@@ -38,8 +52,9 @@
     --info-bg: light-dark(#e8edf5, #1a2231);
 
     /* Clavier de l'en-tête : touches un peu moins éclatantes en mode sombre. */
-    --key-white: light-dark(#ffffff, #d9d5cc);
-    --key-gap: light-dark(#d4d2cb, #8f8a80);
+    --key-white: light-dark(#fbf9f4, #dcd7cc);
+    --key-white-low: light-dark(#ebe6da, #bdb7aa);
+    --key-gap: light-dark(#cfcbc0, #8f8a80);
     --key-black: #111113;
 
     --radius-xl: 20px;
@@ -48,6 +63,9 @@
     --radius-pill: 999px;
 
     --shadow: light-dark(0 1px 2px rgb(22 22 26 / .04), 0 1px 2px rgb(0 0 0 / .4));
+    --shadow-deep: 0 1px 2px rgb(0 0 0 / .08), 0 22px 44px -26px light-dark(rgb(22 22 26 / .45), rgb(0 0 0 / .9));
+    /* Double filet : un liseré intérieur de laiton, à 6px du bord (panneaux, écrins). */
+    --double-filet: inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--brass-soft);
 
     --space-1: .25rem;
     --space-2: .5rem;
@@ -72,7 +90,9 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background:
+        radial-gradient(ellipse 80% 40rem at 50% 0, light-dark(rgb(255 255 255 / .7), rgb(212 178 106 / .045)), transparent 70%)
+        var(--bg);
     color: var(--text);
     font-family: var(--sans);
     font-size: 1rem;
@@ -114,7 +134,11 @@ img { max-width: 100%; height: auto; display: block; }
 /* ---------------------------------------------------------------
  * En-tête : nom de la maison, navigation, bande de clavier
  * ------------------------------------------------------------- */
-.site-header { background: var(--surface); }
+/* Le cylindre : laque claire ou noire, avec un reflet sur l'arête supérieure. */
+.site-header {
+    background: linear-gradient(180deg, light-dark(#ffffff, #1c1c20), light-dark(#f8f6f1, #111114));
+    box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .06));
+}
 
 .fallboard {
     display: flex;
@@ -131,11 +155,14 @@ img { max-width: 100%; height: auto; display: block; }
 .site-title {
     color: var(--text);
     font-family: var(--serif);
-    font-size: clamp(1.3rem, 3vw, 1.6rem);
+    font-size: clamp(1.35rem, 3vw, 1.7rem);
     font-variant: small-caps;
-    letter-spacing: .14em;
+    letter-spacing: .16em;
     text-decoration: none;
     line-height: 1.2;
+    /* Filet de laiton sous le nom, plus fin vers les bords. */
+    padding-bottom: .2rem;
+    background: linear-gradient(90deg, transparent, var(--brass) 20% 80%, transparent) 0 100% / 100% 1px no-repeat;
 }
 .site-title:hover { color: var(--text); }
 .site-title::first-letter { color: var(--brass); }
@@ -194,11 +221,15 @@ img { max-width: 100%; height: auto; display: block; }
 /*
  * Clavier : touches blanches en dégradé répété, touches noires en motif d'octave
  * (2 + 3 touches). Le motif commence sur un la, comme la première touche d'un piano de 88 touches.
+ * Au-dessus : un filet de laiton puis la bande de feutre rouge ; l'ombre du cylindre tombe sur les touches,
+ * et l'ivoire fonce légèrement vers le bas.
  */
 .keyboard {
     --w: clamp(.8rem, 1.6vw, 1.1rem);
-    height: clamp(1.1rem, 2.6vw, 1.6rem);
+    height: clamp(1.3rem, 2.8vw, 1.8rem);
     background:
+        linear-gradient(180deg, rgb(0 0 0 / .28), rgb(0 0 0 / .06) 30%, transparent 45%),
+        linear-gradient(90deg, transparent, rgb(255 255 255 / .08) 50%, transparent) 0 0 / 100% 55%,
         linear-gradient(90deg,
             transparent 0 10%, var(--key-black) 10% 18.571%,
             transparent 18.571% 24.286%, var(--key-black) 24.286% 32.857%,
@@ -206,10 +237,12 @@ img { max-width: 100%; height: auto; display: block; }
             transparent 61.429% 67.143%, var(--key-black) 67.143% 75.714%,
             transparent 75.714% 81.429%, var(--key-black) 81.429% 90%,
             transparent 90%) calc(var(--w) * -5) 0 / calc(var(--w) * 7) 60% repeat-x,
-        repeating-linear-gradient(90deg, var(--key-white) 0 calc(var(--w) - 1px), var(--key-gap) calc(var(--w) - 1px) var(--w));
+        repeating-linear-gradient(90deg, transparent 0 calc(var(--w) - 1px), var(--key-gap) calc(var(--w) - 1px) var(--w)),
+        linear-gradient(180deg, var(--key-white) 55%, var(--key-white-low));
     background-color: var(--key-white);
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    border-top: 4px solid var(--felt);
+    border-bottom: 1px solid var(--border-strong);
+    box-shadow: 0 -1px 0 var(--brass), 0 6px 14px -10px rgb(0 0 0 / .35);
 }
 
 /* ---------------------------------------------------------------
@@ -227,15 +260,65 @@ img { max-width: 100%; height: auto; display: block; }
 /* ---------------------------------------------------------------
  * Pied de page
  * ------------------------------------------------------------- */
+/* Le pied de page : la laque noire du couvercle, dans les deux modes, bordée d'un filet de laiton. */
 .site-footer {
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-    padding-block: var(--space-4);
-    font-size: .85rem;
+    background: linear-gradient(180deg, var(--lacquer-top), var(--lacquer-bottom));
+    box-shadow: inset 0 1px 0 var(--brass), inset 0 2px 0 rgb(255 255 255 / .05);
+    color: var(--on-lacquer-muted);
+    padding-block: var(--space-5) var(--space-4);
+    font-size: .95rem;
 }
 .site-footer p { margin: 0; }
-.site-footer .footer-note { margin-top: var(--space-1); }
-.footer-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+/* Présentation puis trois colonnes de liens ; les colonnes passent à la ligne quand la place manque. */
+.site-footer__colonnes {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-4);
+}
+.site-footer__maison { max-width: 24rem; line-height: 1.65; }
+.site-footer__maison .portee { margin: 0 0 var(--space-3); }
+.site-footer__maison p + p { margin-top: var(--space-2); }
+.site-footer__titre {
+    margin: 0 0 var(--space-3);
+    color: var(--on-lacquer);
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 400;
+    font-variant: small-caps;
+    letter-spacing: .12em;
+}
+/* Bas de page : mentions de la démonstration, sous un filet de laiton. */
+.site-footer__bas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-5);
+    padding-top: var(--space-3);
+    border-top: 1px solid rgb(212 178 106 / .28);
+    font-size: .85rem;
+}
+@media (max-width: 56rem) {
+    .site-footer__colonnes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .site-footer__maison { grid-column: 1 / -1; }
+}
+@media (max-width: 34rem) {
+    .site-footer__colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.site-footer .site-footer__marque {
+    margin-bottom: var(--space-2);
+    color: var(--on-lacquer);
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-variant: small-caps;
+    letter-spacing: .16em;
+}
+.site-footer__marque::first-letter { color: #d4b26a; }
+.site-footer .footer-note { flex-basis: 100%; }
+.site-footer a { color: #d4b26a; text-decoration: none; }
+.site-footer a:hover { color: #ecd49c; text-decoration: underline; text-underline-offset: .25em; }
+.footer-links { margin: 0; padding: 0; list-style: none; }
+.footer-links a { display: inline-block; padding-block: .3rem; }
 
 /* ---------------------------------------------------------------
  * Messages flash
@@ -253,14 +336,35 @@ img { max-width: 100%; height: auto; display: block; }
 /* ---------------------------------------------------------------
  * Catalogue : présenté comme un programme de concert
  * ------------------------------------------------------------- */
-.intro { max-width: 42rem; margin-bottom: var(--space-5); }
+.intro { max-width: 46rem; margin-bottom: var(--space-5); }
 .intro h1 {
-    font-size: clamp(2.6rem, 7vw, 4.5rem);
-    line-height: 1;
+    font-size: clamp(2.8rem, 7.5vw, 5.2rem);
+    line-height: .98;
     letter-spacing: -.02em;
     margin-bottom: var(--space-3);
 }
 .intro__lede { margin: 0; font-size: 1.15rem; color: var(--muted); max-width: 34em; }
+
+/* Surtitre en petites capitales espacées, en laiton : la ligne au-dessus du titre d'un programme. */
+.surtitre {
+    margin: 0 0 var(--space-2);
+    color: var(--brass-text);
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    font-variant: small-caps;
+    letter-spacing: .22em;
+}
+
+/* Portée : cinq filets de laiton qui s'effacent vers la droite (ornement, aria-hidden). */
+.portee {
+    width: min(14rem, 60%);
+    height: 17px;
+    margin: 0 0 var(--space-4);
+    background: repeating-linear-gradient(180deg, var(--brass) 0 1px, transparent 1px 4px);
+    mask-image: linear-gradient(90deg, #000 30%, transparent);
+    opacity: .7;
+}
+.portee--courte { width: 6rem; height: 13px; margin: var(--space-3) 0 0; background-size: 100% 3px; }
 
 .grid {
     list-style: none;
@@ -274,8 +378,32 @@ img { max-width: 100%; height: auto; display: block; }
 .card__link { display: block; color: inherit; text-decoration: none; height: 100%; border-radius: var(--radius-l); }
 .card__link:hover { color: inherit; }
 .card__link:focus-visible { outline-offset: 6px; border-radius: var(--radius-l); }
-.card__media { background: var(--surface-2); aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-l); }
-.card__media img { width: 100%; height: 100%; object-fit: cover; }
+/* Écrin de l'image : ombre portée, reflet de laque en diagonale, liseré de laiton au survol. */
+.card__media {
+    position: relative;
+    background: var(--surface-2);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-deep), 0 0 0 1px light-dark(rgb(22 22 26 / .06), rgb(255 255 255 / .05));
+    transition: transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s ease-out;
+}
+.card__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(155deg, rgb(255 255 255 / .1), transparent 38%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08);
+    pointer-events: none;
+}
+.card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.card__link:hover .card__media,
+.card__link:focus-visible .card__media {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-deep), 0 28px 50px -30px rgb(0 0 0 / .55), 0 0 0 1px var(--brass);
+}
+.card__link:hover .card__media img { transform: scale(1.03); }
 
 /* Nom et prix reliés par des points de conduite, comme une ligne de programme. */
 .card__body {
@@ -297,9 +425,10 @@ img { max-width: 100%; height: auto; display: block; }
 .card__title::after {
     content: "";
     flex: 1 0 1.5rem;
-    border-bottom: 1px dotted var(--border-strong);
+    border-bottom: 1px dotted var(--brass-soft);
     transform: translateY(-.3em);
 }
+.card .price { color: var(--brass-text); }
 .card__link:hover .card__title,
 .card__link:focus-visible .card__title { color: var(--accent); }
 .card__status { flex-basis: 100%; margin: var(--space-1) 0 0; }
@@ -311,7 +440,7 @@ img { max-width: 100%; height: auto; display: block; }
     font-variant-numeric: lining-nums tabular-nums;
     white-space: nowrap;
 }
-.price--large { font-size: 2rem; margin-block: var(--space-3); }
+.price--large { font-size: clamp(2.1rem, 4vw, 2.6rem); margin-block: var(--space-3); color: var(--brass-text); letter-spacing: -.01em; }
 
 /* Disponibilité : du texte, pas des pastilles */
 .badge { font-size: .9rem; }
@@ -348,17 +477,60 @@ img { max-width: 100%; height: auto; display: block; }
  * ------------------------------------------------------------- */
 .filtre-categories { margin: 0 0 var(--space-5); }
 .filtre-categories ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.filtre-categories a { display: inline-block; padding: .35rem 1rem; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); text-decoration: none; }
-.filtre-categories a:hover { border-color: var(--accent); color: var(--accent); }
-.filtre-categories a[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+/* Filtres : pilules fines en petites capitales ; la catégorie courante est laquée, liseré de laiton. */
+.filtre-categories a {
+    display: inline-block;
+    padding: .4rem 1.15rem;
+    border: 1px solid var(--brass-soft);
+    border-radius: 999px;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.02rem;
+    font-variant: small-caps;
+    letter-spacing: .08em;
+    text-decoration: none;
+    transition: border-color .2s, color .2s;
+}
+.filtre-categories a:hover { border-color: var(--brass); color: var(--brass-text); }
+.filtre-categories a[aria-current="page"] {
+    border-color: var(--brass);
+    background: linear-gradient(180deg, var(--lacquer-top), var(--lacquer-bottom));
+    color: var(--on-lacquer);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .1);
+    text-decoration: underline;
+    text-decoration-color: #d4b26a;
+    text-underline-offset: .3em;
+}
 .back-link { margin: 0 0 var(--space-4); font-size: .95rem; }
 /* minmax(0, …) : sans cela, une colonne ne descend pas sous la largeur du clavier jouable (défilant), et l'image s'élargit avec elle. */
 .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-.detail__media { border-radius: var(--radius-xl); overflow: hidden; background: var(--surface-2); }
+.detail__media {
+    position: relative;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: var(--surface-2);
+    box-shadow: var(--shadow-deep), 0 0 0 1px var(--brass-soft);
+}
+.detail__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(155deg, rgb(255 255 255 / .09), transparent 35%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08);
+    pointer-events: none;
+}
 .detail__media img, .detail__media .placeholder { width: 100%; }
-.detail__info h1 { margin-bottom: var(--space-1); }
-.detail__category { margin: 0; color: var(--muted); }
-.description { max-width: 34em; border-top: 1px solid var(--border); padding-top: var(--space-3); margin-top: var(--space-4); line-height: 1.7; }
+.detail__info h1 { margin-bottom: var(--space-2); font-size: clamp(2.2rem, 4.5vw, 3.2rem); line-height: 1.05; }
+.detail__category {
+    margin: 0;
+    color: var(--brass-text);
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-variant: small-caps;
+    letter-spacing: .14em;
+}
+.description { max-width: 34em; border-top: 1px solid var(--brass-soft); padding-top: var(--space-3); margin-top: var(--space-4); line-height: 1.75; }
 
 @media (min-width: 52rem) {
     .detail {
@@ -382,7 +554,7 @@ img { max-width: 100%; height: auto; display: block; }
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow);
+    box-shadow: var(--double-filet), var(--shadow-deep);
     padding: var(--space-5) var(--space-4);
 }
 .panel h1 { margin-top: 0; }
@@ -423,22 +595,28 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .form-links { margin-top: var(--space-4); color: var(--muted); font-size: .95rem; }
 
-/* Bouton principal : une pilule noire laquée (ivoire en mode sombre). */
+/* Bouton principal : une pilule de laque noire dans les deux modes, reflet en haut, anneau de laiton.
+   Au survol, le laiton s'avive et un halo doré apparaît ; à l'appui, la touche s'enfonce. */
 .button {
     justify-self: start;
-    padding: .75rem 1.6rem;
-    border: 1px solid var(--text);
+    padding: .8rem 1.75rem;
+    border: 1px solid var(--brass);
     border-radius: var(--radius-pill);
-    background: var(--text);
-    color: var(--surface);
+    background: linear-gradient(180deg, var(--lacquer-top), var(--lacquer-bottom));
+    color: var(--on-lacquer);
     font: inherit;
     font-weight: 500;
-    letter-spacing: .01em;
+    letter-spacing: .03em;
     cursor: pointer;
-    transition: background-color .15s ease-out, transform .06s ease-out;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 2px rgb(0 0 0 / .5), 0 6px 16px -10px rgb(0 0 0 / .6);
+    transition: border-color .2s ease-out, box-shadow .2s ease-out, color .2s ease-out, transform .06s ease-out;
 }
-.button:hover { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.button:active { transform: translateY(1px); }
+.button:hover {
+    border-color: #e2c27e;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 0 0 2px rgb(0 0 0 / .5), 0 0 0 3px rgb(212 178 106 / .22), 0 8px 20px -10px rgb(0 0 0 / .7);
+}
+.button:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgb(0 0 0 / .6); }
 
 /* Page « Mon compte » */
 .details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
@@ -474,7 +652,7 @@ img { max-width: 100%; height: auto; display: block; }
     cursor: not-allowed;
     opacity: .4;
 }
-.add-to-cart .button:disabled:hover { background: var(--text); border-color: var(--text); }
+.add-to-cart .button:disabled:hover { border-color: var(--brass); color: var(--on-lacquer); box-shadow: none; }
 .add-to-cart .button:disabled:active { transform: none; }
 .add-to-cart__note,
 .add-to-cart__error { margin: var(--space-2) 0 0; color: var(--danger-text); }
@@ -487,6 +665,11 @@ img { max-width: 100%; height: auto; display: block; }
  * Panier et commandes : les lignes sont posées sur un panneau arrondi
  * ------------------------------------------------------------- */
 .cart__empty { font-family: var(--serif); font-size: 1.35rem; }
+.cart-line__media,
+.order-line__media { box-shadow: 0 0 0 1px var(--brass-soft); }
+.cart-line__total,
+.order-line__total,
+.cart__subtotal .price { color: var(--brass-text); }
 .cart__lines,
 .order-list {
     list-style: none;
@@ -495,6 +678,7 @@ img { max-width: 100%; height: auto; display: block; }
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
+    box-shadow: var(--double-filet), var(--shadow-deep);
 }
 .cart-line {
     display: grid;
@@ -574,7 +758,7 @@ img { max-width: 100%; height: auto; display: block; }
     display: inline-block;
     text-decoration: none;
 }
-.button--link:hover { color: var(--surface); }
+.button--link:hover { color: #fff; }
 .cart__checkout { display: flex; justify-content: flex-end; margin: var(--space-3) 0 var(--space-2); }
 
 /* Commande : lignes figées (récapitulatif et détail) */
@@ -614,8 +798,10 @@ img { max-width: 100%; height: auto; display: block; }
     margin-block: var(--space-4);
     padding: var(--space-4);
     border: 1px solid var(--border);
+    border-left: 3px solid var(--brass);
     border-radius: var(--radius-l);
     background: var(--surface);
+    box-shadow: var(--shadow);
 }
 .notice h2 { margin: 0 0 var(--space-2); font-size: 1.3rem; }
 .notice p { margin: 0 0 var(--space-2); }
@@ -655,7 +841,7 @@ img { max-width: 100%; height: auto; display: block; }
     border: 1px solid var(--brass);
     border-radius: var(--radius-xl);
     background: var(--surface);
-    box-shadow: var(--shadow);
+    box-shadow: var(--double-filet), var(--shadow-deep);
 }
 @media (min-width: 40rem) {
     .gateway { padding-inline: var(--space-5); }
@@ -674,8 +860,11 @@ img { max-width: 100%; height: auto; display: block; }
 .gateway__actions form { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-    .button { transition: none; }
+    .button, .card__media, .card__media img, .filtre-categories a { transition: none; }
     .button:active { transform: none; }
+    .card__link:hover .card__media,
+    .card__link:focus-visible .card__media,
+    .card__link:hover .card__media img { transform: none; }
 }
 
 /* ---------------------------------------------------------------
@@ -686,10 +875,10 @@ img { max-width: 100%; height: auto; display: block; }
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
     background: var(--surface);
-    box-shadow: var(--shadow);
+    box-shadow: var(--double-filet), var(--shadow-deep);
 }
 .clavier__entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.clavier__titre { margin: 0; font-size: 1.15rem; }
+.clavier__titre { margin: 0; font-size: 1.3rem; font-variant: small-caps; letter-spacing: .08em; }
 .clavier__bascule {
     padding: .5rem 1.2rem;
     border: 1px solid var(--border-strong);
@@ -699,8 +888,13 @@ img { max-width: 100%; height: auto; display: block; }
     font: inherit;
     cursor: pointer;
 }
-.clavier__bascule:hover { border-color: var(--accent); color: var(--accent); }
-.clavier__bascule[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
+.clavier__bascule:hover { border-color: var(--brass); color: var(--brass-text); }
+.clavier__bascule[aria-pressed="true"] {
+    background: linear-gradient(180deg, var(--lacquer-top), var(--lacquer-bottom));
+    border-color: var(--brass);
+    color: var(--on-lacquer);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
+}
 .clavier__aide { margin: var(--space-3) 0; color: var(--muted); font-size: .9rem; line-height: 1.7; }
 .clavier__aide kbd {
     padding: .05rem .4rem;
@@ -714,15 +908,36 @@ img { max-width: 100%; height: auto; display: block; }
 
 /* 29 touches blanches : largeur minimale touchable, sinon défilement horizontal */
 .clavier__defilement { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--space-2); }
+/*
+ * Le clavier dans sa caisse : joues de laque noire à gauche et à droite (bordures : les touches noires,
+ * placées en pourcentage de la boîte de remplissage, n'en sont pas décalées), bande de feutre rouge au fond
+ * (::before, au-dessus des touches) et ombre du cylindre.
+ */
 .clavier__touches {
     --noire: 2.1%; /* ~60 % d'une blanche (1/29 de la largeur) */
+    --joue: 1.1rem;
     position: relative;
     display: flex;
-    min-width: calc(29 * 28px);
-    height: clamp(7rem, 22vw, 10rem);
-    border-radius: 0 0 var(--radius-l) var(--radius-l);
+    min-width: calc(29 * 28px + 2 * var(--joue));
+    height: clamp(7.5rem, 22vw, 10.5rem);
+    padding-top: 6px;
+    border: solid transparent;
+    border-width: 0 var(--joue);
+    border-image: linear-gradient(180deg, #34343a, var(--lacquer-bottom) 70%, #000) 1;
+    background: var(--lacquer-bottom);
+    box-shadow: 0 10px 22px -14px rgb(0 0 0 / .7);
     user-select: none;
     -webkit-user-select: none;
+}
+.clavier__touches::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 6px;
+    z-index: 3;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--felt) 80%, #000), var(--felt));
+    box-shadow: 0 3px 5px -1px rgb(0 0 0 / .45);
+    pointer-events: none;
 }
 .clavier__touche {
     display: flex;
@@ -739,8 +954,10 @@ img { max-width: 100%; height: auto; display: block; }
     flex: 1 1 0;
     min-width: 0;
     border: 1px solid var(--key-gap);
-    border-radius: 0 0 var(--radius-m) var(--radius-m);
-    background: var(--key-white);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(180deg, var(--key-white-low) 0, var(--key-white) 12%, var(--key-white) 82%, var(--key-white-low));
+    box-shadow: inset 0 -4px 0 light-dark(rgb(0 0 0 / .05), rgb(0 0 0 / .12)), inset 1px 0 0 rgb(255 255 255 / .5);
     color: var(--muted);
 }
 .clavier__touche--noire {
@@ -750,20 +967,31 @@ img { max-width: 100%; height: auto; display: block; }
     z-index: 1;
     width: var(--noire);
     height: 60%;
-    border: 1px solid var(--key-black);
-    border-radius: 0 0 var(--radius-m) var(--radius-m);
-    background: var(--key-black);
+    border: 1px solid #000;
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(180deg, #050506, #1d1d21 70%, #34343a 88%, #141417);
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / .1), inset -1px 0 0 rgb(255 255 255 / .05), 0 3px 4px rgb(0 0 0 / .45);
     color: #9d9aa3;
 }
 .clavier__touche:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
-.clavier__touche--blanche.is-active { background: light-dark(#e9d9b6, #b9a678); transform: translateY(1px); }
-.clavier__touche--noire.is-active { background: var(--accent); border-color: var(--accent); transform: translateY(1px); }
+.clavier__touche--blanche.is-active {
+    background: linear-gradient(180deg, light-dark(#d9c799, #a8955f), light-dark(#ecdcb6, #bba979));
+    box-shadow: inset 0 3px 6px rgb(0 0 0 / .2);
+    transform: translateY(1px);
+}
+.clavier__touche--noire.is-active {
+    background: linear-gradient(180deg, #3b0d14, var(--felt) 80%);
+    border-color: #000;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / .5);
+    transform: translateY(1px);
+}
 .clavier__lettre { font-size: .75rem; line-height: 1; pointer-events: none; }
 /* Touche noire : « ⇧ » au-dessus de la lettre (saut de ligne conservé), en petit */
 .clavier__touche--noire .clavier__lettre { font-size: .6rem; line-height: 1.15; white-space: pre-line; text-align: center; }
 .clavier__etat { display: flex; gap: var(--space-3); margin: var(--space-3) 0 0; color: var(--muted); font-size: .9rem; }
 .clavier__pedale { opacity: .35; }
-.clavier__pedale.is-active { opacity: 1; color: var(--accent); }
+.clavier__pedale.is-active { opacity: 1; color: var(--brass-text); }
 
 @media (prefers-reduced-motion: reduce) {
     .clavier__touche { transition: none; }
@@ -815,4 +1043,120 @@ img { max-width: 100%; height: auto; display: block; }
 :root:lang(ja) body {
     line-break: strict;
     word-break: auto-phrase;
+}
+
+/* Formulaire de contact : liste de sujets et zone de message, dans le style des champs de texte. */
+.field select,
+.field textarea {
+    width: 100%;
+    padding: .7rem var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+}
+.field textarea { min-height: 10rem; resize: vertical; line-height: 1.5; }
+.field select:focus-visible,
+.field textarea:focus-visible { border-color: var(--accent); outline-offset: 1px; border-radius: var(--radius-m); }
+.field select[aria-invalid="true"],
+.field textarea[aria-invalid="true"] { border-color: var(--danger-text); }
+
+/* Pot de miel anti-robots : retiré de l'affichage, de l'ordre de tabulation et des lecteurs d'écran. */
+.champ-piege { display: none; }
+
+/* ---------------------------------------------------------------
+ * Mouvement : discret et bref, jamais en boucle
+ *
+ * Trois gestes, pas plus : la page se lève doucement à l'arrivée (une seule fois), un reflet passe sur la laque
+ * au survol, un filet de laiton s'étire sous les liens. Tout déplacement est réservé aux personnes qui n'ont pas
+ * demandé à réduire les animations ; les effets de survol, aux appareils qui ont un pointeur.
+ * Les entrées animent `translate` (et non `transform`) pour ne pas gêner les survols, et gardent
+ * `backwards` : une fois jouées, elles ne laissent rien derrière elles.
+ * ------------------------------------------------------------- */
+.site-nav a, .nav-form__button, .theme-toggle, .qty-button, .clavier__bascule, .card__title,
+.order-list__link, .order-list__date, .site-footer a, .link-button,
+.field :is(input, select, textarea) {
+    transition: color .2s ease-out, border-color .2s ease-out, background-color .2s ease-out;
+}
+.card__title::after { transition: border-color .3s ease-out; }
+
+@media (hover: hover) {
+    .card__link:hover .card__title::after { border-bottom-color: var(--brass); }
+    .field :is(input, select, textarea):hover:not(:focus-visible, [aria-invalid="true"]) { border-color: var(--brass); }
+    /* Touche survolée, pas encore jouée : l'ivoire se réchauffe, le noir s'éclaircit. */
+    .clavier__touche--blanche:hover:not(.is-active) { background-color: rgb(212 178 106 / .18); background-blend-mode: multiply; }
+    .clavier__touche--noire:hover:not(.is-active) { border-color: var(--brass); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes lever { from { opacity: 0; translate: 0 14px; } }
+    @keyframes tracer { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    @keyframes descendre { from { opacity: 0; translate: 0 -8px; } }
+
+    /* Arrivée : titre, portée qui se trace, puis les cartes l'une après l'autre. */
+    .intro > *, .detail > *, .panel, .gateway, .filtre-categories { animation: lever .55s cubic-bezier(.2, .7, .2, 1) backwards; }
+    .intro > h1 { animation-delay: .05s; }
+    .intro > .intro__lede, .filtre-categories, .detail__info { animation-delay: .12s; }
+    .detail > .clavier { animation-delay: .2s; }
+    .intro > .portee, .detail__info .portee { animation: tracer .9s .2s cubic-bezier(.3, .6, .2, 1) backwards; }
+    .card { animation: lever .55s .42s cubic-bezier(.2, .7, .2, 1) backwards; }
+    .card:nth-child(1) { animation-delay: .12s; }
+    .card:nth-child(2) { animation-delay: .18s; }
+    .card:nth-child(3) { animation-delay: .24s; }
+    .card:nth-child(4) { animation-delay: .3s; }
+    .card:nth-child(5) { animation-delay: .36s; }
+    .flash { animation: descendre .4s ease-out backwards; }
+    .add-to-cart__ok { animation: lever .35s ease-out backwards; }
+
+    .theme-toggle svg { transition: rotate .4s cubic-bezier(.2, .7, .2, 1), scale .3s ease-out; }
+    .cart-line__media img, .order-line__media img { transition: scale .5s cubic-bezier(.2, .7, .2, 1); }
+    .filtre-categories a { transition: border-color .2s, color .2s, translate .25s ease-out; }
+    .back-link a, .pagination a, .footer-links a { display: inline-block; transition: color .2s ease-out, translate .25s ease-out; }
+    .qty-button { transition: color .2s ease-out, border-color .2s ease-out, scale .12s ease-out; }
+    .qty-button:active:not(:disabled) { scale: .92; }
+
+    @media (hover: hover) {
+        /* Filet de laiton qui s'étire sous les liens de l'en-tête, depuis le centre. */
+        .site-nav a:not(.lang-switch a), .nav-form__button {
+            padding-block: .2rem;
+            background: linear-gradient(var(--brass), var(--brass)) 50% 100% / 0 1px no-repeat;
+            transition: color .2s ease-out, background-size .3s cubic-bezier(.2, .7, .2, 1);
+        }
+        .site-nav a:not(.lang-switch a):hover, .nav-form__button:hover { background-size: 100% 1px; }
+        .site-title { background-position: 50% 100%; background-size: 72% 1px; transition: background-size .45s cubic-bezier(.2, .7, .2, 1); }
+        .site-title:hover { background-size: 100% 1px; }
+
+        .theme-toggle:not(.son-toggle):hover svg { rotate: 20deg; }
+        .son-toggle:hover svg { scale: 1.12; }
+
+        /* Reflet de laque : un seul passage, de gauche à droite, sur la carte survolée. */
+        .card__media::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .16) 50%, transparent 65%);
+            translate: -100% 0;
+            pointer-events: none;
+        }
+        .card__link:hover .card__media::before { translate: 100% 0; transition: translate .9s cubic-bezier(.3, .6, .2, 1); }
+
+        /* Le même reflet sur les boutons laqués. Hors survol, il est rangé hors du bouton, sans transition. */
+        .button:not(:disabled) {
+            background:
+                linear-gradient(110deg, transparent 40%, rgb(255 255 255 / .15) 50%, transparent 60%) 120% 0 / 250% 100% no-repeat,
+                linear-gradient(180deg, var(--lacquer-top), var(--lacquer-bottom));
+        }
+        .button:not(:disabled):hover {
+            background-position: -20% 0, 0 0;
+            transition: border-color .2s ease-out, box-shadow .2s ease-out, color .2s ease-out, transform .06s ease-out, background-position .7s ease-out;
+        }
+
+        .filtre-categories a:not([aria-current="page"]):hover { translate: 0 -2px; }
+        .footer-links a:hover { translate: 4px 0; }
+        .back-link a:hover, .pagination a[rel="prev"]:hover { translate: -4px 0; }
+        .pagination a[rel="next"]:hover { translate: 4px 0; }
+        .cart-line:hover .cart-line__media img, .order-line:hover .order-line__media img { scale: 1.05; }
+    }
 }

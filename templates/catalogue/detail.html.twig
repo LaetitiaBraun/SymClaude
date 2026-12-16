@@ -13,6 +13,7 @@
         <div class="detail__info">
             <h1 lang="{{ lang_du_nom(product) }}">{{ product|nom_traduit }}</h1>
             <p class="detail__category" lang="{{ lang_du_nom(product.category) }}">{{ product.category|nom_traduit }}</p>
+            <div class="portee portee--courte" aria-hidden="true"></div>
             <p class="price price--large">{{ product.priceInCents|prix }}</p>
             <p>
                 {% if product.stock > 0 %}

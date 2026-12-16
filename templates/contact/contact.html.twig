@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'contact.titre_onglet'|trans }}{% endblock %}
+
+{% block body %}
+    <section class="panel">
+        <h1>{{ 'contact.titre'|trans }}</h1>
+        <p>{{ 'contact.introduction'|trans }}</p>
+
+        {% set lienDonnees %}<a href="{{ path('app_donnees_personnelles') }}">{{ 'contact.lien_donnees'|trans }}</a>{% endset %}
+        <p class="form-links">{{ 'contact.donnees'|trans({lien: lienDonnees ~ ''})|raw }}</p>
+
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            {{ form_row(form.nom) }}
+            {{ form_row(form.email) }}
+            {{ form_row(form.sujet) }}
+            {{ form_row(form.message) }}
+            {{ form_row(form.site_web) }}
+            {{ form_rest(form) }}
+            <button type="submit" class="button">{{ 'contact.soumettre'|trans }}</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

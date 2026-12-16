@@ -79,14 +79,50 @@
             {% block body %}{% endblock %}
         </main>
 
+        {# Pied de page : aucune lecture en base ici, il s'affiche aussi sur les pages d'erreur. #}
         <footer class="site-footer">
             <div class="container">
-                <p>{{ 'pied.demo'|trans }}</p>
-                {% if app.request.locale == 'ja' %}<p class="footer-note">{{ 'pied.japonais_non_relu'|trans }}</p>{% endif %}
-                <nav class="footer-links" aria-label="{{ 'pied.informations_legales'|trans }}">
-                    <a href="{{ path('app_mentions_legales') }}">{{ 'pied.mentions_legales'|trans }}</a>
-                    <a href="{{ path('app_donnees_personnelles') }}">{{ 'pied.donnees_personnelles'|trans }}</a>
-                </nav>
+                <div class="site-footer__colonnes">
+                    <div class="site-footer__maison">
+                        <p class="site-footer__marque">Maison Clavier</p>
+                        <div class="portee portee--courte" aria-hidden="true"></div>
+                        <p>{{ 'pied.presentation'|trans }}</p>
+                        <p>{{ 'pied.ecoute'|trans }}</p>
+                    </div>
+                    <nav aria-labelledby="pied-boutique">
+                        <h2 class="site-footer__titre" id="pied-boutique">{{ 'pied.boutique'|trans }}</h2>
+                        <ul class="footer-links" role="list">
+                            <li><a href="{{ path('app_catalogue') }}">{{ 'pied.tous_les_pianos'|trans }}</a></li>
+                            <li><a href="{{ path('app_panier') }}">{{ 'navigation.panier'|trans }}</a></li>
+                        </ul>
+                    </nav>
+                    <nav aria-labelledby="pied-compte">
+                        <h2 class="site-footer__titre" id="pied-compte">{{ 'pied.votre_compte'|trans }}</h2>
+                        <ul class="footer-links" role="list">
+                            {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
+                                <li><a href="{{ path('app_compte') }}">{{ 'navigation.compte'|trans }}</a></li>
+                                <li><a href="{{ path('app_compte_commandes') }}">{{ 'pied.commandes'|trans }}</a></li>
+                            {% else %}
+                                <li><a href="{{ path('app_connexion') }}">{{ 'navigation.connexion'|trans }}</a></li>
+                                <li><a href="{{ path('app_inscription') }}">{{ 'navigation.inscription'|trans }}</a></li>
+                                <li><a href="{{ path('app_mot_de_passe_oublie') }}">{{ 'pied.mot_de_passe_oublie'|trans }}</a></li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    <nav aria-labelledby="pied-informations">
+                        <h2 class="site-footer__titre" id="pied-informations">{{ 'pied.informations'|trans }}</h2>
+                        <ul class="footer-links" role="list">
+                            <li><a href="{{ path('app_mentions_legales') }}">{{ 'pied.mentions_legales'|trans }}</a></li>
+                            <li><a href="{{ path('app_donnees_personnelles') }}">{{ 'pied.donnees_personnelles'|trans }}</a></li>
+                            <li><a href="{{ path('app_contact') }}">{{ 'pied.contact'|trans }}</a></li>
+                        </ul>
+                    </nav>
+                </div>
+                <div class="site-footer__bas">
+                    <p>{{ 'pied.demo'|trans }}</p>
+                    <p>{{ 'pied.edite_par'|trans({nom: editrice_nom}) }}</p>
+                    {% if app.request.locale == 'ja' %}<p class="footer-note">{{ 'pied.japonais_non_relu'|trans }}</p>{% endif %}
+                </div>
             </div>
         </footer>
     </body>

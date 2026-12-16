@@ -4,11 +4,14 @@
 
 {% block body %}
     <div class="intro">
+        <p class="surtitre">{{ 'catalogue.surtitre'|trans }}</p>
         {% if categorie %}
             <h1 lang="{{ lang_du_nom(categorie) }}">{{ categorie|nom_traduit }}</h1>
+            <div class="portee" aria-hidden="true"></div>
             <p class="intro__lede">{{ 'catalogue.intro_categorie'|trans({forme: categorie.forme.value}) }}</p>
         {% else %}
             <h1>{{ 'catalogue.titre'|trans }}</h1>
+            <div class="portee" aria-hidden="true"></div>
             <p class="intro__lede">{{ 'catalogue.intro'|trans }}</p>
         {% endif %}
     </div>

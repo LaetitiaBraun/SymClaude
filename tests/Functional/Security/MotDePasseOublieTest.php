@@ -134,4 +134,26 @@ final class MotDePasseOublieTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.flash--error', 'invalide ou a expiré');
     }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function adressesRefuseesParLaNormeProvider(): iterable
+    {
+        yield 'deux points consécutifs' => ['a..b@example.com'];
+        yield 'point initial' => ['.a@example.com'];
+        yield 'point avant l\'arobase' => ['a.@example.com'];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('adressesRefuseesParLaNormeProvider')]
+    public function uneAdresseContraireALaNormeEstRefuseeEn422SansEmail(string $adresse): void
+    {
+        $client = static::createClient();
+
+        $this->demander($client, $adresse);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertEmailCount(0);
+    }
 }
