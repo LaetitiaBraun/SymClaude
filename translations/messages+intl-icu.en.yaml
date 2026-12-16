@@ -334,6 +334,6 @@ contact:
     donnees_personnelles: "My personal data"
     autre: "Other enquiry"
   flash:
-    envoye: "Your message has been taken into account. You will receive a reply at the address you gave."
+    envoye: "Thank you, we have received your message. We will reply to the address you gave."
     echec: "Your message could not be sent. Your details have been kept in the form: please try again in a few moments."
     trop_de_tentatives: "Too many messages sent from your connection. Please try again later."

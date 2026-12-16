@@ -211,6 +211,16 @@ Préalable côté utilisatrice : un compte Stripe en mode test (aucune activatio
   - [x] Lot 4 (2026-12-14) — Outillage, préproduction et documentation : Stripe CLI (profil Compose `stripe`), `compose.prod.yaml` (`PAYMENT_GATEWAY` lu dans `deploiement.env`, `fake` par défaut), entrypoint, `secrets.env.exemple`, bandeau et pages légales (Stripe comme sous-traitant si actif, trois langues), `vps-preprod.md`, `docker-setup.md`, schéma et vue d'ensemble ; `auditeur-securite` (court) → `redacteur-docs`.
 - [ ] Parcours manuel en mode test par l'utilisatrice (carte acceptée, refusée, 3-D Secure, remboursement, rupture de stock), relecture de l'anglais des nouveaux textes.
 
+## Étape 18 — Design, page de contact et animations
+
+**Agents :** session principale → `dev-symfony` → `testeur` + `auditeur-securite` → `dev-symfony` → `verificateur`
+
+- [x] Nouveau design et pied de page enrichi (2026-12-14 et 2026-12-16).
+- [x] Page `/contact` en trois langues, tests, audit et corrections (2026-12-16).
+- [x] Animations et survols discrets (2026-12-16).
+- [x] Mise à jour de sécurité de Symfony (7.4.27) et d'EasyAdmin (5.11.2), dans la même branche (2026-12-16).
+- [ ] Contrôle par l'utilisatrice : animations, page de contact, textes anglais et données personnelles ; puis PR vers `main`.
+
 ## Plus tard
 
 - [ ] Mise en service de la préproduction sur VPS (serveur, domaine, fournisseur SMTP), commandes lancées par l'utilisatrice selon `docs/devops/vps-preprod.md` (reportée de l'étape 13) ; activation éventuelle de Stripe en mode test sur la démo publique (étape 17, ADR 0013 § 9).
