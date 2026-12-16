@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -167,6 +168,39 @@ final class InscriptionTest extends WebTestCase
     }
 
     #[Test]
+    #[DataProvider('aidesDuMotDePasse')]
+    public function lAideDuMotDePasseEstTraduite(string $chemin, string $aide): void
+    {
+        static::createClient()->request('GET', $chemin);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('#registration_form_plainPassword_first_help', $aide);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function aidesDuMotDePasse(): iterable
+    {
+        yield 'français' => ['/inscription', '12 caractères minimum. Le plus simple : une phrase de plusieurs mots.'];
+        yield 'anglais' => ['/en/inscription', 'At least 12 characters. The easiest way: a phrase of several words.'];
+        yield 'japonais' => ['/ja/inscription', '12文字以上で入力してください。複数の単語を並べたフレーズにすると簡単です。'];
+    }
+
+    /** Douze caractères variés ne suffisent pas : le message doit dire d'allonger le mot de passe. */
+    #[Test]
+    public function unMotDePasseTropFacileADevinerEstRefuseAvecUnConseilUtile(): void
+    {
+        $client = static::createClient();
+
+        $this->soumettreInscription($client, 'faible@example.com', 'Xk7!pQ2#vR9z');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Ce mot de passe est trop facile à deviner : allongez-le');
+        self::assertNull($this->chercherUtilisateur('faible@example.com'));
+    }
+
+    #[Test]
     public function aucunRoleNEstInjectableParLeFormulaire(): void
     {
         $client = static::createClient();
@@ -249,7 +283,7 @@ final class InscriptionTest extends WebTestCase
     }
 
     #[Test]
-    #[\PHPUnit\Framework\Attributes\DataProvider('adressesRefuseesParLaNormeProvider')]
+    #[DataProvider('adressesRefuseesParLaNormeProvider')]
     public function uneAdresseContraireALaNormeEstRefuseeEn422SansCreerDeCompte(string $adresse): void
     {
         $client = static::createClient();

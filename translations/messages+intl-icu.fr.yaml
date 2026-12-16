@@ -261,7 +261,7 @@ paiement:
 formulaire:
   email: "Adresse email"
   mot_de_passe: "Mot de passe"
-  mot_de_passe_aide: "12 caractères minimum."
+  mot_de_passe_aide: "12 caractères minimum. Le plus simple : une phrase de plusieurs mots."
   mot_de_passe_confirmation: "Confirmation du mot de passe"
   nouveau_mot_de_passe: "Nouveau mot de passe"
   nouveau_mot_de_passe_confirmation: "Confirmation du nouveau mot de passe"

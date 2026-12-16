@@ -9,7 +9,7 @@ email:
 mot_de_passe:
   obligatoire: "Please enter a password."
   trop_court: "The password must contain at least {limit} characters."
-  trop_faible: "This password is too weak: mix upper-case and lower-case letters, digits and symbols."
+  trop_faible: "This password is too easy to guess: make it longer, for example with a phrase of several words."
   compromis: "This password appears in a known data breach: please choose another one."
   different: "The two passwords do not match."
 
