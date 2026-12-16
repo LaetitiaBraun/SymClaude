@@ -39,12 +39,17 @@
                     <td>Performance of the feature requested (Art. 6(1)(b))</td>
                 </tr>
                 <tr>
+                    <td>Contact form: name, email address, subject chosen from a list, text of the message, and the language of the page used</td>
+                    <td>Reply to you. The message is sent by email to the publisher; it is not kept in the database beyond its sending (it passes through the site's queue)</td>
+                    <td>Performance of the request you make (Art. 6(1)(b)); legitimate interest in answering the messages received (Art. 6(1)(f))</td>
+                </tr>
+                <tr>
                     <td>Technical logs of the web server: IP address, date and time, method and address of the page, response code, size, browser (user agent), duration</td>
                     <td>Security, detection of abuse, troubleshooting</td>
                     <td>Legitimate interest (Art. 6(1)(f))</td>
                 </tr>
                 <tr>
-                    <td>Rate-limiting counters (login attempts, registrations, forgotten-password requests, email resends, security reports), associated with your IP address or your account; demonstration limits per account (orders, simulated payments)</td>
+                    <td>Rate-limiting counters (login attempts, registrations, forgotten-password requests, email resends, contact form submissions, security reports), associated with your IP address or your account; demonstration limits per account (orders, simulated payments)</td>
                     <td>Protect the site against abuse and intrusion attempts; limit the use of the demonstration</td>
                     <td>Legitimate interest (Art. 6(1)(f))</td>
                 </tr>
@@ -56,7 +61,7 @@
             </tbody>
         </table>
         <p>
-            No data is required beyond your email address and password: the site does not ask for your name, postal
+            For the account and orders, no data is required beyond your email address and password: the site does not ask for your name, postal
             address, telephone number or bank details (payment is simulated{% if usage_stripe.estConcerne %} or, when payment goes or went through Stripe, entered with Stripe in test mode: see “Recipients and processors”{% endif %}).
             No automated decision-making or profiling is carried out.
         </p>
@@ -77,6 +82,7 @@
             <li><strong>Confirmed account and orders:</strong> kept for as long as the account exists, that is, until you ask for it to be deleted (see “Your rights”). As the site is a demonstration, it may also be reset at any time.</li>
             <li><strong>Unpaid orders:</strong> automatically cancelled after 24 hours (you are told by email).</li>
             <li><strong>Emails that failed to send:</strong> kept for 30 days at most (they contain the recipient's address and the text of the message), then deleted automatically.</li>
+            <li><strong>Contact form messages:</strong> not kept in the database beyond their sending: the message passes through the site's queue while it is being sent. It is kept in the publisher's mailbox while your request is being dealt with. If sending fails, it stays in the queue for 30 days at most (see above), then is deleted automatically.</li>
             <li><strong>Address confirmation link:</strong> signed link, not stored in the database, with a limited period of validity.</li>
             <li><strong>Password reset request:</strong> link valid for 1 hour, stored as a hash, deleted after use.</li>
             <li><strong>Rate-limiting counters:</strong> only during their calculation window, from 1 minute to 1 hour depending on the limit (15 minutes for login attempts).</li>
@@ -99,6 +105,7 @@
                 {% endif %};
             </li>
             <li><strong>an email delivery provider</strong>, which transmits the site's emails (address confirmation, forgotten password, demonstration order confirmation): it receives your email address and the content of the message; provider not yet chosen;</li>
+            <li><strong>the provider of the publisher's mailbox</strong> (Gmail, a Google service), which receives the contact form messages, and therefore your name, your email address and the text of your message. Google may process this data outside the European Union; we have not verified the safeguards that apply to this processing: see Google's privacy policy;</li>
             {% if usage_stripe.estConcerne %}
             <li>
                 <strong>Stripe Payments Europe Limited</strong> (Ireland), payment provider, when you pay or have paid through Stripe

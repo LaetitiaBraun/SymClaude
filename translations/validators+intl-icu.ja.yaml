@@ -12,3 +12,14 @@ mot_de_passe:
   trop_faible: "このパスワードは強度が不足しています。大文字、小文字、数字、記号を組み合わせてください。"
   compromis: "このパスワードは既知の情報漏えいに含まれています。別のパスワードを選んでください。"
   different: "2つのパスワードが一致しません。"
+
+contact:
+  trop_long: "この項目は{limit}文字以内で入力してください。"
+  nom:
+    obligatoire: "お名前を入力してください。"
+    invalide: "お名前に改行や制御文字を含めることはできません。"
+  sujet:
+    obligatoire: "件名を選んでください。"
+  message:
+    obligatoire: "メッセージを入力してください。"
+    trop_court: "メッセージは{limit}文字以上で入力してください。"

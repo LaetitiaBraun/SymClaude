@@ -1,0 +1,13 @@
+{% trans_default_domain 'emails' -%}
+<div style="font-family: Georgia, 'Times New Roman', serif; color: #1b1b1f; max-width: 36rem;">
+    <h1 style="font-size: 1.4rem;">{{ 'contact.titre'|trans }}</h1>
+    <p>
+        <strong>{{ 'contact.nom'|trans }}</strong> {{ nom }}<br>
+        <strong>{{ 'contact.adresse'|trans }}</strong> {{ adresse }}<br>
+        <strong>{{ 'contact.sujet'|trans }}</strong> {{ sujetLibelle }}<br>
+        <strong>{{ 'contact.langue'|trans }}</strong> {{ ('contact.langues.' ~ langueVisiteuse)|trans }}
+    </p>
+    <p style="white-space: pre-wrap; border-left: 3px solid #b8955a; padding-left: 1rem;">{{ message }}</p>
+    <p style="color: #8a1c1c; font-size: .9rem;"><strong>{{ 'contact.non_verifiee'|trans }}</strong></p>
+    <p style="color: #55555e; font-size: .9rem;">{{ 'contact.repondre'|trans }}</p>
+</div>

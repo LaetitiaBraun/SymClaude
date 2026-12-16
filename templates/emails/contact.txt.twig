@@ -1,0 +1,13 @@
+{% trans_default_domain 'emails' -%}
+{{ 'contact.titre'|trans }}
+
+{{ 'contact.nom'|trans }} {{ nom }}
+{{ 'contact.adresse'|trans }} {{ adresse }}
+{{ 'contact.sujet'|trans }} {{ sujetLibelle }}
+{{ 'contact.langue'|trans }} {{ ('contact.langues.' ~ langueVisiteuse)|trans }}
+
+{{ message }}
+
+{{ 'contact.non_verifiee'|trans }}
+
+{{ 'contact.repondre'|trans }}

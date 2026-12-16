@@ -31,8 +31,17 @@ theme:
   passer_sombre: "ダークモードに切り替える"
 
 pied:
-  demo: "Maison Clavier — デモ用ショップ（サンドボックス）。実際のご購入はできません。"
-  informations_legales: "法的情報"
+  demo: "デモ用ショップ（サンドボックス）。実際のご購入はできません。"
+  presentation: "スタジオからコンサートホールまで、グランドピアノとアップライトピアノをご紹介します。"
+  ecoute: "ページ上部で音をオンにすると各ピアノの音色を聴けます。各ピアノのページでは演奏もお試しいただけます。"
+  boutique: "ショップ"
+  tous_les_pianos: "すべてのピアノ"
+  votre_compte: "アカウント"
+  commandes: "注文履歴"
+  mot_de_passe_oublie: "パスワード再設定"
+  informations: "ご案内"
+  contact: "お問い合わせ"
+  edite_par: "サイト運営：{nom}（ベルギー）"
   mentions_legales: "法的表示"
   donnees_personnelles: "個人情報"
   japonais_non_relu: "この日本語訳はネイティブスピーカーによる確認を受けていません。"
@@ -53,6 +62,7 @@ erreur:
     retour: "カタログに戻る"
 
 catalogue:
+  surtitre: "ショールーム"
   titre_onglet: "カタログ — Maison Clavier"
   titre: "ピアノのご紹介"
   intro: "スタジオアップライトからコンサートグランドまで、各ピアノに専用ページがあります。説明、価格、在庫状況をご覧いただけます。"
@@ -304,3 +314,26 @@ mot_de_passe:
     lien_introuvable: "再設定リンクが見つかりません。もう一度お手続きください。"
     lien_invalide: "この再設定リンクは無効か、有効期限が切れています。もう一度お手続きください。"
     modifie: "パスワードを変更しました。ログインできます。"
+
+contact:
+  titre_onglet: "お問い合わせ — Maison Clavier"
+  titre: "お問い合わせ"
+  introduction: "ピアノ、ご注文、個人データについてのご質問はこちらから。メッセージはメールで運営者に届き、ご入力のアドレスに返信します。"
+  donnees: "ご入力の情報は返信のためだけに使います。詳しくは{lien}のページをご覧ください。"
+  lien_donnees: "個人データ"
+  soumettre: "メッセージを送信"
+  formulaire:
+    nom: "お名前"
+    sujet: "件名"
+    sujet_choisir: "件名を選んでください"
+    message: "メッセージ"
+    piege: "この欄は空のままにしてください"
+  sujet:
+    piano: "ピアノについて"
+    commande: "ご注文について"
+    donnees_personnelles: "個人データについて"
+    autre: "その他"
+  flash:
+    envoye: "メッセージを受け付けました。ご入力のアドレスに返信します。"
+    echec: "メッセージを送信できませんでした。入力内容はフォームに残してあります。しばらくしてからもう一度お試しください。"
+    trop_de_tentatives: "お使いの接続からの送信が多すぎます。しばらくしてからもう一度お試しください。"

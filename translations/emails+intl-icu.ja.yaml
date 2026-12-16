@@ -84,3 +84,17 @@ commande_annulee:
   aucun_debit: "請求は行われていません。"
   voir: "注文を見る"
   consulter: "ご注文を確認する：{url}"
+
+contact:
+  objet: "Maison Clavier — お問い合わせ：{sujet}"
+  titre: "お問い合わせフォームから届いたメッセージ"
+  nom: "お名前："
+  adresse: "メールアドレス："
+  sujet: "件名："
+  langue: "ページの言語："
+  langues:
+    fr: "フランス語"
+    en: "英語"
+    ja: "日本語"
+  repondre: "返信するには、メールソフトの「返信」を使ってください。返信は訪問者のアドレスに届きます。受付確認のメールは送っていません。"
+  non_verifiee: "このアドレスは送信者が申告したもので、確認されていません。アカウントに関する操作を行う前に、本人確認を依頼してください。"

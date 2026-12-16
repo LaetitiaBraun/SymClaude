@@ -84,3 +84,17 @@ commande_annulee:
   aucun_debit: "No amount has been charged."
   voir: "View my order"
   consulter: "View your order: {url}"
+
+contact:
+  objet: "Maison Clavier — contact: {sujet}"
+  titre: "Message received through the contact form"
+  nom: "Name:"
+  adresse: "Email address:"
+  sujet: "Subject:"
+  langue: "Language of the page:"
+  langues:
+    fr: "French"
+    en: "English"
+    ja: "Japanese"
+  repondre: "To reply, use the \"Reply\" function of your email client: the reply goes to the visitor's address. No acknowledgement was sent."
+  non_verifiee: "This address was given by the sender and has not been verified: ask for confirmation before taking any action on an account."

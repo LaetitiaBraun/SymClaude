@@ -31,8 +31,17 @@ theme:
   passer_sombre: "Switch to dark mode"
 
 pied:
-  demo: "Maison Clavier — demo shop (sandbox), no real purchases."
-  informations_legales: "Legal information"
+  demo: "Demo shop (sandbox), no real purchases."
+  presentation: "Grand and upright pianos, from the studio to the concert hall."
+  ecoute: "Turn on the sound at the top of the page to hear each piano, or play a few notes on its page."
+  boutique: "Shop"
+  tous_les_pianos: "All pianos"
+  votre_compte: "Your account"
+  commandes: "My orders"
+  mot_de_passe_oublie: "Forgotten password"
+  informations: "Information"
+  contact: "Contact"
+  edite_par: "Site published by {nom}, Belgium."
   mentions_legales: "Legal notice"
   donnees_personnelles: "Privacy policy"
   japonais_non_relu: "Japanese translation not reviewed by a native speaker."
@@ -53,6 +62,7 @@ erreur:
     retour: "Back to the catalogue"
 
 catalogue:
+  surtitre: "Showroom"
   titre_onglet: "Catalogue — Maison Clavier"
   titre: "Our pianos"
   intro: "From the studio upright to the concert grand, each piano has its own page: description, price and availability."
@@ -304,3 +314,26 @@ mot_de_passe:
     lien_introuvable: "Reset link not found. Please make a new request."
     lien_invalide: "This reset link is invalid or has expired. Please make a new request."
     modifie: "Your password has been changed. You can now log in."
+
+contact:
+  titre_onglet: "Contact — Maison Clavier"
+  titre: "Contact us"
+  introduction: "A question about a piano, an order or your personal data? Write to us: your message is sent by email to the publisher, who will reply to the address you give."
+  donnees: "The information you enter is used only to reply to you: see the {lien} page."
+  lien_donnees: "Privacy policy"
+  soumettre: "Send message"
+  formulaire:
+    nom: "Name"
+    sujet: "Subject"
+    sujet_choisir: "Choose a subject"
+    message: "Message"
+    piege: "Leave this field empty"
+  sujet:
+    piano: "Question about a piano"
+    commande: "Question about an order"
+    donnees_personnelles: "My personal data"
+    autre: "Other enquiry"
+  flash:
+    envoye: "Your message has been taken into account. You will receive a reply at the address you gave."
+    echec: "Your message could not be sent. Your details have been kept in the form: please try again in a few moments."
+    trop_de_tentatives: "Too many messages sent from your connection. Please try again later."

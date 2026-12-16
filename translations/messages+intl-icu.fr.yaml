@@ -32,8 +32,17 @@ theme:
   passer_sombre: "Passer en mode sombre"
 
 pied:
-  demo: "Maison Clavier — boutique de démonstration (sandbox), aucun achat réel."
-  informations_legales: "Informations légales"
+  demo: "Boutique de démonstration (sandbox), aucun achat réel."
+  presentation: "Pianos à queue et pianos droits, du studio à la salle de concert."
+  ecoute: "Activez le son en haut de page pour entendre chaque piano, ou jouez quelques notes sur sa fiche."
+  boutique: "Boutique"
+  tous_les_pianos: "Tous les pianos"
+  votre_compte: "Votre compte"
+  commandes: "Mes commandes"
+  mot_de_passe_oublie: "Mot de passe oublié"
+  informations: "Informations"
+  contact: "Contact"
+  edite_par: "Site édité par {nom}, Belgique."
   mentions_legales: "Mentions légales"
   donnees_personnelles: "Données personnelles"
   japonais_non_relu: "Traduction japonaise non relue par un locuteur natif."
@@ -54,6 +63,7 @@ erreur:
     retour: "Retour au catalogue"
 
 catalogue:
+  surtitre: "Salle d'exposition"
   titre_onglet: "Catalogue — Maison Clavier"
   titre: "Nos pianos"
   intro: "Du piano droit d'étude au grand queue de concert, chaque piano a sa fiche : description, prix et disponibilité."
@@ -305,3 +315,26 @@ mot_de_passe:
     lien_introuvable: "Lien de réinitialisation introuvable. Refaites une demande."
     lien_invalide: "Ce lien de réinitialisation est invalide ou a expiré. Refaites une demande."
     modifie: "Votre mot de passe a été modifié. Vous pouvez vous connecter."
+
+contact:
+  titre_onglet: "Contact — Maison Clavier"
+  titre: "Nous contacter"
+  introduction: "Une question sur un piano, une commande ou vos données personnelles ? Écrivez-nous : votre message est transmis par email à l'éditrice, qui vous répondra à l'adresse indiquée."
+  donnees: "Les informations saisies ne servent qu'à vous répondre : voir la page {lien}."
+  lien_donnees: "Données personnelles"
+  soumettre: "Envoyer le message"
+  formulaire:
+    nom: "Nom"
+    sujet: "Sujet"
+    sujet_choisir: "Choisissez un sujet"
+    message: "Message"
+    piege: "Ne pas remplir ce champ"
+  sujet:
+    piano: "Question sur un piano"
+    commande: "Question sur une commande"
+    donnees_personnelles: "Mes données personnelles"
+    autre: "Autre demande"
+  flash:
+    envoye: "Votre message a bien été pris en compte. Vous recevrez une réponse à l'adresse indiquée."
+    echec: "Votre message n'a pas pu être envoyé. Vos informations sont conservées dans le formulaire : réessayez dans quelques instants."
+    trop_de_tentatives: "Trop de messages envoyés depuis votre connexion. Réessayez plus tard."

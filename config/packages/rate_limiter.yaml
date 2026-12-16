@@ -55,3 +55,19 @@ framework:
             policy: 'sliding_window'
             limit: 120
             interval: '1 minute'
+        # Formulaire de contact : toute soumission (valide ou non, pot de miel compris) 20 par heure et par IP ;
+        # soumissions valides (un email part vers l'éditrice) 5 par heure et par IP.
+        contact_tentatives:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'
+        contact:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '1 hour'
+        # Plafond global du formulaire de contact : 50 messages par jour pour tout le site (clé fixe `contact_global`),
+        # consommé juste avant l'envoi, après la limite par IP : borne le courrier reçu par l'éditrice si des IP variées s'en mêlent.
+        contact_global:
+            policy: 'sliding_window'
+            limit: 50
+            interval: '1 day'

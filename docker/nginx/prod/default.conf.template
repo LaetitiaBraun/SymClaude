@@ -94,6 +94,13 @@ server {
         include /etc/nginx/fastcgi-symfony.inc;
     }
 
+    # Formulaire de contact (français, /en/ et /ja/) : corps de 64 Kio au plus (le message en fait 3000 caractères au plus).
+    # Aucun add_header ici : la location hérite des en-têtes de sécurité du serveur (en-tetes.inc).
+    location ~ ^/(?:(?:en|ja)/)?contact$ {
+        client_max_body_size 64k;
+        include /etc/nginx/fastcgi-symfony.inc;
+    }
+
     # Webhook de Stripe (ADR 0013 § 4) : corps de 256 Kio au plus (un événement en pèse quelques Kio).
     location = /webhook/stripe {
         client_max_body_size 256k;

@@ -12,3 +12,14 @@ mot_de_passe:
   trop_faible: "This password is too weak: mix upper-case and lower-case letters, digits and symbols."
   compromis: "This password appears in a known data breach: please choose another one."
   different: "The two passwords do not match."
+
+contact:
+  trop_long: "This field must not be longer than {limit} characters."
+  nom:
+    obligatoire: "Please enter your name."
+    invalide: "Your name must not contain line breaks or control characters."
+  sujet:
+    obligatoire: "Please choose a subject."
+  message:
+    obligatoire: "Please enter your message."
+    trop_court: "Your message must be at least {limit} characters long."

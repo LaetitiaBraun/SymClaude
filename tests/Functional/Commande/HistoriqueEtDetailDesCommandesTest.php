@@ -234,7 +234,7 @@ final class HistoriqueEtDetailDesCommandesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('.order-list__item'), 'Cinq commandes au plus dans « Mon compte ».');
-        self::assertCount(1, $crawler->filter('a[href="/compte/commandes"]'), 'Un lien vers la liste complète est attendu.');
+        self::assertCount(1, $crawler->filter('main a[href="/compte/commandes"]'), 'Un lien vers la liste complète est attendu.');
     }
 
     #[Test]
