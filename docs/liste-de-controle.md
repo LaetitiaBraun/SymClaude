@@ -104,7 +104,7 @@ Préalable : un compte Stripe en mode test (gratuit, sans activation). Procédur
 
 ## 8. Décision à prendre
 
-- [ ] Limiteurs sans verrou (audit du 2026-12-16, B3) : des requêtes simultanées peuvent dépasser un peu les limites. Accepter le risque, ou ajouter `symfony/lock` ?
+- [x] Limiteurs sans verrou (audit du 2026-12-16, B3) : des requêtes simultanées peuvent dépasser un peu les limites. **Risque accepté le 2026-12-17** (pas de `symfony/lock`).
 
 ## Après les contrôles
 
