@@ -89,7 +89,7 @@ services:
   # de nginx coupe tout autre hôte, 444) ; aucun --skip-verify : la cible est en HTTP simple.
   stripe-cli:
     # v1.56.3, relevée sur Docker Hub le 2026-12-14 ; mise à jour : docker buildx imagetools inspect stripe/stripe-cli:<version>
-    image: stripe/stripe-cli:v1.56.3@sha256:f4d6c76768863e4b59a5b6ab5a21ca6c3e2ff16cf28fd2a78e5a33bdbfa83c59
+    image: stripe/stripe-cli:v1.56.4@sha256:b00156813544c55b305ce8d9abb071ecfac936262910fcb80d6208d312b387a0
     profiles: ["stripe"]
     network_mode: "service:nginx"
     depends_on:
