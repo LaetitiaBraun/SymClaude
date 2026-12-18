@@ -142,7 +142,7 @@ ENTRYPOINT ["entrypoint-prod"]
 CMD ["php-fpm"]
 
 # ---------------------------------------------------------------------------------------------------------
-FROM nginx:1.30-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849 AS nginx-prod
+FROM nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS nginx-prod
 
 # Fichiers publics compilés de la même construction que l'image php (URL versionnées identiques). Aucun source
 # PHP : le contrôleur frontal n'est pas copié (nginx ne fait que transmettre à php-fpm).
