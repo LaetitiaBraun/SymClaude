@@ -66,7 +66,7 @@ jobs:
       # Choisi plutôt que la construction de l'image Docker : démarrage bien plus rapide, et les
       # extensions sont les mêmes ; le conteneur php de dev embarque en plus des outils d'exécution inutiles ici.
       - name: Installer PHP 8.5
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: "8.5"
           extensions: intl, pdo_mysql, zip, gd, opcache, mbstring, ctype, iconv
